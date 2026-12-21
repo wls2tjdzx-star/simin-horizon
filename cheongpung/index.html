@@ -199,6 +199,148 @@ html,body,button{font-family:"Galmuri11",system-ui,-apple-system,"Malgun Gothic"
 #ultL{color:#c9a66b}#ultL i{font-style:normal}body.touch #ultL i{display:none}#ultL em{font-style:normal;color:#8a7d64}
 #ultL.ready{color:#ffe08a;animation:ultg .6s infinite alternate}#ultL.ready em{color:#fff}
 @keyframes ultg{to{color:#fff6d0;text-shadow:0 0 8px #f0c050,1px 1px 0 #000}}
+
+/* ===== v10 조작 · HUD ===== */
+#hud{z-index:2}
+#stickZone{position:fixed;left:0;bottom:0;width:50%;height:78%;z-index:1;pointer-events:auto;display:none}
+body.touch.playing #stickZone{display:block}
+#touch{z-index:4;--ta:.9}
+.bars{position:relative;width:min(330px,46vw);padding:0 0 0 60px}
+#pt{position:absolute;left:0;top:3px;width:50px;height:50px;border:2px solid #c9a66b;background:radial-gradient(circle at 50% 38%,#4a3a48,#1a121c 70%);box-shadow:inset 0 0 0 2px #0e0a08,2px 2px 0 #000a;overflow:hidden;border-radius:50%!important}
+#pt canvas{position:static;inset:auto;width:100%;height:100%;image-rendering:pixelated;display:block}
+#pt::after{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:inset 0 -6px 8px #0008}
+#quests{width:250px}
+#quests .q{word-break:keep-all}
+#gearHud .gs{cursor:pointer}
+/* 두목 체력 */
+#bossBar{width:min(440px,60vw);padding:0 14px}
+#bossName{font-family:"Song Myung",serif;font-size:15px;letter-spacing:.25em;color:#ffe0a0;text-shadow:2px 2px 0 #3a1008,0 0 10px #000}
+#bossBar .bar{height:13px;margin-top:3px}
+#bossBar .chip{background:#fff0d8}
+#bossBar .mk{position:absolute;left:50%;top:-1px;bottom:-1px;width:2px;background:#ffe0a0;box-shadow:0 0 0 1px #140e0a;z-index:2}
+#bossBar::before,#bossBar::after{content:"";position:absolute;bottom:2px;width:10px;height:10px;background:#c9a66b;transform:rotate(45deg);box-shadow:0 0 0 2px #140e0a}
+#bossBar::before{left:2px}#bossBar::after{right:2px}
+#bossBar.awk #bossF{background:linear-gradient(180deg,#ffb0a0 0 25%,#e02828 25% 70%,#6a0a0a 70%)}
+#bossBar.awk #bossName{color:#ff9a8a;animation:awk .8s infinite alternate}
+#bossBar.awk .mk{display:none}
+@keyframes awk{to{text-shadow:2px 2px 0 #3a1008,0 0 14px #ff3a2a}}
+.sk.rdy,.tb.rdy{animation:rdy .5s ease-out}
+@keyframes rdy{0%{box-shadow:0 0 0 0 #ffe08acc,inset 0 0 0 2px #140e0a}100%{box-shadow:0 0 0 16px #ffe08a00,inset 0 0 0 2px #140e0a}}
+/* 터치 버튼 */
+.tb{position:absolute;width:var(--s,60px);height:var(--s,60px);border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:auto;opacity:var(--ta);
+  background:radial-gradient(circle at 50% 32%,#4a3036 0,#2a1a20 58%,#140c10 100%);border:2px solid #c9a66b;box-shadow:inset 0 0 0 2px #0e0a08,inset 0 -5px 0 #0007,0 3px 0 1px #000a;color:#ffe2a5;overflow:hidden;transition:transform .07s,filter .07s;font-size:13px}
+.tb b{font-family:"Song Myung",serif;font-weight:400;font-size:calc(var(--s,60px)*.46);line-height:1;position:relative;text-shadow:2px 2px 0 #000}
+.tb span{font-size:max(9px,calc(var(--s,60px)*.15));color:#e6dcc4;position:relative;margin-top:2px;text-shadow:1px 1px 0 #000}
+.tb em{position:absolute;bottom:7%;left:0;right:0;text-align:center;font-style:normal;font-size:max(8px,calc(var(--s,60px)*.17));color:#9fd8ea;text-shadow:1px 1px 0 #000}
+.tb i{position:absolute;top:9%;right:14%;font-style:normal;font-size:max(7px,calc(var(--s,60px)*.15));color:#ffd27a}
+.tb.down{transform:scale(.88);filter:brightness(1.45)}
+.tb .cdm{position:absolute;inset:0;border-radius:50%;background:conic-gradient(#05080be0 var(--p,0%),transparent 0)}
+.tb .cdt{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:calc(var(--s,60px)*.38);font-weight:700;color:#fff;text-shadow:0 0 4px #000,0 0 8px #000}
+.tb.noqi{border-color:#3c6f80}.tb.noqi b{color:#6f8a94}
+.tb.cd b,.tb.cd em{opacity:.3}
+#tAtk{background:radial-gradient(circle at 50% 30%,#8a3a2c 0,#5a2018 55%,#2a0c0a 100%);border-color:#f0c860;opacity:max(var(--ta),.75)}
+#tAtk b{font-size:calc(var(--s,84px)*.42)}
+#tDash{background:radial-gradient(circle at 50% 30%,#2c4a58 0,#1a2c38 58%,#0c141a 100%)}
+#tSk_l{background:radial-gradient(circle at 50% 30%,#2a4a50 0,#16282e 58%,#0a1216 100%)}
+#tPause b{font-family:inherit;font-size:calc(var(--s,40px)*.4)}
+#tUlt{opacity:calc(var(--ta)*.5)}
+#tUlt b{color:#c9a66b}
+#tUlt.ready{opacity:1;border-color:#ffe08a;box-shadow:0 0 0 2px #140e0a,0 0 18px #f0c050;animation:ultp 1s infinite}
+#tUlt.ready b{color:#fff2c0}
+#stick{width:var(--s,128px);height:var(--s,128px);border:2px solid #c9a66b88;background:radial-gradient(circle,#ffffff10 0,#ffffff06 60%,#0000 61%);opacity:calc(var(--ta)*.55);transition:opacity .15s}
+#stick::before{content:"";position:absolute;inset:16%;border-radius:50%;border:1px dashed #c9a66b55}
+#stick.on{opacity:1;transition:none}
+#knob{left:50%;top:50%;width:calc(var(--s,128px)*.4);height:calc(var(--s,128px)*.4);margin:calc(var(--s,128px)*-.2) 0 0 calc(var(--s,128px)*-.2);background:radial-gradient(circle at 40% 35%,#f0d8a0,#c9a66b 55%,#7a5a2a);box-shadow:0 0 0 2px #140e0a,2px 3px 0 1px #0008}
+body.touch #skillbar,body.touch #mute{display:none}
+/* 편집 */
+#tlEdit{position:fixed;inset:0;z-index:3;pointer-events:none;background:repeating-linear-gradient(0deg,#ffffff08 0 1px,transparent 1px 32px),repeating-linear-gradient(90deg,#ffffff08 0 1px,transparent 1px 32px),#05060ab8}
+#tlPanel{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:6;width:min(320px,52vw);background:linear-gradient(180deg,#1e1a22f2,#120e16f2);border:2px solid #c9a66b;box-shadow:inset 0 0 0 2px #0e0a08,4px 4px 0 2px #000a;padding:10px 14px 12px;text-align:center;font-size:12px;color:#e6dcc4;transition:opacity .15s}
+#tlPanel b{font-family:"Song Myung",serif;font-weight:400;font-size:18px;color:#ffe0a0;letter-spacing:.2em}
+#tlPanel p{margin:4px 0 8px;color:#b8b0a0;font-size:11px;line-height:1.5}
+#tlPanel label{display:flex;align-items:center;gap:8px;margin:5px 0;justify-content:center}
+#tlPanel input{width:52%;accent-color:#c9a66b}
+#tlPanel label em{font-style:normal;width:36px;text-align:right;color:#ffe0a0}
+#tlPanel .row2{display:flex;gap:8px;justify-content:center;margin-top:8px}
+body.dragging #tlPanel{opacity:.15;pointer-events:none}
+body.editing .tb,body.editing #stick{outline:2px dashed #ffe0a0;outline-offset:2px;opacity:1!important;cursor:grab;animation:none}
+body.editing .tb.drag,body.editing #stick.drag{outline-color:#fff;filter:brightness(1.3)}
+/* 설정 · 조작 설정 */
+#pauseOpts{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:0 0 6px}
+.opt{pointer-events:auto;font:inherit;font-size:12px;padding:7px 12px;background:#1a1418;color:#e6dcc4;border:2px solid #c9a66b88;box-shadow:inset 0 0 0 1px #0e0a08,2px 2px 0 #000a;cursor:pointer;letter-spacing:.05em}
+.opt:hover,.opt:focus-visible{border-color:#ffe0a0;color:#ffe0a0;outline:none}
+.opt.pri{background:#c9a66b;color:#1a0e0a;border-color:#f0c860}
+.opt.off{color:#8a8070}
+#kbGrid{display:grid;grid-template-columns:repeat(2,minmax(0,320px));gap:4px 24px;margin:10px 0 4px;text-align:left}
+.kr{display:flex;align-items:center;gap:6px;font-size:12.5px;color:#e6dcc4}
+.kr span{flex:1}
+.kk{pointer-events:auto;width:72px;font:inherit;font-size:12px;padding:5px 4px;background:#1a1418;color:#ffe0a0;border:2px solid #c9a66b88;box-shadow:inset 0 0 0 1px #0e0a08,2px 2px 0 #000a;cursor:pointer}
+.kk:hover,.kk:focus-visible{border-color:#ffe0a0;outline:none}
+.kk.none{color:#5f5a50}
+.kk.wait{background:#c9a66b;color:#1a0e0a;animation:kw .45s infinite alternate}
+@keyframes kw{to{background:#ffe0a0}}
+#kbMsg{min-height:18px;font-size:12px;color:#9fe0ee;margin:4px 0}
+.kbBtns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.btn.alt{background:linear-gradient(180deg,#2a2630 0 50%,#1c1820 50%)}
+.kbNote{font-size:11px!important;color:#8a8070!important}
+#keyBtn{margin-top:6px;font-size:12px;padding:6px 14px}
+@media (max-width:720px){#kbGrid{grid-template-columns:1fr;width:100%;max-width:360px}}
+/* 터치 HUD 배치 */
+body.touch #hud{padding:10px 12px}
+body.touch .bars{width:clamp(176px,30vw,250px);padding-left:44px}
+body.touch #pt{width:38px;height:38px}
+body.touch .lbl{font-size:10px;letter-spacing:.08em}
+body.touch .bar{margin:3px 0 6px;height:8px}
+body.touch .ultbar{height:5px!important}
+body.touch #status{font-size:10px!important;min-height:12px!important}
+body.touch .info{margin-right:var(--infoR,170px);font-size:11px;line-height:1.5}
+body.touch .info b{font-size:14px}
+body.touch #regionT{font-size:9.5px!important;letter-spacing:.05em!important}
+body.touch #bossBar{top:4px;width:var(--bossW,300px);padding:0 12px}
+body.touch #bossName{font-size:12px;letter-spacing:.15em}
+body.touch #bossBar .bar{height:10px}
+body.touch #quests{left:50%;right:auto;transform:translateX(-50%);top:4px;width:var(--bossW,300px);font-size:9px}
+body.touch.hasBoss #quests{top:42px}
+body.touch.hasBoss #quests .q:nth-of-type(n+3){display:none}
+body.touch #toasts{top:36%}
+body.touch #hint{bottom:64px;font-size:11px}
+body.touch #loot{left:50%;transform:translateX(-50%);width:min(300px,40vw);bottom:6px}
+body.port #bossBar{top:var(--topEnd,150px);width:calc(100vw - 24px)}
+body.port #quests{top:var(--topEnd,150px);width:calc(100vw - 24px)}
+body.port.hasBoss #quests{top:calc(var(--topEnd,150px) + 40px)}
+body.port .info{position:absolute;right:12px;top:var(--infoTop,120px);margin:0}
+body.port #hint{top:auto;bottom:var(--clusterTop,300px);white-space:normal;width:86vw;text-align:center}
+body.port #shopBtn{top:auto;bottom:calc(var(--clusterTop,300px) + 30px)}
+body.port #toasts{top:30%}
+body.port #loot{width:92vw;bottom:auto;top:calc(var(--topEnd,150px) + 48px)}
+body.port #banner{top:24%}
+/* 화면이 작을 때 넘치지 않게 */
+.screen{justify-content:flex-start}
+.screen>:first-child{margin-top:auto}
+.screen>:last-child{margin-bottom:auto}
+#pause,#keyset{background:radial-gradient(circle at 50% 40%,#1b1620f2,#07090cfa)}
+@media (max-height:520px){
+  #pause h1,#keyset h1{font-size:24px!important}
+  #pause .tag,#keyset .tag{margin:2px 0 8px}
+  #gearPanel{gap:6px;margin:6px 0}
+  .gp{padding:6px 10px;font-size:11px;line-height:1.4}
+  .gp b{font-size:14px}
+  #gearTot{font-size:11px}
+  #pause .btn,#keyset .btn{padding:8px 26px;margin-top:6px;font-size:14px}
+  .kr{font-size:11.5px}.kk{padding:3px 4px}
+  #kbGrid{gap:2px 18px;margin:6px 0 2px}
+}
+/* 작은 화면 타이틀: 출전 버튼을 위로 */
+body.touch #title>*,#title.short>*{order:4}
+body.touch #title h1,#title.short h1{order:0}
+body.touch #title .tag,#title.short .tag{order:1}
+body.touch #startBtn,#title.short #startBtn{order:2;margin-bottom:6px}
+body.touch #bestT,#title.short #bestT{order:3}
+body.touch #title>p:nth-of-type(2){display:none}
+@media (max-height:520px){#title h1{font-size:40px}#title .tag{margin:4px 0 10px}#title p{font-size:12px;line-height:1.5}.keys{font-size:12px;margin:8px 0}}
+body.touch #banner small{letter-spacing:.08em;font-size:11px;padding:0 18%}
+/* 무공 칸: 키 표시 */
+.sk u{position:absolute;top:3px;left:3px;text-decoration:none;text-shadow:none;font-size:10px;line-height:13px;min-width:14px;padding:0 3px;text-align:center;background:#c9a66b;color:#1a0e0a;box-shadow:0 2px 0 #5a3a18}
+.sk em{color:#9fd8ea}
 </style>
 </head>
 <body>
@@ -207,6 +349,7 @@ html,body,button{font-family:"Galmuri11",system-ui,-apple-system,"Malgun Gothic"
 <div id="hud" class="hidden">
   <div class="row">
     <div class="bars">
+      <div id="pt"><canvas id="ptC" width="28" height="28"></canvas></div>
       <div class="lbl"><span>체력</span><span id="hpT">100</span></div>
       <div class="bar"><div class="chip" id="hpC"></div><div class="fill" id="hpF"></div></div>
       <div class="lbl"><span>내공 (기)</span><span id="qiT">0</span></div>
@@ -224,7 +367,7 @@ html,body,button{font-family:"Galmuri11",system-ui,-apple-system,"Malgun Gothic"
       <div id="comboT" style="color:#9fe0ee"></div>
     </div>
   </div>
-  <div id="bossBar"><div id="bossName">흑풍채주</div><div class="bar"><div class="fill" id="bossF"></div></div></div>
+  <div id="bossBar"><div id="bossName">흑풍채주</div><div class="bar"><div class="chip" id="bossC"></div><div class="fill" id="bossF"></div><i class="mk"></i></div></div>
   <div id="banner"></div>
   <div id="hint"></div>
   <div id="loot"></div>
@@ -235,36 +378,37 @@ html,body,button{font-family:"Galmuri11",system-ui,-apple-system,"Malgun Gothic"
   <div id="mute">M 음악 켜짐</div>
 </div>
 
+<div id="stickZone"></div>
 <div id="touch" class="hidden">
   <div id="stick"><div id="knob"></div></div>
-  <div class="tb" id="tAtk">베기</div>
-  <div class="tb" id="tDash">보법</div>
-  <div class="tb" id="tUlt">奧</div>
-  <div class="tb" id="tPause">Ⅱ</div>
+  <div class="tb" id="tAtk"><b>斬</b><span>베기</span></div>
+  <div class="tb" id="tDash"><b>步</b><span>보법</span></div>
+  <div class="tb tsk" id="tSk_q"><div class="cdm"></div><b>旋</b><em></em><i></i><div class="cdt"></div></div>
+  <div class="tb tsk" id="tSk_e"><div class="cdm"></div><b>閃</b><em></em><i></i><div class="cdt"></div></div>
+  <div class="tb tsk" id="tSk_r"><div class="cdm"></div><b>雨</b><em></em><i></i><div class="cdt"></div></div>
+  <div class="tb tsk" id="tSk_f"><div class="cdm"></div><b>剛</b><em></em><i></i><div class="cdt"></div></div>
+  <div class="tb tsk" id="tSk_l"><div class="cdm"></div><b>氣</b><em></em><i></i><div class="cdt"></div></div>
+  <div class="tb" id="tUlt"><b>奧</b></div>
+  <div class="tb" id="tPause"><b>Ⅱ</b></div>
+</div>
+<div id="tlEdit" class="hidden"></div>
+<div id="tlPanel" class="hidden">
+  <b>버튼 배치</b>
+  <p>버튼과 조이스틱을 끌어서 옮기세요<br>가로 화면 · 세로 화면은 따로 저장됩니다</p>
+  <label>크기 <input type="range" id="teSize" min="70" max="140" step="5"><em id="teSizeV">100%</em></label>
+  <label>투명도 <input type="range" id="teAlpha" min="30" max="100" step="5"><em id="teAlphaV">90%</em></label>
+  <div class="row2"><button class="opt" id="teReset">기본 배치</button><button class="opt pri" id="teDone">완 료</button></div>
 </div>
 
 <div class="screen" id="title">
   <h1>청풍검객</h1>
   <div class="tag">淸風劍客 · 무림 생존전</div>
   <p>흑풍채에 짓밟힌 강호. 마을 사람들의 의뢰를 받아 산채를 하나씩 무너뜨려라.<br>단풍 든 산채에서 시작해 대숲, 눈 덮인 고개, 흑풍채 본채까지.<br>다섯 번째 파마다 두목을 베면 새 길이 열린다. 원하는 문으로 나아가라.</p>
-  <div class="keys">
-    <span>WASD / 방향키</span><span>이동</span>
-    <span>J · 마우스 왼쪽 (누르고 있기)</span><span>베기 — 3연격, 날아오는 화살 튕겨내기</span>
-    <span>K · Space</span><span>보법 — 무적 돌진</span>
-    <span>Q</span><span>선풍회검 — 주위를 휘감는 회전 베기</span>
-    <span>E</span><span>섬전보 — 순간이동하며 경로의 적을 일섬</span>
-    <span>R</span><span>만검귀종 — 조준한 곳에 검의 비를 내림</span>
-    <span>F</span><span>금강호신 — 피해 무효·반사, 끝날 때 충격파</span>
-    <span>L · 마우스 오른쪽</span><span>검기 — 관통하는 검풍</span>
-    <span>G / X</span><span>떨어진 장비 착용 / 분해</span>
-    <span>Tab · I</span><span>장비창</span>
-    <span>B</span><span>상호작용 — 인물과 대화·의뢰, 보따리상 상점, 포로 구출</span>
-    <span>C</span><span>오의 청풍일섬 — 게이지가 차면 화면 안의 적을 모두 벤다</span>
-    <span>V</span><span>도트 색감 켜기/끄기</span>
-    <span>M / P · Esc</span><span>음악 / 일시정지</span>
+  <div class="keys" id="keyHelp">
   </div>
   <p style="font-size:12px;color:#9aa">무기는 검·쌍도·창·대도·철선 다섯 가지 — 무기마다 연격과 마무리 기술이 다르다. 보물상자와 정예·두목이 장비를 떨군다.<br>수풀에 숨으면 적이 놓칩니다. 도부수를 바위로 유인하면 들이받고 기절합니다.<br>연못·진흙은 느려지고 빙판은 미끄럽습니다. 본채의 화약통은 베면 터집니다.</p>
   <button class="btn" id="startBtn">출 전</button>
+  <button class="btn alt" id="keyBtn">조작 설정</button>
   <p id="bestT" style="font-size:12px;color:#c9b38a;margin-top:12px"></p>
   <p style="font-size:10px;color:#8a8070;margin-top:6px">글꼴 Galmuri11 (Minseo Lee, OFL 1.1) · 효과음 Kenney Impact Sounds·RPG Audio (CC0)</p>
 </div>
@@ -293,9 +437,19 @@ html,body,button{font-family:"Galmuri11",system-ui,-apple-system,"Malgun Gothic"
 <div class="screen hidden" id="pause">
   <h1 style="font-size:clamp(28px,6vw,48px)">운기조식</h1>
   <div class="tag">일시정지 · 장비</div>
+  <div id="pauseOpts"><button class="opt" id="optMusic">♪ 음악 켜짐</button><button class="opt" id="optPal">▦ 도트 색감 켜짐</button><button class="opt" id="optKeys">⌨ 조작 설정</button><button class="opt" id="optTl">✥ 버튼 배치</button></div>
   <div id="gearPanel"></div>
   <div id="gearTot"></div>
   <button class="btn" id="resumeBtn">계 속</button>
+</div>
+
+<div class="screen hidden" id="keyset">
+  <h1 style="font-size:clamp(24px,4.5vw,38px)">조작 설정</h1>
+  <div class="tag">칸을 누른 뒤 원하는 키를 누르세요</div>
+  <div id="kbGrid"></div>
+  <div id="kbMsg"></div>
+  <div class="kbBtns"><button class="btn alt" id="kbReset">기본값으로</button><button class="btn" id="kbClose">닫 기</button></div>
+  <p class="kbNote">마우스: 왼쪽 = 베기 · 오른쪽 = 검기 · 커서 방향으로 조준 · 한글 입력 상태에서도 그대로 작동합니다</p>
 </div>
 
 <div class="screen hidden" id="over">
@@ -386,6 +540,7 @@ function resize(){
   for(const c of [pcv, ocv, scv]){ c.width = Math.ceil(W/PX)+1; c.height = Math.ceil(H/PX)+1; }
   for(const c of [pctx, octx, sctx]) c.imageSmoothingEnabled = true;
   Z *= 1.1; Zb = Z; Z = Zb*camZoom;
+  if(window._tbReady){ applyTouchLayout(); layoutHud(); }
 }
 addEventListener('resize', resize); resize();
 
@@ -500,63 +655,241 @@ function music(){
     nextNote += (intense ? [.22,.22,.44][Math.random()*3|0] : [.42,.42,.84,.21][Math.random()*4|0]) * theme.tempo;
   }
 }
-function toggleMusic(){ musicOn = !musicOn; $('mute').textContent = `M 음악 ${musicOn?'켜짐':'꺼짐'}`; }
+function toggleMusic(){ musicOn = !musicOn; refreshKeyLabels(); }
 $('mute').addEventListener('click', () => { audio(); toggleMusic(); });
+function togglePal(){ palOn = !palOn; localStorage.setItem('cp_pal', palOn?'1':'0'); refreshKeyLabels(); if(P) toast(palOn ? `도트 색감 켜짐 (${kl('pal')})` : `도트 색감 꺼짐 (${kl('pal')})`); }
 
-/* ================= 입력 ================= */
+/* ================= 입력 · 키 설정 ================= */
 const keys = {};
 const input = { atk:false, dash:false, wave:false, q:false, e:false, r:false, f:false, g:false, x:false, ult:false };
 let mouseDown = false, mouse = null, touchAtk = false;
+const ACTS = [
+  ['up','위로 이동'],['down','아래로 이동'],['left','왼쪽으로 이동'],['right','오른쪽으로 이동'],
+  ['atk','베기 (누르고 있기)'],['dash','보법'],['wave','검기'],['ult','오의 청풍일섬'],
+  ['q','선풍회검'],['e','섬전보'],['r','만검귀종'],['f','금강호신'],
+  ['use','대화 · 상점 · 구출'],['equip','장비 착용'],['salvage','장비 분해'],['gear','장비창'],
+  ['pause','일시정지'],['music','음악 켜기/끄기'],['pal','도트 색감']
+];
+const KB_DEF = { up:['KeyW','ArrowUp'], down:['KeyS','ArrowDown'], left:['KeyA','ArrowLeft'], right:['KeyD','ArrowRight'],
+  atk:['KeyJ',''], dash:['KeyK','Space'], wave:['KeyL',''], ult:['KeyC',''], q:['KeyQ',''], e:['KeyE',''], r:['KeyR',''], f:['KeyF',''],
+  use:['KeyB',''], equip:['KeyG',''], salvage:['KeyX',''], gear:['Tab','KeyI'], pause:['KeyP','Escape'], music:['KeyM',''], pal:['KeyV',''] };
+const kbCopy = o => { const r = {}; for(const [a] of ACTS) r[a] = (o && Array.isArray(o[a]) ? [o[a][0]||'', o[a][1]||''] : KB_DEF[a].slice()); return r; };
+let KB = (() => { try { return kbCopy(JSON.parse(localStorage.getItem('cp_keys')||'null')); } catch(e){ return kbCopy(null); } })();
+let codeAct = {};
+function indexKB(){ codeAct = {}; for(const [a] of ACTS) for(const c of KB[a]) if(c) codeAct[c] = a; }
+indexKB();
+const KEYN = { Space:'Space', ArrowUp:'↑', ArrowDown:'↓', ArrowLeft:'←', ArrowRight:'→', Escape:'Esc', Tab:'Tab', Enter:'Enter', NumpadEnter:'Enter', Backspace:'⌫',
+  ShiftLeft:'Shift', ShiftRight:'R-Shift', ControlLeft:'Ctrl', ControlRight:'R-Ctrl', AltLeft:'Alt', AltRight:'R-Alt', CapsLock:'Caps', MetaLeft:'Cmd', MetaRight:'R-Cmd',
+  Semicolon:';', Quote:"'", Comma:',', Period:'.', Slash:'/', BracketLeft:'[', BracketRight:']', Backslash:'\\', Minus:'-', Equal:'=', Backquote:'`', Lang1:'한/영', Lang2:'한자' };
+const keyName = c => !c ? '' : c.startsWith('Key') ? c.slice(3) : c.startsWith('Digit') ? c.slice(5) : c.startsWith('Numpad') ? 'Num'+c.slice(6) : KEYN[c] || c;
+const kl = a => keyName(KB[a][0] || KB[a][1]) || '—';
+const kk = a => KB[a].filter(Boolean).map(keyName).join(' · ') || '—';
+const actName = a => (ACTS.find(x => x[0]===a)||['',''])[1];
+const held = a => { const b = KB[a]; return !!((b[0] && keys[b[0]]) || (b[1] && keys[b[1]])); };
+function codeOf(e){ if(e.code) return e.code; const k = e.key||''; if(k===' ') return 'Space'; if(/^[a-z]$/i.test(k)) return 'Key'+k.toUpperCase(); if(/^[0-9]$/.test(k)) return 'Digit'+k; return k; }
+const digitOf = c => { const m = /^(?:Digit|Numpad)([0-9])$/.exec(c||''); return m ? +m[1] : 0; };
+let kbOpen = false, kbWait = null, kbFrom = null, editing = false;
 addEventListener('keydown', e => {
-  const k = e.key.toLowerCase();
-  if(['arrowup','arrowdown','arrowleft','arrowright',' ','tab'].includes(k)) e.preventDefault();
-  keys[k] = true;
+  const c = codeOf(e);
+  if(kbWait){ e.preventDefault(); if(!e.repeat) kbAssign(c); return; }
+  if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','Tab'].includes(c)) e.preventDefault();
+  keys[c] = true;
   if(e.repeat) return;
   audio();
-  if(k==='j') input.atk = true;
-  if(k==='k'||k===' ') input.dash = true;
-  if(k==='l') input.wave = true;
-  if(k==='c') input.ult = true;
-  if(['q','e','r','f'].includes(k)) input[k] = true;
-  if(k==='m') toggleMusic();
-  if(k==='v'){ palOn = !palOn; localStorage.setItem('cp_pal', palOn?'1':'0'); if(P) toast(palOn ? '도트 색감 켜짐 (V)' : '도트 색감 꺼짐 (V)'); }
-  if(state==='shop'){ if(k==='escape'||k==='b'||k==='tab') closeShop(); else if(/^[1-9]$/.test(k)) buyShop(+k-1); return; }
-  if(state==='talk'){ if(k===' '||k==='enter'||k==='b'||k==='j') dlgAdvance(); else if(k==='1'||k==='2') dlgChoose(+k-1); else if(k==='escape') closeDlg(); return; }
-  if(k==='b' && state==='play') interact();
-  if(k==='p'||k==='escape'||k==='tab'||k==='i') togglePause();
-  if(k==='g') input.g = true;
-  if(k==='x') input.x = true;
-  if(state==='upgrade' && ['1','2','3'].includes(k)) pickUpgrade(+k-1);
-  if((state==='title'||state==='over') && k==='enter') startGame();
+  if(kbOpen){ if(c==='Escape') closeKeys(); return; }
+  if(editing){ if(c==='Escape') closeEditor(); return; }
+  const a = codeAct[c];
+  if(a==='music') toggleMusic();
+  if(a==='pal') togglePal();
+  if(state==='shop'){ if(c==='Escape'||a==='use'||a==='gear'||a==='pause') closeShop(); else { const d = digitOf(c); if(d) buyShop(d-1); } return; }
+  if(state==='talk'){ const d = digitOf(c); if(c==='Space'||c==='Enter'||c==='NumpadEnter'||a==='use'||a==='atk') dlgAdvance(); else if(d===1||d===2) dlgChoose(d-1); else if(c==='Escape') closeDlg(); return; }
+  if(state==='play'){
+    if(a==='atk') input.atk = true; else if(a==='dash') input.dash = true; else if(a==='wave') input.wave = true; else if(a==='ult') input.ult = true;
+    else if(a==='q'||a==='e'||a==='r'||a==='f') input[a] = true; else if(a==='use') interact(); else if(a==='equip') input.g = true; else if(a==='salvage') input.x = true;
+  }
+  if(a==='pause'||a==='gear') togglePause(); else if(c==='Escape' && state==='pause') togglePause();
+  if(state==='upgrade'){ const d = digitOf(c); if(d>=1 && d<=3) pickUpgrade(d-1); }
+  if((state==='title'||state==='over') && (c==='Enter'||c==='NumpadEnter')) startGame();
 });
-addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+addEventListener('keyup', e => { keys[codeOf(e)] = false; });
 addEventListener('blur', () => { for(const k in keys) keys[k] = false; mouseDown = false; });
 cv.addEventListener('mousemove', e => { mouse = {x:e.clientX, y:e.clientY}; });
 cv.addEventListener('mousedown', e => { audio(); mouse = {x:e.clientX, y:e.clientY}; if(e.button===0){ input.atk = true; mouseDown = true; } if(e.button===2) input.wave = true; });
 addEventListener('mouseup', e => { if(e.button===0) mouseDown = false; });
 cv.addEventListener('contextmenu', e => e.preventDefault());
 
+// 조작 설정 화면
+function kbMsg(t){ $('kbMsg').textContent = t; }
+function renderKeys(){
+  $('kbGrid').innerHTML = ACTS.map(([a,n]) => `<div class="kr"><span>${n}</span>${[0,1].map(i => { const w = kbWait && kbWait.a===a && kbWait.i===i;
+    return `<button class="kk${w?' wait':''}${!KB[a][i]?' none':''}" data-a="${a}" data-i="${i}">${w ? '키 입력…' : keyName(KB[a][i]) || '—'}</button>`; }).join('')}</div>`).join('');
+}
+$('kbGrid').addEventListener('click', e => { const b = e.target.closest('.kk'); if(!b) return; e.preventDefault(); kbWait = { a:b.dataset.a, i:+b.dataset.i }; kbMsg(`'${actName(kbWait.a)}' — 바꿀 키를 누르세요 · Backspace 지우기 · Esc 취소`); renderKeys(); });
+function saveKB(){ localStorage.setItem('cp_keys', JSON.stringify(KB)); indexKB(); refreshKeyLabels(); }
+function kbAssign(c){
+  const w = kbWait; kbWait = null;
+  if(c==='Escape'){ kbMsg('취소했습니다'); renderKeys(); return; }
+  if(c==='Backspace' || c==='Delete'){ KB[w.a][w.i] = ''; kbMsg(`'${actName(w.a)}' 키를 지웠습니다`); }
+  else {
+    let moved = '';
+    for(const [a,n] of ACTS) for(let i=0;i<2;i++) if(KB[a][i]===c && !(a===w.a && i===w.i)){ KB[a][i] = ''; if(a!==w.a) moved = n; }
+    KB[w.a][w.i] = c;
+    kbMsg(moved ? `${keyName(c)} — '${moved}'에서 '${actName(w.a)}'(으)로 옮겼습니다` : `'${actName(w.a)}' = ${keyName(c)}`);
+  }
+  saveKB(); renderKeys();
+  const empty = ACTS.filter(([a]) => !KB[a][0] && !KB[a][1]).map(x => x[1]);
+  if(empty.length) kbMsg($('kbMsg').textContent + ` · 키가 없는 동작: ${empty.join(', ')}`);
+}
+function openKeys(){
+  kbFrom = state==='pause' ? 'pause' : state==='over' ? 'over' : 'title';
+  $(kbFrom).classList.add('hidden'); kbOpen = true; kbWait = null; kbMsg(''); renderKeys(); $('keyset').classList.remove('hidden');
+  const f = $('kbGrid').querySelector('.kk'); if(f) f.focus();
+}
+function closeKeys(){
+  if(!kbOpen) return; kbOpen = false; kbWait = null; $('keyset').classList.add('hidden');
+  if(kbFrom==='pause' && state!=='pause') kbFrom = null;
+  if(kbFrom) $(kbFrom).classList.remove('hidden'); kbFrom = null; refreshKeyLabels();
+}
+$('kbClose').onclick = closeKeys;
+$('kbReset').onclick = () => { KB = kbCopy(null); kbWait = null; saveKB(); renderKeys(); kbMsg('기본 키로 되돌렸습니다'); };
+$('keyBtn').onclick = () => openKeys();
+$('optKeys').onclick = () => openKeys();
+$('optMusic').onclick = () => { audio(); toggleMusic(); };
+$('optPal').onclick = () => togglePal();
+function renderKeyHelp(){
+  const el = $('keyHelp'); if(!el) return;
+  const R = isTouch ? [
+    ['화면 왼쪽 끌기','이동 — 손가락을 댄 곳에 조이스틱이 생김'],['斬 베기 (누르고 있기)','3연격, 날아오는 화살 튕겨내기'],['步 보법','무적 돌진'],
+    ['旋 · 閃 · 雨 · 剛','선풍회검 · 섬전보 · 만검귀종 · 금강호신'],['氣 검기','관통하는 검풍'],['奧 오의','게이지가 차면 화면 안의 적을 모두 벤다'],
+    ['인물·상인 가까이','화면의 대화·상점 버튼'],['Ⅱ','일시정지 · 장비창 · 음악 · 버튼 배치 바꾸기'] ] : [
+    [`${['up','left','down','right'].map(kl).join('')}${KB.up[1]==='ArrowUp'?' / 방향키':''}`,'이동'],
+    [`${kk('atk')} · 마우스 왼쪽 (누르고 있기)`,'베기 — 3연격, 날아오는 화살 튕겨내기'],[kk('dash'),'보법 — 무적 돌진'],
+    [kk('q'),'선풍회검 — 주위를 휘감는 회전 베기'],[kk('e'),'섬전보 — 순간이동하며 경로의 적을 일섬'],[kk('r'),'만검귀종 — 조준한 곳에 검의 비를 내림'],[kk('f'),'금강호신 — 피해 무효·반사, 끝날 때 충격파'],
+    [`${kk('wave')} · 마우스 오른쪽`,'검기 — 관통하는 검풍'],[`${kk('equip')} / ${kk('salvage')}`,'떨어진 장비 착용 / 분해'],[kk('gear'),'장비창'],
+    [kk('use'),'상호작용 — 인물과 대화·의뢰, 보따리상 상점, 포로 구출'],[kk('ult'),'오의 청풍일섬 — 게이지가 차면 화면 안의 적을 모두 벤다'],[kk('pal'),'도트 색감 켜기/끄기'],
+    [`${kk('music')} / ${kk('pause')}`,'음악 / 일시정지'] ];
+  el.innerHTML = R.map(([a,b]) => `<span>${a}</span><span>${b}</span>`).join('');
+}
+function refreshKeyLabels(){
+  renderKeyHelp();
+  $('mute').textContent = `${kl('music')} 음악 ${musicOn?'켜짐':'꺼짐'}`;
+  $('optMusic').textContent = `♪ 음악 ${musicOn?'켜짐':'꺼짐'}`; $('optMusic').classList.toggle('off', !musicOn);
+  $('optPal').textContent = `▦ 도트 색감 ${palOn?'켜짐':'꺼짐'}`; $('optPal').classList.toggle('off', !palOn);
+  $('optKeys').classList.toggle('hidden', isTouch); $('optTl').classList.toggle('hidden', !isTouch); $('keyBtn').classList.toggle('hidden', isTouch);
+  $('gearHud').title = `장비 (${kl('gear')})`;
+  lootKey = '';
+  const sb = $('shopBtn'); if(sb) sb._on = null;
+}
+
+// 터치 조작
 const isTouch = matchMedia('(pointer:coarse)').matches || ('ontouchstart' in window && !matchMedia('(pointer:fine)').matches);
 if(isTouch) document.body.classList.add('touch');
-let stickId = null, stickV = {x:0,y:0};
-const stick = $('stick'), knob = $('knob');
+let stickId = null, stickV = {x:0,y:0}, stickHome = {x:90, y:300, s:128};
+const stick = $('stick'), knob = $('knob'), zone = $('stickZone');
 function stickMove(t){
   const r = stick.getBoundingClientRect(), cx = r.left+r.width/2, cy = r.top+r.height/2;
-  let dx = t.clientX-cx, dy = t.clientY-cy; const m = Math.hypot(dx,dy), R = 50;
+  let dx = t.clientX-cx, dy = t.clientY-cy; const m = Math.hypot(dx,dy), R = r.width*.4;
   if(m>R){ dx*=R/m; dy*=R/m; }
-  stickV = {x:dx/R, y:dy/R};
+  const dz = .12; stickV = m < R*dz ? {x:0,y:0} : {x:dx/R, y:dy/R};
   knob.style.transform = `translate(${dx}px,${dy}px)`;
 }
-stick.addEventListener('touchstart', e => { e.preventDefault(); audio(); const t=e.changedTouches[0]; stickId=t.identifier; stickMove(t); }, {passive:false});
-stick.addEventListener('touchmove', e => { e.preventDefault(); for(const t of e.changedTouches) if(t.identifier===stickId) stickMove(t); }, {passive:false});
-const stickEnd = e => { for(const t of e.changedTouches) if(t.identifier===stickId){ stickId=null; stickV={x:0,y:0}; knob.style.transform=''; } };
-stick.addEventListener('touchend', stickEnd); stick.addEventListener('touchcancel', stickEnd);
-$('tAtk').addEventListener('touchstart', e => { e.preventDefault(); audio(); input.atk = true; touchAtk = true; }, {passive:false});
-$('tAtk').addEventListener('touchend', () => touchAtk = false);
-$('tAtk').addEventListener('touchcancel', () => touchAtk = false);
-$('tDash').addEventListener('touchstart', e => { e.preventDefault(); audio(); input.dash = true; }, {passive:false});
-$('tUlt').addEventListener('touchstart', e => { e.preventDefault(); audio(); input.ult = true; }, {passive:false});
-$('tPause').addEventListener('touchstart', e => { e.preventDefault(); togglePause(); }, {passive:false});
+function stickAt(x, y){ const s = stickHome.s; stick.style.left = (x - s/2)+'px'; stick.style.top = (y - s/2)+'px'; }
+function stickRelease(){ stickId = null; stickV = {x:0,y:0}; knob.style.transform = ''; stick.classList.remove('on'); stickAt(stickHome.x, stickHome.y); }
+stick.addEventListener('touchstart', e => { e.preventDefault(); if(editing) return; audio(); const t=e.changedTouches[0]; stickId=t.identifier; stick.classList.add('on'); stickMove(t); }, {passive:false});
+zone.addEventListener('touchstart', e => { e.preventDefault(); if(editing || stickId!==null) return; audio(); const t = e.changedTouches[0], h = stickHome.s/2 + 4;
+  stickId = t.identifier; stickAt(clamp(t.clientX, h, W-h), clamp(t.clientY, h, H-h)); stick.classList.add('on'); stickMove(t); }, {passive:false});
+const stickMv = e => { e.preventDefault(); for(const t of e.changedTouches) if(t.identifier===stickId) stickMove(t); };
+const stickEnd = e => { for(const t of e.changedTouches) if(t.identifier===stickId) stickRelease(); };
+for(const el of [stick, zone]){ el.addEventListener('touchmove', stickMv, {passive:false}); el.addEventListener('touchend', stickEnd); el.addEventListener('touchcancel', stickEnd); }
+function tbBind(id, down, up){
+  const el = $(id);
+  el.addEventListener('touchstart', e => { e.preventDefault(); e.stopPropagation(); if(editing) return; audio(); el.classList.add('down'); down(); }, {passive:false});
+  const u = () => { el.classList.remove('down'); if(up) up(); };
+  el.addEventListener('touchend', u); el.addEventListener('touchcancel', u);
+}
+tbBind('tAtk', () => { input.atk = true; touchAtk = true; }, () => touchAtk = false);
+tbBind('tDash', () => { input.dash = true; });
+tbBind('tUlt', () => { input.ult = true; });
+tbBind('tPause', () => { togglePause(); });
+for(const k of ['q','e','r','f','l']) tbBind('tSk_'+k, () => { if(k==='l') input.wave = true; else input[k] = true; });
+
+// 버튼 배치 (가로 · 세로 따로 저장)
+const TBS = { stick:128, atk:84, dash:60, q:52, e:52, r:52, f:52, l:52, ult:56, pause:40 };
+const TB_EL = { stick:'stick', atk:'tAtk', dash:'tDash', q:'tSk_q', e:'tSk_e', r:'tSk_r', f:'tSk_f', l:'tSk_l', ult:'tUlt', pause:'tPause' };
+let tl = null;
+const tlKey = () => 'cp_tl_' + (H > W ? 'port' : 'land');
+function loadTL(){ try { const v = JSON.parse(localStorage.getItem(tlKey())||'null'); tl = v && v.pos ? v : null; } catch(e){ tl = null; } if(!tl) tl = { scale:1, alpha:.9, pos:{} }; tl._k = tlKey(); }
+function saveTL(){ const { _k, ...o } = tl; localStorage.setItem(tl._k, JSON.stringify(o)); }
+const tbU0 = () => clamp((H > W ? W : H)/390, .78, 1.3);
+function tbDefaults(){
+  const port = H > W, u = tbU0()*tl.scale, ax = W - 68*u, ay = H - (port ? 96 : 66)*u;
+  const pol = (deg, rr) => ({ x: ax + Math.cos(deg*Math.PI/180)*rr*u, y: ay - Math.sin(deg*Math.PI/180)*rr*u });
+  return { atk:{x:ax, y:ay}, dash:pol(197,100), q:pol(163,106), e:pol(130,106), r:pol(97,106), f:pol(147,176), l:pol(121,176), ult:pol(95,178),
+    pause:{ x: W - 12 - 20*u, y: 12 + 20*u }, stick:{ x: 30*u + 64*u, y: H - (port ? 120 : 36)*u - 64*u } };
+}
+function tbPos(id){ const p = tl.pos[id], u0 = tbU0(); if(!p) return tbDefaults()[id]; return { x: p.ax==='r' ? W - p.dx*u0 : p.dx*u0, y: p.ay==='b' ? H - p.dy*u0 : p.dy*u0 }; }
+function applyTouchLayout(){
+  if(!isTouch) return;
+  if(!tl || tl._k !== tlKey()) loadTL();
+  const u = tbU0()*tl.scale;
+  for(const id in TB_EL){
+    const el = $(TB_EL[id]), sz = Math.round(TBS[id]*u), p = tbPos(id), x = clamp(p.x, sz/2+2, W-sz/2-2), y = clamp(p.y, sz/2+2, H-sz/2-2);
+    el.style.setProperty('--s', sz+'px'); el.style.width = el.style.height = sz+'px';
+    el.style.left = (x - sz/2)+'px'; el.style.top = (y - sz/2)+'px'; el.style.right = el.style.bottom = 'auto';
+    if(id==='stick') stickHome = { x, y, s:sz };
+  }
+  $('touch').style.setProperty('--ta', tl.alpha);
+  if(stickId===null) stickAt(stickHome.x, stickHome.y);
+  layoutHud();
+}
+let tlDrag = null;
+for(const id in TB_EL){
+  const el = $(TB_EL[id]);
+  el.addEventListener('pointerdown', e => { if(!editing) return; e.preventDefault(); e.stopPropagation(); const r = el.getBoundingClientRect();
+    tlDrag = { id, el, ox: e.clientX - (r.left + r.width/2), oy: e.clientY - (r.top + r.height/2), pid: e.pointerId }; el.classList.add('drag'); document.body.classList.add('dragging');
+    try { el.setPointerCapture(e.pointerId); } catch(_){} });
+  el.addEventListener('pointermove', e => { if(!tlDrag || tlDrag.el!==el) return; e.preventDefault();
+    const sz = el.offsetWidth, x = clamp(e.clientX - tlDrag.ox, sz/2+2, W-sz/2-2), y = clamp(e.clientY - tlDrag.oy, sz/2+2, H-sz/2-2), u0 = tbU0();
+    tl.pos[id] = { ax: x > W/2 ? 'r' : 'l', dx: (x > W/2 ? W - x : x)/u0, ay: y > H/2 ? 'b' : 't', dy: (y > H/2 ? H - y : y)/u0 };
+    el.style.left = (x - sz/2)+'px'; el.style.top = (y - sz/2)+'px'; if(id==='stick') stickHome = { x, y, s:sz }; });
+  const end = () => { if(!tlDrag || tlDrag.el!==el) return; el.classList.remove('drag'); document.body.classList.remove('dragging'); tlDrag = null; applyTouchLayout(); };
+  el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+}
+function tlSliders(){ $('teSize').value = Math.round(tl.scale*100); $('teSizeV').textContent = Math.round(tl.scale*100)+'%'; $('teAlpha').value = Math.round(tl.alpha*100); $('teAlphaV').textContent = Math.round(tl.alpha*100)+'%'; }
+function openEditor(){
+  if(!isTouch) return; applyTouchLayout(); editing = true; $('pause').classList.add('hidden'); $('touch').classList.remove('hidden');
+  $('tlEdit').classList.remove('hidden'); $('tlPanel').classList.remove('hidden'); document.body.classList.add('editing'); tlSliders();
+}
+function closeEditor(){
+  if(!editing) return; editing = false; saveTL(); tlDrag = null;
+  $('tlEdit').classList.add('hidden'); $('tlPanel').classList.add('hidden'); document.body.classList.remove('editing','dragging');
+  if(state==='pause') $('pause').classList.remove('hidden'); else if(state==='title') $('touch').classList.add('hidden');
+  if(typeof toast==='function' && P) toast('버튼 배치를 저장했다');
+}
+$('optTl').onclick = () => openEditor();
+$('teDone').onclick = () => closeEditor();
+$('teReset').onclick = () => { tl.pos = {}; tl.scale = 1; tl.alpha = .9; tlSliders(); applyTouchLayout(); };
+$('teSize').oninput = e => { tl.scale = +e.target.value/100; tlSliders(); applyTouchLayout(); };
+$('teAlpha').oninput = e => { tl.alpha = +e.target.value/100; tlSliders(); applyTouchLayout(); };
+
+// HUD 배치 (화면 크기 · 방향에 맞춤)
+const mmW = () => H > W ? Math.round(clamp(W*.26, 84, 120)) : (W < 700 || H < 500) ? 110 : 150;
+const mmRight = () => isTouch ? 12 + Math.round(TBS.pause*tbU0()*(tl?tl.scale:1)) + 8 : 12;
+function layoutHud(){
+  const b = document.body, port = H > W; b.classList.toggle('port', port); b.classList.toggle('land', !port);
+  $('title').classList.toggle('short', H < 780);
+  const mw = mmW(), mh = Math.round(mw*1350/1900), rr = mmRight();
+  b.style.setProperty('--infoR', (mw + rr + 10)+'px');
+  b.style.setProperty('--infoTop', (12 + mh + 8)+'px');
+  const bars = document.querySelector('.bars'), hud = $('hud');
+  if(bars && !hud.classList.contains('hidden')){
+    const r = bars.getBoundingClientRect(), ib = port ? document.querySelector('.info').getBoundingClientRect().bottom : 0;
+    b.style.setProperty('--topEnd', Math.round(Math.max(r.bottom, ib) + 6)+'px');
+    if(!port){ const info = document.querySelector('.info').getBoundingClientRect(); const side = Math.max(r.right, W - info.left) + 10; b.style.setProperty('--bossW', Math.max(170, Math.min(360, W - side*2))+'px'); }
+  }
+  if(isTouch && tl){ let top = H; for(const id of ['q','e','r','f','l','ult','dash','atk']){ const el = $(TB_EL[id]); top = Math.min(top, parseFloat(el.style.top)||H); } b.style.setProperty('--clusterTop', Math.round(H - top + 10)+'px'); }
+}
+
 
 /* ================= 스킬 정의 ================= */
 const SKILLS = [
@@ -566,7 +899,7 @@ const SKILLS = [
   { k:'f', ch:'剛', name:'금강호신', cost:30, cd:16 },
   { k:'l', ch:'氣', name:'검기',     cost:40, cd:.4 },
 ];
-$('skillbar').innerHTML = SKILLS.map(s => `<div class="sk" id="sk_${s.k}"><div class="cdm"></div><b>${s.ch}</b><span>${s.name}</span><em>${s.k.toUpperCase()} · ${s.cost}</em><i></i><div class="cdt"></div></div>`).join('');
+$('skillbar').innerHTML = SKILLS.map(s => `<div class="sk" id="sk_${s.k}"><div class="cdm"></div><u></u><b>${s.ch}</b><span>${s.name}</span><em></em><i></i><div class="cdt"></div></div>`).join('');
 for(const s of SKILLS){
   const el = $('sk_'+s.k);
   const fire = e => { e.preventDefault(); e.stopPropagation(); audio(); if(s.k==='l') input.wave = true; else input[s.k] = true; };
@@ -664,7 +997,7 @@ function dropGear(x, y, bonus=0, minRar=0, slot){
   const it = makeItem(slot, Math.max(minRar, rollRarity(bonus)));
   pickups.push({ x:clamp(x,40,ARENA.w-40), y:clamp(y,40,ARENA.h-40), type:'gear', item:it, t:1e9, pop:.5 });
   if(it.rar>=2){ tone(660,.25,'sine',.04,400,.05); tone(990,.35,'sine',.03,300,.15); }
-  if(!stats.gearHint){ stats.gearHint = 1; hint(isTouch ? '장비가 떨어졌다 — 다가가서 착용을 눌러라' : '장비가 떨어졌다 — 다가가서 G 키로 착용, X 키로 분해', 4.5); }
+  if(!stats.gearHint){ stats.gearHint = 1; hint(isTouch ? '장비가 떨어졌다 — 다가가서 착용을 눌러라' : `장비가 떨어졌다 — 다가가서 ${kl('equip')} 키로 착용, ${kl('salvage')} 키로 분해`, 4.5); }
   return it;
 }
 let nearGear = null, lootKey = '';
@@ -700,7 +1033,7 @@ function renderLoot(){
   for(const [k,txt,v] of itemLines(it)) html += `<div>${txt}${diff(k,v)}</div>`;
   if(cur){ for(const k in curMap) if(!(k==='base' ? it.slot==='weapon' : (k in it.st))) html += `<div class="dn">${fmtStat(k,-curMap[k])} (잃음)</div>`; }
   html += `<div class="lc">${cur ? `착용 중: <span style="color:${RARITY[cur.rar].c}">${iname(cur)}</span> (${RARITY[cur.rar].n}${cur.slot==='weapon'?' · '+WEAPONS[cur.kind].n:''})` : `${SLOT_N[it.slot]} 칸이 비어 있다`}</div>`;
-  html += `<div class="lb"><button id="lootEq">${isTouch?'착용':'G 착용'}</button><button class="alt" id="lootSv">${isTouch?'분해':'X 분해'} +${salvageValue(it)}냥</button></div>`;
+  html += `<div class="lb"><button id="lootEq">${isTouch?'착용':kl('equip')+' 착용'}</button><button class="alt" id="lootSv">${isTouch?'분해':kl('salvage')+' 분해'} +${salvageValue(it)}냥</button></div>`;
   el.innerHTML = html; el.style.display = 'block';
   const g = $('lootEq'), x = $('lootSv');
   const on = (b,f) => { b.onclick = e => { e.stopPropagation(); f(nearGear); }; b.ontouchstart = e => { e.preventDefault(); e.stopPropagation(); f(nearGear); }; };
@@ -1031,6 +1364,7 @@ const nearMerchant = () => merchant && Math.hypot(P.x-merchant.x, P.y-merchant.y
 function tryOpenShop(){
   if(state!=='play' || !nearMerchant()) return;
   if(enemies.some(e => !e.dead && e.spawnT<=0 && Math.hypot(e.x-P.x,e.y-P.y) < 260)){ hint('적이 가까이 있어 흥정할 수 없다', 2); sfx.deny(); return; }
+  $('shop').querySelector('.tag').textContent = isTouch ? '만물상 · 눌러서 구매' : `만물상 · 숫자 키로 구매 · ${kl('use')} / Esc 닫기`;
   state = 'shop'; shopMsg(merchant.greet || '어서 오시오, 협객 나리.'); merchant.greet = pick(['또 오셨구려.','좋은 물건 들어왔소.','싸게 드리리다.']);
   renderShop(); $('shop').classList.remove('hidden'); $('shopBtn').style.display = 'none'; sfx.pick();
   const f = $('shopGrid').firstElementChild; if(f && !isTouch) f.focus();
@@ -1465,7 +1799,7 @@ function drawHallGlow(){
 }
 function drawSkipHint(){
   if(!(inHall && boss && boss.hallSt==='seated' && boss.introT > .8)) return;
-  const t = isTouch ? '베기 — 건너뛰기' : 'J · 클릭 — 건너뛰기', y = H - (isTouch ? 30 : 150);
+  const t = isTouch ? '斬 베기 — 건너뛰기' : `${kl('atk')} · 클릭 — 건너뛰기`, y = isTouch ? (H > W ? H*.62 : H - 30) : H - 150;
   ctx.save(); ctx.font = '12px Galmuri11,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   const w = ctx.measureText(t).width + 22; ctx.globalAlpha = .8; ctx.fillStyle = 'rgba(8,8,12,.85)'; ctx.fillRect(W/2-w/2, y-11, w, 22);
   ctx.globalAlpha = .7 + Math.sin(time*4)*.3; ctx.fillStyle = '#f0e2c0'; ctx.fillText(t, W/2, y+1); ctx.restore();
@@ -1552,7 +1886,7 @@ function castRain(e, kind){
   else { for(let i=0;i<12;i++){ const b = rand(0,TAU), d = i ? rand(60,320) : 0; add(P.x+Math.cos(b)*d, P.y+Math.sin(b)*d, D+rand(0,.7)); } }
   sfx.rainCast(); fx.push({type:'ring', x:e.x, y:e.y, life:.5, max:.5, r:e.r*2.2, color:'#ff8a40'});
   if(e.phase===2 && Math.random()<.45) say(e, pick3(['떨어져라!','하늘이 무너진다!','피할 수 있겠느냐!']), 1.2);
-  if(!castRain.hinted){ castRain.hinted = true; hint(isTouch ? '붉은 ↓ 표식 위로 수정이 떨어진다 — 피하라' : '붉은 ↓ 표식 위로 수정이 떨어진다 — 보법(K)으로 피하라', 3.5); }
+  if(!castRain.hinted){ castRain.hinted = true; hint(isTouch ? '붉은 ↓ 표식 위로 수정이 떨어진다 — 步 보법으로 피하라' : `붉은 ↓ 표식 위로 수정이 떨어진다 — 보법(${kl('dash')})으로 피하라`, 3.5); }
 }
 function updateHazards(dt){
   if(!inHall) return;
@@ -1805,8 +2139,9 @@ function startGame(){
   cam = {x:P.x, y:P.y}; setupNPCs(); renderQuests();
   ['title','over','pause','upgrade','shop'].forEach(s => $(s).classList.add('hidden'));
   $('hud').classList.remove('hidden');
-  $('touch').classList.toggle('hidden', !isTouch);
+  $('touch').classList.toggle('hidden', !isTouch); document.body.classList.add('playing');
   state = 'travel'; trans = { phase:'in', t:0 };
+  renderPortrait.k = null; requestAnimationFrame(() => { applyTouchLayout(); layoutHud(); });
 }
 function openGates(){
   const unvisited = ROUTE.filter(id => id!==theme.id && !visited.includes(id));
@@ -1841,8 +2176,8 @@ function stepTravel(dt){
     trans = { phase:'in', t:0 };
   } else if(trans.phase==='in' && trans.t >= 2.4){
     trans = null; state = 'play'; last = performance.now(); nextWave(); mainCheck();
-    { const n = npcs.find(n => n.kind==='quest'); if(n && questNpcState(n.id)==='offer') setTimeout(()=>!inHall && toast(`정자 왼편 — <em>${NPCS[n.id].name}</em>이(가) 협객을 찾는다 · ${isTouch?'다가가서 대화':'다가가서 B'}`, 4.5), region===1 ? 4200 : 900); }
-    if(region===1) hint('Q·E·R·F 무공과 지형을 활용하라', 4);
+    { const n = npcs.find(n => n.kind==='quest'); if(n && questNpcState(n.id)==='offer') setTimeout(()=>!inHall && toast(`정자 왼편 — <em>${NPCS[n.id].name}</em>이(가) 협객을 찾는다 · ${isTouch?'다가가서 대화':'다가가서 '+kl('use')}`, 4.5), region===1 ? 4200 : 900); }
+    if(region===1) hint(isTouch ? '旋·閃·雨·剛 무공과 지형을 활용하라' : `${['q','e','r','f'].map(kl).join('·')} 무공과 지형을 활용하라`, 4);
   }
   if(trans && trans.phase==='in') { time += dt; updateAmbient(dt); }
 }
@@ -1850,7 +2185,8 @@ $('startBtn').onclick = startGame;
 $('retryBtn').onclick = startGame;
 $('resumeBtn').onclick = () => togglePause();
 function togglePause(){
-  if(state==='play'){ state='pause'; renderGearPanel(); $('pause').classList.remove('hidden'); }
+  if(editing || kbOpen) return;
+  if(state==='play'){ state='pause'; renderGearPanel(); refreshKeyLabels(); $('pause').classList.remove('hidden'); for(const k in keys) keys[k] = false; touchAtk = false; mouseDown = false; if(stickId!==null) stickRelease(); }
   else if(state==='pause'){ state='play'; $('pause').classList.add('hidden'); last = performance.now(); }
 }
 function banner(txt, sub='', dur=1.8){
@@ -1910,7 +2246,7 @@ function nextWave(){
   if(theme.id==='bamboo' && wave%5===1) hint('대숲은 시야를 가린다 — 안개 속을 조심하라', 4);
   if(wave===6) hint('자객은 사라졌다가 등 뒤에서 나타난다', 4);
   if(wave===3) hint('어딘가의 보물상자를 세 번 베면 장비가 나온다', 4);
-  if(wave===2) hint(isTouch ? '정자 앞 보따리상에게 가면 냥으로 물건을 살 수 있다' : '정자 앞 보따리상에게 가서 B — 냥으로 약·장비·단련을 산다', 5);
+  if(wave===2) hint(isTouch ? '정자 앞 보따리상에게 가면 냥으로 물건을 살 수 있다' : `정자 앞 보따리상에게 가서 ${kl('use')} — 냥으로 약·장비·단련을 산다`, 5);
   waveTimer = 1.2;
 }
 
@@ -2057,6 +2393,7 @@ function hurtPlayer(dmg, fromX, fromY){
   floatText(P.x,P.y-28,'-'+Math.round(dmg),'#ff7a6a',16);
   burst(P.x,P.y,'#c2332a',10,220,.5,3); splat(P.x,P.y,false);
   sfx.hurt(); combo = 0;
+  if(isTouch && navigator.vibrate) try { navigator.vibrate(dmg > 20 ? 45 : 25); } catch(e){}
   if(P.hp<=0) gameOver();
   return true;
 }
@@ -2194,11 +2531,11 @@ function aimAngle(mvx,mvy){
 
 function update(dt){
   time += dt;
-  let mx = (keys['d']||keys['arrowright']?1:0) - (keys['a']||keys['arrowleft']?1:0);
-  let my = (keys['s']||keys['arrowdown']?1:0) - (keys['w']||keys['arrowup']?1:0);
+  let mx = (held('right')?1:0) - (held('left')?1:0);
+  let my = (held('down')?1:0) - (held('up')?1:0);
   if(stickV.x||stickV.y){ mx = stickV.x; my = stickV.y; }
   const m = Math.hypot(mx,my); if(m>1){ mx/=m; my/=m; }
-  if(mouseDown || keys['j'] || touchAtk) input.atk = true;
+  if(mouseDown || held('atk') || touchAtk) input.atk = true;
   if(hallLock()){ if(boss.hallSt==='seated' && boss.introT > .8 && (input.atk || input.dash)){ boss.introT = Math.max(boss.introT, 3.7); boss.said2 = true; }
     mx = my = 0; for(const k in input) input[k] = false; }
 
@@ -2470,6 +2807,7 @@ function update(dt){
 
   // 카메라
   const look = (mouse && !isTouch) ? 42 : 26; let ltx = P.x + Math.cos(P.face)*look + P.vx*.08, lty = P.y + Math.sin(P.face)*look + P.vy*.08;
+  if(isTouch && H > W) lty += H*.1/Z;
   const hc = hallCamTarget(); if(hc){ ltx = hc.x; lty = hc.y; }
   const ck = Math.min(1, dt*(hc ? 2.2 : 5)); cam.x += (ltx - cam.x)*ck; cam.y += (lty - cam.y)*ck;
   const hw = W/2/Z, hh = H/2/Z, cb = inHall ? HALL_CAM : { x0:0, x1:ARENA.w, y0:0, y1:ARENA.h };
@@ -3574,7 +3912,7 @@ function drawIndicators(){
   }
 }
 function drawMinimap(){
-  const mw = (W < 700 || H < 500) ? 110 : 150, mh = mw*ARENA.h/ARENA.w, x0 = W - mw - 12, y0 = 12, s = mw/ARENA.w;
+  const mw = mmW(), mh = mw*ARENA.h/ARENA.w, x0 = W - mw - mmRight(), y0 = 12, s = mw/ARENA.w;
   ctx.save(); ctx.globalAlpha = .85;
   ctx.fillStyle = 'rgba(16,21,27,.82)'; ctx.fillRect(x0-2,y0-2,mw+4,mh+4);
   ctx.strokeStyle = '#c9a66b88'; ctx.lineWidth = 1; ctx.strokeRect(x0-2,y0-2,mw+4,mh+4);
@@ -3665,26 +4003,46 @@ function hud(){
   { const t = state==='play' && !nearGear ? nearestInteract() : null, sb = $('shopBtn');
     const lbl = !t ? '' : t.kind==='shop' ? '商 상점 열기' : t.kind==='quest' ? `話 ${NPCS[t.o.id].name}와 대화` : '救 밧줄 풀기';
     const key = t ? lbl : false;
-    if(key !== sb._on){ sb._on = key; sb.style.display = t ? 'block' : 'none'; sb.textContent = t ? (isTouch ? lbl : lbl.replace(' ', ' B · ')) : ''; } }
+    if(key !== sb._on){ sb._on = key; sb.style.display = t ? 'block' : 'none'; sb.textContent = t ? (isTouch ? lbl : lbl.replace(' ', ` ${kl('use')} · `)) : ''; } }
   $('comboT').textContent = combo>=5 ? `${combo} 연격 ×${(1+Math.min(combo,50)/25).toFixed(1)}` : '';
   $('status').textContent = [P.hidden?'수풀 은신':'', P.terrain==='water'?'연못 — 감속':P.terrain==='mud'?'진흙 — 감속':P.terrain==='ice'?'빙판 — 미끄러움':'', P.shield>0?`호신강기 ${P.shield.toFixed(1)}초`:'', gates.length?'문으로 나아가라':''].filter(Boolean).join(' · ');
   $('regionT').textContent = `제 ${region} 장 · ${theme.name}`;
-  if(boss) $('bossF').style.width = Math.max(0,boss.hp/boss.maxHp*100)+'%';
+  if((hud.n = (hud.n||0) + 1) % 30 === 0) layoutHud();
+  if(boss){ const hp = Math.max(0, boss.hp/boss.maxHp*100); boss._chip = Math.max(hp, (boss._chip ?? hp) - .35);
+    $('bossF').style.width = hp+'%'; $('bossC').style.width = boss._chip+'%'; $('bossBar').classList.toggle('awk', boss.phase===2); }
+  document.body.classList.toggle('hasBoss', !!boss);
   for(const s of SKILLS){
-    const k = P.sk[s.k], el = $('sk_'+s.k);
-    const p = k.cd>0 ? k.cd/k.max*100 : 0;
-    el.querySelector('.cdm').style.setProperty('--p', p+'%');
-    el.querySelector('.cdt').textContent = k.cd>.05 && k.max>1 ? Math.ceil(k.cd) : '';
-    el.querySelector('i').textContent = k.lv>1 ? 'Lv'+k.lv : '';
-    el.querySelector('em').textContent = `${s.k==='l'?'L':s.k.toUpperCase()} · ${k.cost}`;
-    el.classList.toggle('noqi', P.qi < k.cost);
-    el.classList.toggle('cd', k.cd>.05 && k.max>1);
+    const k = P.sk[s.k], p = k.cd>0 ? k.cd/k.max*100 : 0, cd = k.cd>.05 && k.max>1;
+    const em = isTouch ? `${k.cost}` : `내공 ${k.cost}`;
+    { const u = $('sk_'+s.k).querySelector('u'), t = kl(s.k==='l' ? 'wave' : s.k); if(u.textContent !== t) u.textContent = t; }
+    for(const el of [$('sk_'+s.k), $('tSk_'+s.k)]){
+      el.querySelector('.cdm').style.setProperty('--p', p+'%');
+      el.querySelector('.cdt').textContent = cd ? Math.ceil(k.cd) : '';
+      el.querySelector('i').textContent = k.lv>1 ? 'Lv'+k.lv : '';
+      el.querySelector('em').textContent = em;
+      el.classList.toggle('noqi', P.qi < k.cost);
+      el.classList.toggle('cd', cd);
+      if(el._cd && !cd && k.max>1){ el.classList.remove('rdy'); void el.offsetWidth; el.classList.add('rdy'); }
+      el._cd = cd;
+    }
   }
   $('tDash').style.opacity = P.dashCd<=0 ? 1 : .45;
-  { const u = P.ult||0, rd = u>=100; $('ultF').style.width = u+'%'; $('ultT').textContent = rd ? '준비!' : Math.floor(u)+'%'; $('ultK').textContent = isTouch ? '奧' : 'C';
+  { const u = P.ult||0, rd = u>=100; $('ultF').style.width = u+'%'; $('ultT').textContent = rd ? '준비!' : Math.floor(u)+'%'; $('ultK').textContent = isTouch ? '奧' : kl('ult');
     $('ultL').classList.toggle('ready', rd); $('tUlt').classList.toggle('ready', rd);
-    if(rd && !P._ultRd){ toast(isTouch ? '오의 준비 — 奧 버튼' : '오의 준비 — C 키로 청풍일섬'); sfx.pick(); } P._ultRd = rd; }
-  renderGearHud(); renderLoot();
+    if(rd && !P._ultRd){ toast(isTouch ? '오의 준비 — 奧 버튼' : `오의 준비 — ${kl('ult')} 키로 청풍일섬`); sfx.pick(); } P._ultRd = rd; }
+  renderGearHud(); renderLoot(); renderPortrait();
+}
+function renderPortrait(){
+  const robe = P.gear.robe, key = (robe ? robe.id : 0) + '.' + (P.gear.weapon ? P.gear.weapon.id : 0);
+  if(renderPortrait.k === key) return; renderPortrait.k = key;
+  const c = $('ptC'), g = c.getContext('2d'), sv = ctx;
+  g.setTransform(1,0,0,1,0,0); g.clearRect(0,0,c.width,c.height);
+  ctx = g;
+  try {
+    ctx.save(); ctx.translate(c.width/2, c.height*1.17); ctx.scale(.78,.78);
+    drawFigure({ x:0, y:0, r:14, face:Math.PI/2, robe:robe?robe.col[0]:'#d8dcd8', robe2:robe?robe.col[1]:'#eef0ea', trim: robe && robe.rar>=3 ? '#e0b040' : robe && robe.rar>=2 ? '#9a6ad0' : '#3c6f80', head:'#1d1a18', hat:true, walk:0, alpha:1 });
+    ctx.restore();
+  } catch(e){ } finally { ctx = sv; }
 }
 
 /* ================= 루프 ================= */
@@ -3713,8 +4071,9 @@ function frame(now){
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
+window._tbReady = true; refreshKeyLabels(); applyTouchLayout(); layoutHud();
 
-window.__game = { get inHall(){return inHall;}, get hazards(){return hazards;}, get boss(){return boss;}, get hallHue(){return hallHue;}, enterHall:()=>enterHall(), get cam(){return cam;}, get Z(){return Z;}, smpKeys:()=>Object.keys(SMP), get state(){return state;}, get P(){return P;}, get enemies(){return enemies;}, get wave(){return wave;}, set wave(v){ wave = v; }, get score(){return score;}, get obs(){return obs;}, get gates(){return gates;}, get theme(){return theme.id;}, get region(){return region;}, travelTo:(id)=>travelTo(id), openGates:()=>openGates(), startGame, dropGear:(...a)=>dropGear(...a), get pickups(){return pickups;}, makeItem, equip:(it)=>{ P.gear[it.slot]=it; recalcGear(); }, get nearGear(){return nearGear;}, PD:()=>PD(), get merchant(){return merchant;}, get shop(){return shop;}, buyShop:(i)=>buyShop(i), tryOpenShop:()=>tryOpenShop(), closeShop:()=>closeShop(), get Q(){return Q;}, get npcs(){return npcs;}, interact:()=>interact(), dlgAdvance:()=>dlgAdvance(), dlgChoose:(i)=>dlgChoose(i), get birds(){return birds;}, questEvent:(t,d)=>questEvent(t,d) };
+window.__game = { get KB(){return KB;}, get tl(){return tl;}, openKeys, closeKeys, openEditor, closeEditor, get editing(){return editing;}, togglePause, layoutHud, applyTouchLayout,  get inHall(){return inHall;}, get hazards(){return hazards;}, get boss(){return boss;}, get hallHue(){return hallHue;}, enterHall:()=>enterHall(), get cam(){return cam;}, get Z(){return Z;}, smpKeys:()=>Object.keys(SMP), get state(){return state;}, get P(){return P;}, get enemies(){return enemies;}, get wave(){return wave;}, set wave(v){ wave = v; }, get score(){return score;}, get obs(){return obs;}, get gates(){return gates;}, get theme(){return theme.id;}, get region(){return region;}, travelTo:(id)=>travelTo(id), openGates:()=>openGates(), startGame, dropGear:(...a)=>dropGear(...a), get pickups(){return pickups;}, makeItem, equip:(it)=>{ P.gear[it.slot]=it; recalcGear(); }, get nearGear(){return nearGear;}, PD:()=>PD(), get merchant(){return merchant;}, get shop(){return shop;}, buyShop:(i)=>buyShop(i), tryOpenShop:()=>tryOpenShop(), closeShop:()=>closeShop(), get Q(){return Q;}, get npcs(){return npcs;}, interact:()=>interact(), dlgAdvance:()=>dlgAdvance(), dlgChoose:(i)=>dlgChoose(i), get birds(){return birds;}, questEvent:(t,d)=>questEvent(t,d) };
 }
 </script>
 </body>
