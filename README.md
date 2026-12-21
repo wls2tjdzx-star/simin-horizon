@@ -32,3 +32,4 @@
   - 타이틀: 노을·해·산·벼랑 위 누각 도트 그림 / 글자는 고해상도로 따로 그려 선명하게
 - 오의 '청풍일섬' (C, 모바일은 奧 버튼): 적을 베고 쓰러뜨리면 게이지가 차고, 가득 차면 화면 안의 모든 적을 한 번에 벰
 - 글꼴: [Galmuri11](https://github.com/quiple/galmuri) © Minseo Lee — SIL Open Font License 1.1. 게임에 쓰이는 글자만 추려서 파일 안에 넣음
+- 효과음: 칼 부딪힘·치명타·쓰러짐·항아리·엽전·징 소리는 Kenney 녹음 효과음 (CC0, Patch 에셋 라이브러리), 나머지는 WebAudio 합성. 자세한 출처는 `cheongpung/CREDITS.md`

@@ -1,0 +1,16 @@
+# 청풍검객 — 쓰인 자료
+
+## 글꼴
+- Galmuri11 / Galmuri11 Bold — © Minseo Lee (https://github.com/quiple/galmuri), SIL Open Font License 1.1. 게임에 쓰이는 글자만 추려 `index.html` 안에 넣음.
+
+## 효과음 (Patch 에셋 라이브러리에서 받아 MP3 모노로 변환해 `index.html` 안에 넣음)
+- impact-sounds/impactMetal_light_000.ogg ("Metal impact, light 1 (medium length, soft)", title by Patch) by Kenney (Kenney, https://kenney.nl/assets/impact-sounds), licensed CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/). Changed by Patch: credit added to the Ogg comments (not re-encoded).
+- impact-sounds/impactMetal_light_001.ogg ("Metal impact, light 2 (short, medium)", title by Patch) by Kenney (Kenney, https://kenney.nl/assets/impact-sounds), licensed CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/). Changed by Patch: credit added to the Ogg comments (not re-encoded).
+- impact-sounds/impactMetal_light_002.ogg ("Metal impact, light 3 (short, soft)", title by Patch) by Kenney (Kenney, https://kenney.nl/assets/impact-sounds), licensed CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/). Changed by Patch: credit added to the Ogg comments (not re-encoded).
+- impact-sounds/impactMetal_heavy_000.ogg ("Metal impact, heavy 1 (short, soft)", title by Patch) by Kenney (Kenney, https://kenney.nl/assets/impact-sounds), licensed CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/). Changed by Patch: credit added to the Ogg comments (not re-encoded).
+- impact-sounds/impactMetal_heavy_001.ogg ("Metal impact, heavy 2 (medium length, soft)", title by Patch) by Kenney (Kenney, https://kenney.nl/assets/impact-sounds), licensed CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/). Changed by Patch: credit added to the Ogg comments (not re-encoded).
+- impact-sounds/impactPunch_medium_000.ogg ("Punch impact, medium 1 (medium length, medium)", title by Patch) by Kenney (Kenney, https://kenney.nl/assets/impact-sounds), licensed CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/). Changed by Patch: credit added to the Ogg comments (not re-encoded).
+- impact-sounds/impactPunch_heavy_000.ogg ("Punch impact, heavy 1 (medium length, medium)", title by Patch) by Kenney (Kenney, https://kenney.nl/assets/impact-sounds), licensed CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/). Changed by Patch: credit added to the Ogg comments (not re-encoded).
+- impact-sounds/impactPlank_medium_000.ogg ("Plank impact, medium 1 (medium length, soft)", title by Patch) by Kenney (Kenney, https://kenney.nl/assets/impact-sounds), licensed CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/). Changed by Patch: credit added to the Ogg comments (not re-encoded).
+- impact-sounds/impactBell_heavy_000.ogg ("Bell impact, heavy 1 (long, soft)", title by Patch) by Kenney (Kenney, https://kenney.nl/assets/impact-sounds), licensed CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/). Changed by Patch: credit added to the Ogg comments (not re-encoded).
+- rpg-audio/handleCoins2.ogg ("Handle coins (medium length, soft)", title by Patch) by Kenney (Kenney, https://kenney.nl/assets/rpg-audio), licensed CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/). Changed by Patch: credit added to the Ogg comments (not re-encoded).
