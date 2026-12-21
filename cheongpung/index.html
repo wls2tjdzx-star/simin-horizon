@@ -1022,7 +1022,7 @@ function salvageGear(p){
 }
 function renderLoot(){
   const el = $('loot');
-  if(!nearGear || state!=='play'){ if(lootKey){ el.style.display='none'; lootKey=''; } return; }
+  if(!nearGear || state!=='play'){ if(el.style.display !== 'none') el.style.display = 'none'; lootKey = ''; return; }
   const it = nearGear.item, key = it.id + ':' + (P.gear[it.slot]?.id||0);
   if(key===lootKey) return; lootKey = key;
   const cur = P.gear[it.slot], R0 = RARITY[it.rar];
