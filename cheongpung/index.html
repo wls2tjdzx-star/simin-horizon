@@ -338,6 +338,42 @@ body.touch #bestT,#title.short #bestT{order:3}
 body.touch #title>p:nth-of-type(2){display:none}
 @media (max-height:520px){#title h1{font-size:40px}#title .tag{margin:4px 0 10px}#title p{font-size:12px;line-height:1.5}.keys{font-size:12px;margin:8px 0}}
 body.touch #banner small{letter-spacing:.08em;font-size:11px;padding:0 18%}
+
+/* ===== v10.2 시야 확보 ===== */
+#qTab{display:none}
+body.touch #gearHud{display:inline-flex;vertical-align:top}
+body.touch #qTab{display:inline-flex;align-items:center;gap:4px;vertical-align:top;margin:6px 0 0 6px;height:26px;padding:0 8px;font-size:11px;color:#e6dcc4;background:#10151bd8;border:2px solid #c9a66b99;box-shadow:inset 0 0 0 1px #0e0a08,2px 2px 0 #000a;pointer-events:auto;cursor:pointer;text-shadow:1px 1px 0 #000}
+#qTab b{font-family:"Song Myung",serif;font-weight:400;color:#ffd27a;font-size:14px}
+#qTab em{font-style:normal;color:#ffd27a;min-width:8px}
+#qTab.rd em{color:#8fe08a}
+#qTab.ping{animation:qp .45s 4 alternate}
+@keyframes qp{to{border-color:#ffe0a0;box-shadow:0 0 12px #ffd27a,2px 2px 0 #000a}}
+body.qOpen #qTab{background:#c9a66b;color:#1a0e0a;text-shadow:none}
+body.qOpen #qTab b,body.qOpen #qTab em{color:#5a1a10}
+body.touch #quests{display:none}
+body.touch.qOpen #quests{display:block;pointer-events:auto}
+body.touch.qOpen #quests .q{background:#0c1014ee}
+body.touch .gs{width:24px;height:24px;font-size:12px}
+/* 세로 화면: 윗쪽 HUD를 얇게 */
+body.port.touch .bars{width:min(206px,50vw);padding-left:40px}
+body.port.touch #pt{width:34px;height:34px}
+body.port.touch .lbl{font-size:9px;letter-spacing:.04em}
+body.port.touch .bar{height:7px;margin:2px 0 4px}
+body.port.touch .ultbar{height:4px!important}
+body.port.touch #status{min-height:0!important}
+body.port .info{display:flex;gap:9px;align-items:baseline;white-space:nowrap;line-height:1.2}
+body.port .info>div{font-size:0}
+body.port .info b{font-size:13px}
+body.port #waveT::after{content:" 파";font-size:10px;color:#e2c894}
+body.port #scoreT::after{content:"점";font-size:10px;color:#e2c894}
+body.port #moneyT::after{content:"냥";font-size:10px}
+body.port #regionT,body.port #comboT{display:none}
+body.port #bossBar{padding:0 12px}
+body.port #bossName{font-size:11px;letter-spacing:.12em}
+body.port #bossBar .bar{height:8px;margin-top:2px}
+body.port #bossBar::before,body.port #bossBar::after{width:8px;height:8px;bottom:1px}
+body.port.qOpen #quests{top:calc(var(--topEnd,150px) + 2px)}
+body.port.hasBoss.qOpen #quests{top:calc(var(--topEnd,150px) + 34px)}
 /* 무공 칸: 키 표시 */
 .sk u{position:absolute;top:3px;left:3px;text-decoration:none;text-shadow:none;font-size:10px;line-height:13px;min-width:14px;padding:0 3px;text-align:center;background:#c9a66b;color:#1a0e0a;box-shadow:0 2px 0 #5a3a18}
 .sk em{color:#9fd8ea}
@@ -357,7 +393,7 @@ body.touch #banner small{letter-spacing:.08em;font-size:11px;padding:0 18%}
       <div class="lbl" id="ultL"><span>오의<i class="ulth"> · 淸風一閃</i> <em id="ultK">C</em></span><span id="ultT">0%</span></div>
       <div class="bar ultbar"><div class="fill" id="ultF"></div></div>
       <div id="status" style="font-size:11px;color:#9fe0ee;min-height:14px"></div>
-      <div id="gearHud" title="장비 (Tab)"></div>
+      <div id="gearHud" title="장비 (Tab)"></div><div id="qTab"><b>卷</b>의뢰<em id="qTabN"></em></div>
     </div>
     <div class="info">
       <div>제 <b id="waveT">1</b> 파</div>
@@ -815,15 +851,19 @@ for(const k of ['q','e','r','f','l']) tbBind('tSk_'+k, () => { if(k==='l') input
 
 // 버튼 배치 (가로 · 세로 따로 저장)
 const TBS = { stick:128, atk:84, dash:60, q:52, e:52, r:52, f:52, l:52, ult:56, pause:40 };
+const TBS_P = { stick:112, atk:74, dash:54, q:46, e:46, r:46, f:46, l:46, ult:48, pause:36 };
+const tbSz = () => H > W ? TBS_P : TBS;
 const TB_EL = { stick:'stick', atk:'tAtk', dash:'tDash', q:'tSk_q', e:'tSk_e', r:'tSk_r', f:'tSk_f', l:'tSk_l', ult:'tUlt', pause:'tPause' };
-let tl = null;
+let tl = null, viewBand = { t:0, b:0 };
 const tlKey = () => 'cp_tl_' + (H > W ? 'port' : 'land');
-function loadTL(){ try { const v = JSON.parse(localStorage.getItem(tlKey())||'null'); tl = v && v.pos ? v : null; } catch(e){ tl = null; } if(!tl) tl = { scale:1, alpha:.9, pos:{} }; tl._k = tlKey(); }
+function loadTL(){ try { const v = JSON.parse(localStorage.getItem(tlKey())||'null'); tl = v && v.pos ? v : null; } catch(e){ tl = null; } if(!tl) tl = { scale:1, alpha:.85, pos:{} }; tl._k = tlKey(); }
 function saveTL(){ const { _k, ...o } = tl; localStorage.setItem(tl._k, JSON.stringify(o)); }
-const tbU0 = () => clamp((H > W ? W : H)/390, .78, 1.3);
+const tbU0 = () => H > W ? clamp(W/420, .75, 1.05) : clamp(H/390, .78, 1.3);
 function tbDefaults(){
-  const port = H > W, u = tbU0()*tl.scale, ax = W - 68*u, ay = H - (port ? 96 : 66)*u;
+  const port = H > W, u = tbU0()*tl.scale, ax = W - (port ? 50 : 68)*u, ay = H - (port ? 58 : 66)*u;
   const pol = (deg, rr) => ({ x: ax + Math.cos(deg*Math.PI/180)*rr*u, y: ay - Math.sin(deg*Math.PI/180)*rr*u });
+  if(port) return { atk:{x:ax, y:ay}, dash:pol(188,90), q:pol(148,90), e:pol(114,90), r:pol(80,90), f:pol(160,152), l:pol(132,152), ult:pol(104,152),
+    pause:{ x: W - 12 - 18*u, y: 12 + 18*u }, stick:{ x: 30*u + 56*u, y: H - 46*u - 56*u } };
   return { atk:{x:ax, y:ay}, dash:pol(197,100), q:pol(163,106), e:pol(130,106), r:pol(97,106), f:pol(147,176), l:pol(121,176), ult:pol(95,178),
     pause:{ x: W - 12 - 20*u, y: 12 + 20*u }, stick:{ x: 30*u + 64*u, y: H - (port ? 120 : 36)*u - 64*u } };
 }
@@ -833,7 +873,7 @@ function applyTouchLayout(){
   if(!tl || tl._k !== tlKey()) loadTL();
   const u = tbU0()*tl.scale;
   for(const id in TB_EL){
-    const el = $(TB_EL[id]), sz = Math.round(TBS[id]*u), p = tbPos(id), x = clamp(p.x, sz/2+2, W-sz/2-2), y = clamp(p.y, sz/2+2, H-sz/2-2);
+    const el = $(TB_EL[id]), sz = Math.round(tbSz()[id]*u), p = tbPos(id), x = clamp(p.x, sz/2+2, W-sz/2-2), y = clamp(p.y, sz/2+2, H-sz/2-2);
     el.style.setProperty('--s', sz+'px'); el.style.width = el.style.height = sz+'px';
     el.style.left = (x - sz/2)+'px'; el.style.top = (y - sz/2)+'px'; el.style.right = el.style.bottom = 'auto';
     if(id==='stick') stickHome = { x, y, s:sz };
@@ -868,13 +908,13 @@ function closeEditor(){
 }
 $('optTl').onclick = () => openEditor();
 $('teDone').onclick = () => closeEditor();
-$('teReset').onclick = () => { tl.pos = {}; tl.scale = 1; tl.alpha = .9; tlSliders(); applyTouchLayout(); };
+$('teReset').onclick = () => { tl.pos = {}; tl.scale = 1; tl.alpha = .85; tlSliders(); applyTouchLayout(); };
 $('teSize').oninput = e => { tl.scale = +e.target.value/100; tlSliders(); applyTouchLayout(); };
 $('teAlpha').oninput = e => { tl.alpha = +e.target.value/100; tlSliders(); applyTouchLayout(); };
 
 // HUD 배치 (화면 크기 · 방향에 맞춤)
 const mmW = () => H > W ? Math.round(clamp(W*.26, 84, 120)) : (W < 700 || H < 500) ? 110 : 150;
-const mmRight = () => isTouch ? 12 + Math.round(TBS.pause*tbU0()*(tl?tl.scale:1)) + 8 : 12;
+const mmRight = () => isTouch ? 12 + Math.round(tbSz().pause*tbU0()*(tl?tl.scale:1)) + 8 : 12;
 function layoutHud(){
   const b = document.body, port = H > W; b.classList.toggle('port', port); b.classList.toggle('land', !port);
   $('title').classList.toggle('short', H < 780);
@@ -887,7 +927,9 @@ function layoutHud(){
     b.style.setProperty('--topEnd', Math.round(Math.max(r.bottom, ib) + 6)+'px');
     if(!port){ const info = document.querySelector('.info').getBoundingClientRect(); const side = Math.max(r.right, W - info.left) + 10; b.style.setProperty('--bossW', Math.max(170, Math.min(360, W - side*2))+'px'); }
   }
-  if(isTouch && tl){ let top = H; for(const id of ['q','e','r','f','l','ult','dash','atk']){ const el = $(TB_EL[id]); top = Math.min(top, parseFloat(el.style.top)||H); } b.style.setProperty('--clusterTop', Math.round(H - top + 10)+'px'); }
+  if(isTouch && tl){ let top = H; for(const id of ['q','e','r','f','l','ult','dash','atk']){ const el = $(TB_EL[id]), y = parseFloat(el.style.top); if(y > H*.45) top = Math.min(top, y); } b.style.setProperty('--clusterTop', Math.round(H - top + 10)+'px');
+    let ht = 0; for(const el of [bars, document.querySelector('.info'), $('qTab'), $('bossBar')]) if(el && el.offsetParent !== null && getComputedStyle(el).display !== 'none') ht = Math.max(ht, el.getBoundingClientRect().bottom);
+    viewBand = { t: Math.round(ht + 6), b: Math.round(top - 6) }; }
 }
 
 
@@ -1141,6 +1183,9 @@ function renderQuests(flashId){
   for(const a of Q.active){ const q = QUESTS[a.id];
     h += `<div class="q${a.done?' done':''}${flashId===a.id?' flash':''}"><b>${q.t}</b><span>${questProgText(a)}</span></div>`; }
   $('quests').innerHTML = h;
+  { const n = Q.active.length + 1, rd = Q.active.some(a => a.done), t = $('qTab');
+    $('qTabN').textContent = rd ? '✓' : n; t.classList.toggle('rd', rd);
+    if(flashId && isTouch && !document.body.classList.contains('qOpen')){ t.classList.remove('ping'); void t.offsetWidth; t.classList.add('ping'); } }
   if(flashId) setTimeout(()=>renderQuests(), 700);
 }
 function matchKill(t, e){
@@ -1460,7 +1505,7 @@ const hexRgb = h => { const n = parseInt(h.slice(1,7),16); return [n>>16, n>>8&2
 const mixc = (a, b, t) => { const A = hexRgb(a), B = hexRgb(b); return `rgb(${Math.round(A[0]+(B[0]-A[0])*t)},${Math.round(A[1]+(B[1]-A[1])*t)},${Math.round(A[2]+(B[2]-A[2])*t)})`; };
 const hallRgb = (a, b) => { const A = hexRgb(a), B = hexRgb(b), t = hallHue; return `${Math.round(A[0]+(B[0]-A[0])*t)},${Math.round(A[1]+(B[1]-A[1])*t)},${Math.round(A[2]+(B[2]-A[2])*t)}`; };
 const hallLock = () => inHall && boss && (boss.hallSt==='seated' || boss.hallSt==='rise' || boss.hallSt==='descend');
-function hallZoom(){ return clamp(Math.min(W/(HB.x1-HB.x0+160), H/820)/Zb, W < 760 ? .78 : .62, 1); }
+function hallZoom(){ if(isTouch && H > W) return .9; return clamp(Math.min(W/(HB.x1-HB.x0+160), H/820)/Zb, W < 760 ? .78 : .62, 1); }
 function hallCamTarget(){ return hallLock() ? { x:CX, y:500 } : null; }
 
 function enterHall(){
@@ -2807,12 +2852,14 @@ function update(dt){
 
   // 카메라
   const look = (mouse && !isTouch) ? 42 : 26; let ltx = P.x + Math.cos(P.face)*look + P.vx*.08, lty = P.y + Math.sin(P.face)*look + P.vy*.08;
-  if(isTouch && H > W) lty += H*.1/Z;
+  let vt = 0, vb = H;
+  if(isTouch && H > W && viewBand.b - viewBand.t > H*.3){ vt = viewBand.t; vb = viewBand.b; }
+  lty += (H/2 - (vt + vb)/2)/Z;
   const hc = hallCamTarget(); if(hc){ ltx = hc.x; lty = hc.y; }
   const ck = Math.min(1, dt*(hc ? 2.2 : 5)); cam.x += (ltx - cam.x)*ck; cam.y += (lty - cam.y)*ck;
   const hw = W/2/Z, hh = H/2/Z, cb = inHall ? HALL_CAM : { x0:0, x1:ARENA.w, y0:0, y1:ARENA.h };
   cam.x = cb.x1-cb.x0 > hw*2 ? clamp(cam.x, cb.x0+hw, cb.x1-hw) : (cb.x0+cb.x1)/2;
-  cam.y = cb.y1-cb.y0 > hh*2 ? clamp(cam.y, cb.y0+hh, cb.y1-hh) : (cb.y0+cb.y1)/2;
+  { const ymin = cb.y0 + (H/2 - vt)/Z, ymax = cb.y1 - (vb - H/2)/Z; cam.y = ymin < ymax ? clamp(cam.y, ymin, ymax) : (ymin + ymax)/2; }
   shake *= Math.pow(.002, dt);
 }
 
@@ -4072,8 +4119,11 @@ function frame(now){
 }
 requestAnimationFrame(frame);
 window._tbReady = true; refreshKeyLabels(); applyTouchLayout(); layoutHud();
+{ const qt = e => { e.preventDefault(); e.stopPropagation(); document.body.classList.toggle('qOpen'); $('qTab').classList.remove('ping'); };
+  $('qTab').addEventListener('touchstart', qt, {passive:false}); $('qTab').addEventListener('click', qt);
+  $('quests').addEventListener('touchstart', e => { if(!isTouch) return; e.preventDefault(); document.body.classList.remove('qOpen'); }, {passive:false}); }
 
-window.__game = { get KB(){return KB;}, get tl(){return tl;}, openKeys, closeKeys, openEditor, closeEditor, get editing(){return editing;}, togglePause, layoutHud, applyTouchLayout,  get inHall(){return inHall;}, get hazards(){return hazards;}, get boss(){return boss;}, get hallHue(){return hallHue;}, enterHall:()=>enterHall(), get cam(){return cam;}, get Z(){return Z;}, smpKeys:()=>Object.keys(SMP), get state(){return state;}, get P(){return P;}, get enemies(){return enemies;}, get wave(){return wave;}, set wave(v){ wave = v; }, get score(){return score;}, get obs(){return obs;}, get gates(){return gates;}, get theme(){return theme.id;}, get region(){return region;}, travelTo:(id)=>travelTo(id), openGates:()=>openGates(), startGame, dropGear:(...a)=>dropGear(...a), get pickups(){return pickups;}, makeItem, equip:(it)=>{ P.gear[it.slot]=it; recalcGear(); }, get nearGear(){return nearGear;}, PD:()=>PD(), get merchant(){return merchant;}, get shop(){return shop;}, buyShop:(i)=>buyShop(i), tryOpenShop:()=>tryOpenShop(), closeShop:()=>closeShop(), get Q(){return Q;}, get npcs(){return npcs;}, interact:()=>interact(), dlgAdvance:()=>dlgAdvance(), dlgChoose:(i)=>dlgChoose(i), get birds(){return birds;}, questEvent:(t,d)=>questEvent(t,d) };
+window.__game = { get viewBand(){return viewBand;}, get KB(){return KB;}, get tl(){return tl;}, openKeys, closeKeys, openEditor, closeEditor, get editing(){return editing;}, togglePause, layoutHud, applyTouchLayout,  get inHall(){return inHall;}, get hazards(){return hazards;}, get boss(){return boss;}, get hallHue(){return hallHue;}, enterHall:()=>enterHall(), get cam(){return cam;}, get Z(){return Z;}, smpKeys:()=>Object.keys(SMP), get state(){return state;}, get P(){return P;}, get enemies(){return enemies;}, get wave(){return wave;}, set wave(v){ wave = v; }, get score(){return score;}, get obs(){return obs;}, get gates(){return gates;}, get theme(){return theme.id;}, get region(){return region;}, travelTo:(id)=>travelTo(id), openGates:()=>openGates(), startGame, dropGear:(...a)=>dropGear(...a), get pickups(){return pickups;}, makeItem, equip:(it)=>{ P.gear[it.slot]=it; recalcGear(); }, get nearGear(){return nearGear;}, PD:()=>PD(), get merchant(){return merchant;}, get shop(){return shop;}, buyShop:(i)=>buyShop(i), tryOpenShop:()=>tryOpenShop(), closeShop:()=>closeShop(), get Q(){return Q;}, get npcs(){return npcs;}, interact:()=>interact(), dlgAdvance:()=>dlgAdvance(), dlgChoose:(i)=>dlgChoose(i), get birds(){return birds;}, questEvent:(t,d)=>questEvent(t,d) };
 }
 </script>
 </body>
