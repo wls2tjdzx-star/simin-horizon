@@ -1,0 +1,23 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>FastNoiseLite 시험 · 높이 지도</title>
+<style>body{margin:0;background:#111820;color:#eee;font-family:system-ui,sans-serif;padding:20px}canvas{image-rendering:pixelated;width:512px;height:512px;border:1px solid #c9a66b}</style></head>
+<body><h2>FastNoiseLite · 높이 지도 시험</h2><p id="info">계산 중…</p><canvas id="c" width="256" height="256"></canvas>
+<script type="module">
+import FastNoiseLite from '../libs/fastnoiselite/FastNoiseLite.js';
+const n = new FastNoiseLite(1337);
+n.SetNoiseType(FastNoiseLite.NoiseType.OpenSimplex2);
+n.SetFractalType(FastNoiseLite.FractalType.FBm);
+n.SetFractalOctaves(5);
+n.SetFrequency(0.012);
+const c = document.getElementById('c'), g = c.getContext('2d'), img = g.createImageData(256, 256);
+let mn = 1, mx = -1;
+for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) {
+  const h = n.GetNoise(x, y); mn = Math.min(mn, h); mx = Math.max(mx, h);
+  const i = (y * 256 + x) * 4;
+  // 물 · 모래 · 풀 · 바위 · 눈
+  const col = h < -0.15 ? [30, 70, 130] : h < -0.08 ? [200, 185, 140] : h < 0.25 ? [60, 120 + h * 120, 55] : h < 0.45 ? [120, 110, 100] : [240, 240, 245];
+  img.data.set([...col, 255], i);
+}
+g.putImageData(img, 0, 0);
+document.getElementById('info').textContent = `256×256 높이 지도 · 최소 ${mn.toFixed(3)} · 최대 ${mx.toFixed(3)}`;
+window.__labResult = { ok: true, min: mn, max: mx };
+</script></body></html>

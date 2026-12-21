@@ -1,0 +1,3 @@
+recast-navigation-js 0.44.0 (github.com/isaac-mason/recast-navigation-js)
+- 공식 Recast Navigation(github.com/recastnavigation/recastnavigation, Zlib)을 WASM 으로 옮긴 웹 판. 만든 사람은 공식 팀이 아니라 Isaac Mason (MIT).
+- npm 의 recast-navigation · @recast-navigation/core · generators · wasm 를 esbuild 로 ESM 파일 하나로 묶음 (WASM 내장, wasm-compat).

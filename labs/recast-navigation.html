@@ -1,0 +1,37 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>Recast 시험 · 벽 돌아 길찾기</title>
+<style>body{margin:0;background:#111820;color:#eee;font-family:system-ui,sans-serif;padding:20px}canvas{border:1px solid #c9a66b;background:#0b1015}</style></head>
+<body><h2>Recast Navigation · 벽을 돌아 목표까지 (위에서 본 모습)</h2><p id="info">불러오는 중…</p><canvas id="c" width="500" height="500"></canvas>
+<script type="module">
+import { init, generateSoloNavMesh, NavMeshQuery, getNavMeshPositionsAndIndices } from '../libs/recast-navigation/recast-navigation.js';
+await init();
+// 레벨: 20×20 바닥 + 가운데 벽(x -6~6, z -0.5~0.5, 높이 2)
+const P = [], I = [];
+function quad(a, b, c, d) { const o = P.length / 3; P.push(...a, ...b, ...c, ...d); I.push(o, o + 1, o + 2, o, o + 2, o + 3); }
+quad([-10, 0, -10], [-10, 0, 10], [10, 0, 10], [10, 0, -10]);
+const W = { x0: -6, x1: 6, z0: -0.5, z1: 0.5, h: 2 };
+quad([W.x0, W.h, W.z0], [W.x0, W.h, W.z1], [W.x1, W.h, W.z1], [W.x1, W.h, W.z0]);                 // 벽 윗면
+quad([W.x0, 0, W.z0], [W.x0, W.h, W.z0], [W.x1, W.h, W.z0], [W.x1, 0, W.z0]);                   // 앞
+quad([W.x1, 0, W.z1], [W.x1, W.h, W.z1], [W.x0, W.h, W.z1], [W.x0, 0, W.z1]);                   // 뒤
+quad([W.x0, 0, W.z1], [W.x0, W.h, W.z1], [W.x0, W.h, W.z0], [W.x0, 0, W.z0]);                   // 왼
+quad([W.x1, 0, W.z0], [W.x1, W.h, W.z0], [W.x1, W.h, W.z1], [W.x1, 0, W.z1]);                   // 오른
+const t0 = performance.now();
+const res = generateSoloNavMesh(P, I, { cs: 0.2, ch: 0.2, walkableRadius: 2, walkableHeight: 9, walkableClimb: 2 });
+if (!res.success) { document.getElementById('info').textContent = '내비 메시 굽기 실패: ' + res.error; window.__labResult = { ok: false, error: res.error }; throw new Error(res.error); }
+const q = new NavMeshQuery(res.navMesh);
+const start = { x: 0, y: 0, z: -6 }, end = { x: 0, y: 0, z: 6 };
+const { success, path } = q.computePath(start, end);
+const ms = performance.now() - t0;
+// 그리기
+const g = document.getElementById('c').getContext('2d'), S = 25, X = x => 250 + x * S, Z = z => 250 + z * S;
+const [np, ni] = getNavMeshPositionsAndIndices(res.navMesh);
+g.fillStyle = '#2c5a3a'; g.strokeStyle = '#4c8a5a';
+for (let t = 0; t < ni.length; t += 3) { g.beginPath(); for (let k = 0; k < 3; k++) { const v = ni[t + k] * 3; k ? g.lineTo(X(np[v]), Z(np[v + 2])) : g.moveTo(X(np[v]), Z(np[v + 2])); } g.closePath(); g.fill(); g.stroke(); }
+g.fillStyle = '#8a7a6a'; g.fillRect(X(W.x0), Z(W.z0), (W.x1 - W.x0) * S, (W.z1 - W.z0) * S);
+g.strokeStyle = '#ffd36b'; g.lineWidth = 3; g.beginPath(); path.forEach((p, i) => i ? g.lineTo(X(p.x), Z(p.z)) : g.moveTo(X(p.x), Z(p.z))); g.stroke();
+g.fillStyle = '#5a8fd0'; g.beginPath(); g.arc(X(start.x), Z(start.z), 7, 0, 7); g.fill();
+g.fillStyle = '#e05a5a'; g.beginPath(); g.arc(X(end.x), Z(end.z), 7, 0, 7); g.fill();
+let len = 0; for (let i = 1; i < path.length; i++) len += Math.hypot(path[i].x - path[i - 1].x, path[i].z - path[i - 1].z);
+const around = path.some(p => Math.abs(p.x) > 6);
+document.getElementById('info').textContent = `길 찾음: ${success} · 꺾이는 점 ${path.length}개 · 길이 ${len.toFixed(1)} (직선 12.0) · 벽 돌아감: ${around ? '예' : '아니오'} · ${ms.toFixed(0)} ms`;
+window.__labResult = { ok: success && around, points: path.length, len };
+</script></body></html>

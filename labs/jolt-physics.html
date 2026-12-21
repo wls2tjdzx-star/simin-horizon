@@ -1,0 +1,50 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>Jolt Physics 시험 · 상자 열 개 떨어뜨리기</title>
+<style>body{margin:0;background:#111820;color:#eee;font-family:system-ui,sans-serif;padding:20px}canvas{border:1px solid #c9a66b;background:#0b1015}</style></head>
+<body><h2>Jolt Physics · 상자 열 개 떨어뜨리기 (옆에서 본 모습)</h2><p id="info">불러오는 중…</p><canvas id="c" width="600" height="420"></canvas>
+<script type="module">
+import initJolt from '../libs/jolt-physics/jolt-physics.wasm.js';
+const Jolt = await initJolt();
+// 충돌 층: 0 = 움직이지 않음(바닥), 1 = 움직임(상자)
+const settings = new Jolt.JoltSettings();
+const pair = new Jolt.ObjectLayerPairFilterTable(2);
+pair.EnableCollision(0, 1); pair.EnableCollision(1, 1);
+const bp = new Jolt.BroadPhaseLayerInterfaceTable(2, 2);
+bp.MapObjectToBroadPhaseLayer(0, new Jolt.BroadPhaseLayer(0));
+bp.MapObjectToBroadPhaseLayer(1, new Jolt.BroadPhaseLayer(1));
+settings.mObjectLayerPairFilter = pair;
+settings.mBroadPhaseLayerInterface = bp;
+settings.mObjectVsBroadPhaseLayerFilter = new Jolt.ObjectVsBroadPhaseLayerFilterTable(bp, 2, pair, 2);
+const jolt = new Jolt.JoltInterface(settings);
+Jolt.destroy(settings);
+const bi = jolt.GetPhysicsSystem().GetBodyInterface();
+function addBox(hx, hy, hz, x, y, z, dynamic) {
+  const shape = new Jolt.BoxShape(new Jolt.Vec3(hx, hy, hz), 0.05, null);
+  const cs = new Jolt.BodyCreationSettings(shape, new Jolt.RVec3(x, y, z), Jolt.Quat.prototype.sIdentity(), dynamic ? Jolt.EMotionType_Dynamic : Jolt.EMotionType_Static, dynamic ? 1 : 0);
+  const body = bi.CreateBody(cs); Jolt.destroy(cs);
+  bi.AddBody(body.GetID(), dynamic ? Jolt.EActivation_Activate : Jolt.EActivation_DontActivate);
+  return body;
+}
+addBox(20, 0.5, 20, 0, -0.5, 0, false);                       // 바닥
+const boxes = [];
+for (let i = 0; i < 10; i++) boxes.push(addBox(0.5, 0.5, 0.5, Math.sin(i * 1.7) * 0.25, 2 + i * 1.3, 0, true));
+const g = document.getElementById('c').getContext('2d'), S = 26;
+let frame = 0;
+function draw() {
+  g.clearRect(0, 0, 600, 420); g.fillStyle = '#c9a66b'; g.fillRect(0, 400, 600, 20);
+  for (const b of boxes) {
+    const p = b.GetPosition(), r = b.GetRotation();
+    const ang = 2 * Math.atan2(r.GetZ(), r.GetW());           // z 축 회전만 그림
+    g.save(); g.translate(300 + p.GetX() * S, 400 - p.GetY() * S); g.rotate(-ang);
+    g.fillStyle = '#5a8fd0'; g.strokeStyle = '#fff'; g.fillRect(-S / 2, -S / 2, S, S); g.strokeRect(-S / 2, -S / 2, S, S); g.restore();
+  }
+}
+function tick() {
+  jolt.Step(1 / 60, 1); frame++; draw();
+  if (frame < 360) return requestAnimationFrame(tick);
+  const ys = boxes.map(b => b.GetPosition().GetY()).sort((a, b) => a - b);
+  const asleep = boxes.filter(b => !b.IsActive()).length;
+  document.getElementById('info').textContent = `6초 시뮬레이션 끝 · 가장 낮은 상자 높이 ${ys[0].toFixed(2)} · 가장 높은 상자 ${ys[9].toFixed(2)} · 멈춘 상자 ${asleep}/10`;
+  window.__labResult = { ok: ys[0] > 0.3 && ys[0] < 0.7, ys, asleep };
+}
+tick();
+</script></body></html>

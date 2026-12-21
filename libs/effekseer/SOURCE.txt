@@ -1,0 +1,1 @@
+EffekseerForWebGL 1.80.8 (github.com/effekseer/Effekseer releases/1808, 공식). samples/ = 공식 배포에 든 예제 이펙트

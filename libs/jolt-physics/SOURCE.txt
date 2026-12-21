@@ -1,0 +1,1 @@
+npm jolt-physics@1.1.2 (github.com/jrouwe/JoltPhysics.js — Jolt 제작자의 공식 웹 판), wasm 단일 스레드 빌드
