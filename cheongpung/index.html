@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#0e1216">
 <title>청풍검객 · 무림 생존전</title>
-<meta name="claude:search" content="청풍검객은 탑다운 시점의 무협 웨이브 생존 액션 게임입니다. 검·쌍도·창·대도·철선 다섯 무기와 의복·신발·장신구 장비를 등급별로 얻어 갖추고, 적이 떨군 냥으로 보따리 상점에서 약·장비·무기 단련·비급을 삽니다. 삿갓 쓴 검객을 움직여 3연격 베기와 보법, 선풍회검·섬전보·만검귀종·금강호신 네 가지 무공으로 산적 무리와 두목을 상대합니다. 단풍 산채, 안개 낀 대숲, 눈 덮인 고개, 횃불 타는 산적 요새 네 지역을 문을 지나 오가며, 바위·돌담·연못·빙판·수풀·화약통 같은 지형을 활용하고 파마다 업그레이드를 고르는 로그라이트 아레나 액션 장르입니다.">
+<meta name="claude:search" content="청풍검객은 탑다운 시점의 무협 웨이브 생존 액션 게임입니다. 검·쌍도·창·대도·철선 다섯 무기와 의복·신발·장신구 장비를 등급별로 얻어 갖추고, 적이 떨군 냥으로 보따리 상점에서 약·장비·무기 단련·비급을 삽니다. 지역마다 촌장·은자·사냥꾼·포두가 의뢰를 주고, 흑풍채 토벌 주선을 따라 이야기가 이어집니다. 삿갓 쓴 검객을 움직여 3연격 베기와 보법, 선풍회검·섬전보·만검귀종·금강호신 네 가지 무공으로 산적 무리와 두목을 상대합니다. 단풍 산채, 안개 낀 대숲, 눈 덮인 고개, 횃불 타는 산적 요새 네 지역을 문을 지나 오가며, 바위·돌담·연못·빙판·수풀·화약통 같은 지형을 활용하고 파마다 업그레이드를 고르는 로그라이트 아레나 액션 장르입니다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Song+Myung&display=swap" rel="stylesheet">
 <style>
@@ -74,6 +74,44 @@ body.touch #tPause{right:auto;left:16px;top:auto;bottom:164px}
 body.touch .sk span,body.touch .sk em{display:none}
 body.touch .info{margin-right:120px}
 @media (max-width:700px){.info{margin-right:120px}}
+#quests{position:absolute;right:14px;top:142px;width:226px;pointer-events:none;font-size:11.5px;line-height:1.4;text-shadow:0 1px 4px #000}
+#quests .qh{font-family:"Song Myung",serif;font-size:13px;letter-spacing:.3em;color:#c9b38a;margin-bottom:4px;text-align:right}
+#quests .q{background:linear-gradient(270deg,#0c1014e8 55%,#0c101400);padding:4px 8px 5px 18px;margin-bottom:4px;text-align:right;border-right:2px solid #c9a66b88;transition:background .3s}
+#quests .q b{display:block;font-weight:600;color:#f0e6cc;font-size:12px}
+#quests .q.main{border-right-color:#ffd27a}#quests .q.main b{color:#ffd27a}
+#quests .q.done{border-right-color:#8fe08a}#quests .q.done span{color:#8fe08a}
+#quests .q span{color:#b8b4a8}
+#quests .q.flash{background:linear-gradient(270deg,#ffd27a55,#ffd27a00)}
+#toasts{position:absolute;left:50%;top:108px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:5px;pointer-events:none}
+.toast{background:linear-gradient(90deg,#0c101400,#0c1014dd 20%,#0c1014dd 80%,#0c101400);padding:6px 40px;font-size:13px;color:#f3ead7;white-space:nowrap;animation:tin .35s ease-out;transition:opacity .5s,transform .5s}
+.toast em{font-style:normal;color:#ffd27a}
+.toast.out{opacity:0;transform:translateY(-8px)}
+@keyframes tin{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+#dlg{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);width:min(680px,94vw);z-index:6;display:flex;gap:14px;align-items:flex-start;background:linear-gradient(170deg,#1a222bf5,#0b0f13f5);border:1px solid #c9a66b99;border-radius:8px;padding:14px 16px 12px;box-shadow:0 10px 40px #000c,inset 0 0 0 1px #ffffff08;pointer-events:auto}
+#dlg::before{content:"";position:absolute;left:12px;right:12px;top:6px;height:1px;background:linear-gradient(90deg,#c9a66b00,#c9a66b88,#c9a66b00)}
+#dlgPt{flex:none;width:76px;height:76px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:"Song Myung",serif;font-size:40px;border:2px solid;background:radial-gradient(circle at 40% 35%,#2a333c,#0e1318)}
+#dlg .bd{flex:1;min-width:0}
+#dlgNm{font-family:"Song Myung",serif;font-size:19px;color:#ffe0a0}
+#dlgNm small{font-family:system-ui,sans-serif;font-size:11px;color:#a9a08c;margin-left:8px;letter-spacing:.05em}
+#dlgTx{font-size:14.5px;line-height:1.65;color:#ece6d8;min-height:48px;margin-top:4px;white-space:pre-line}
+#dlgQ{margin-top:6px;padding:7px 10px;border-left:2px solid #ffd27a;background:#ffd27a12;font-size:12px;line-height:1.5;color:#d8d2c0;display:none}
+#dlgQ b{color:#ffd27a}
+#dlgCh{display:flex;gap:8px;margin-top:9px;justify-content:flex-end}
+#dlgCh button{font:inherit;font-size:13px;padding:7px 16px;border-radius:4px;border:1px solid #c9a66b;background:#c9a66b;color:#111;cursor:pointer;letter-spacing:.08em}
+#dlgCh button.alt{background:transparent;color:#e6dcc4;border-color:#c9a66b66}
+#dlgCh button:focus-visible{outline:2px solid #fff}
+#dlgNext{position:absolute;right:16px;bottom:8px;font-size:11px;color:#8a8578;animation:bob 1s infinite}
+@keyframes bob{50%{transform:translateY(-3px)}}
+body.touch #quests{right:auto;left:calc(50% + 34px);transform:translateX(-50%);top:6px;width:min(200px,24vw);font-size:9px}
+body.touch #quests .qh{display:none}
+body.touch #quests .q{text-align:center;border-right:none;border-top:2px solid #c9a66b88;background:#0c1014aa;padding:2px 6px}
+body.touch #quests .q b{font-size:10.5px}
+body.touch #quests .q:nth-of-type(n+4){display:none}
+body.touch #toasts{top:30%}
+body.touch .toast{font-size:11px;padding:4px 24px}
+body.touch #dlg{bottom:8px;padding:9px 11px 8px;gap:10px}
+body.touch #dlgPt{width:52px;height:52px;font-size:28px}
+body.touch #dlgTx{font-size:12.5px;min-height:36px}
 #shopBtn{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);pointer-events:auto;cursor:pointer;display:none;background:#1b232cee;border:1px solid #e8c060;color:#ffe0a0;font-size:13px;letter-spacing:.12em;padding:8px 18px;border-radius:20px;box-shadow:0 0 14px #e8c06055}
 #shop .money{font-size:15px;color:#ffd27a;margin:-6px 0 4px;letter-spacing:.1em}
 #shop .money b{font-size:22px}
@@ -101,7 +139,7 @@ body.touch #shopGrid{grid-template-columns:repeat(3,minmax(0,1fr));width:min(720
 body.touch .sc{min-height:0;padding:5px 8px 20px;font-size:10px;line-height:1.35}
 body.touch .sc .pr{bottom:4px;font-size:11px}
 body.touch .sc b{font-size:14px}
-body.touch #shopBtn{bottom:auto;top:46%;}
+body.touch #shopBtn{bottom:12px;top:auto;font-size:12px;padding:9px 16px}
 #gearHud{display:flex;gap:5px;margin-top:6px;pointer-events:auto;cursor:pointer;width:max-content}
 .gs{width:30px;height:30px;border:1px solid #555;border-radius:4px;background:#10151bcc;display:flex;align-items:center;justify-content:center;font-size:15px;color:#ddd;position:relative}
 .gs.empty{opacity:.35;border-style:dashed}
@@ -156,6 +194,8 @@ body.touch .gs{width:26px;height:26px;font-size:13px}
   <div id="hint"></div>
   <div id="loot"></div>
   <div id="shopBtn">商 상점 열기</div>
+  <div id="quests"></div>
+  <div id="toasts"></div>
   <div id="skillbar"></div>
   <div id="mute">M 음악 켜짐</div>
 </div>
@@ -170,7 +210,7 @@ body.touch .gs{width:26px;height:26px;font-size:13px}
 <div class="screen" id="title">
   <h1>청풍검객</h1>
   <div class="tag">淸風劍客 · 무림 생존전</div>
-  <p>단풍 든 산채에서 시작해 대숲, 눈 덮인 고개, 흑풍채 본채까지.<br>다섯 번째 파마다 두목을 베면 새 길이 열린다. 원하는 문으로 나아가라.</p>
+  <p>흑풍채에 짓밟힌 강호. 마을 사람들의 의뢰를 받아 산채를 하나씩 무너뜨려라.<br>단풍 든 산채에서 시작해 대숲, 눈 덮인 고개, 흑풍채 본채까지.<br>다섯 번째 파마다 두목을 베면 새 길이 열린다. 원하는 문으로 나아가라.</p>
   <div class="keys">
     <span>WASD / 방향키</span><span>이동</span>
     <span>J · 마우스 왼쪽 (누르고 있기)</span><span>베기 — 3연격, 날아오는 화살 튕겨내기</span>
@@ -182,7 +222,7 @@ body.touch .gs{width:26px;height:26px;font-size:13px}
     <span>L · 마우스 오른쪽</span><span>검기 — 관통하는 검풍</span>
     <span>G / X</span><span>떨어진 장비 착용 / 분해</span>
     <span>Tab · I</span><span>장비창</span>
-    <span>B</span><span>정자 앞 보따리상 — 냥으로 장비·약·단련</span>
+    <span>B</span><span>상호작용 — 인물과 대화·의뢰, 보따리상 상점, 포로 구출</span>
     <span>M / P · Esc</span><span>음악 / 일시정지</span>
   </div>
   <p style="font-size:12px;color:#9aa">무기는 검·쌍도·창·대도·철선 다섯 가지 — 무기마다 연격과 마무리 기술이 다르다. 보물상자와 정예·두목이 장비를 떨군다.<br>수풀에 숨으면 적이 놓칩니다. 도부수를 바위로 유인하면 들이받고 기절합니다.<br>연못·진흙은 느려지고 빙판은 미끄럽습니다. 본채의 화약통은 베면 터집니다.</p>
@@ -194,6 +234,12 @@ body.touch .gs{width:26px;height:26px;font-size:13px}
   <h1 style="font-size:clamp(26px,5vw,40px)">수련</h1>
   <div class="tag">하나를 골라 무공을 다듬어라 (1 · 2 · 3)</div>
   <div id="upg"></div>
+</div>
+
+<div id="dlg" class="hidden">
+  <div id="dlgPt">老</div>
+  <div class="bd"><div id="dlgNm"></div><div id="dlgTx"></div><div id="dlgQ"></div><div id="dlgCh"></div></div>
+  <div id="dlgNext">▼</div>
 </div>
 
 <div class="screen hidden" id="shop">
@@ -335,7 +381,8 @@ addEventListener('keydown', e => {
   if(['q','e','r','f'].includes(k)) input[k] = true;
   if(k==='m') toggleMusic();
   if(state==='shop'){ if(k==='escape'||k==='b'||k==='tab') closeShop(); else if(/^[1-9]$/.test(k)) buyShop(+k-1); return; }
-  if(k==='b' && state==='play') tryOpenShop();
+  if(state==='talk'){ if(k===' '||k==='enter'||k==='b'||k==='j') dlgAdvance(); else if(k==='1'||k==='2') dlgChoose(+k-1); else if(k==='escape') closeDlg(); return; }
+  if(k==='b' && state==='play') interact();
   if(k==='p'||k==='escape'||k==='tab'||k==='i') togglePause();
   if(k==='g') input.g = true;
   if(k==='x') input.x = true;
@@ -533,6 +580,246 @@ function renderGearPanel(){
   const tot = STAT_ORDER.filter(k => GS(k)).map(k => fmtStat(k, GS(k)));
   $('gearTot').innerHTML = `베기 피해 <b>${Math.round(PD())}</b> · 무공 피해 기준 <b>${Math.round(SD())}</b> · 사거리 <b>${Math.round(PR())}</b> · 체력 <b>${P.maxHp}</b>` + (tot.length ? `<br>${tot.join(' · ')}` : '');
 }
+/* ================= 인물 · 의뢰 ================= */
+const NPCS = {
+  elder:     { name:'백운 노인', title:'산채 아랫마을 촌장', region:'autumn', ch:'老', col:'#e8dcc0',
+               look:{ robe:'#c8c0a8', robe2:'#ddd6c2', head:'#e0ded6', band:null }, prop:'staff',
+               chain:['e1','e2','e3'], call:'협객, 잠시 이리 와 보시오!',
+               idle:['흑풍채가 무너질 날을 기다리겠소.','마을 사람들이 협객 이야기를 하더이다.','늙은이 걱정은 마시오. 몸조심하시오.'] },
+  hermit:    { name:'죽간 선생', title:'대숲에 숨어 사는 은자', region:'bamboo', ch:'隱', col:'#9fe0b0',
+               look:{ robe:'#3e5a44', robe2:'#56745a', head:'#1d1a18', band:'#c9b080' }, prop:'scroll',
+               chain:['h1','h2','h3'], call:'바람이 그대를 데려왔구려.',
+               idle:['검은 손이 아니라 마음으로 쥐는 것이오.','대숲의 바람은 거짓을 말하지 않소.','다음에 또 차나 한잔 하시구려.'] },
+  hunter:    { name:'설매', title:'설령고개의 사냥꾼', region:'snow', ch:'獵', col:'#cfefff',
+               look:{ robe:'#7a5a40', robe2:'#e8e0d0', head:'#2a2018', band:'#a8302a' }, prop:'bow',
+               chain:['s1','s2','s3'], call:'거기, 칼 찬 양반! 도와주시오!',
+               idle:['고개를 넘을 땐 빙판을 조심하시오.','덕분에 이 겨울을 날 수 있겠소.','눈보라가 그치면 술 한잔 사리다.'] },
+  constable: { name:'철 포두', title:'흑풍채에 잠입한 관아 포두', region:'fort', ch:'捕', col:'#ff9a7a',
+               look:{ robe:'#2a3650', robe2:'#3c4a68', head:'#141414', band:'#c03028' }, prop:'chain',
+               chain:['c1','c2','c3'], call:'쉿— 관아에서 나왔소. 손 좀 빌립시다.',
+               idle:['장부만 있으면 놈들 뒤를 봐주는 자들도 잡을 수 있소.','관아에 그대 이름을 올려 두겠소.','여기선 내가 포두라는 걸 비밀로 해 주시오.'] },
+};
+const QUESTS = {
+  e1:{ giver:'elder', t:'산채 졸개 소탕', obj:{type:'kill', target:'grunt', n:12}, d:'졸개 12명을 처치한다', reward:{money:50},
+       offer:['저 산채 졸개 놈들이 밤마다 내려와 곡식을 털어 가오.','협객이 저놈들 버릇을 좀 고쳐 주시겠소?'], prog:'졸개 놈들이 아직도 설치는구려.', done:['허허, 속이 다 시원하오!','약소하지만 마을 사람들이 모은 것이오.'] },
+  e2:{ giver:'elder', t:'빼앗긴 군량', obj:{type:'break', target:'any', n:8}, d:'항아리·화약통 8개를 깬다', reward:{money:40, hp:10},
+       offer:['놈들이 빼앗아 간 곡식을 항아리에 숨겨 두었다더이다.','항아리를 깨서라도 되찾아 주시오.'], prog:'항아리는 산채 여기저기 흩어져 있을 게요.', done:['이걸로 올겨울은 굶지 않겠소.','이 약초술을 드시오. 기력이 날 게요.'] },
+  e3:{ giver:'elder', t:'정예를 꺾어라', obj:{type:'kill', target:'elite', n:2}, d:'금빛 기운의 정예 2명을 쓰러뜨린다', reward:{money:80, gear:2},
+       offer:['산채엔 금빛 기운을 두른 정예들이 있소.','그놈들만 꺾으면 졸개들도 겁을 먹을 게요.'], prog:'정예는 몇 파를 버텨야 나타나는 듯하오.', done:['과연 소문대로의 검객이시구려!','내 젊을 적 쓰던 물건이오. 가져가시오.'] },
+  h1:{ giver:'hermit', t:'흩어진 죽간', obj:{type:'collect', target:'any', n:5, rate:.22, item:'죽간', ch:'簡'}, d:'적이 떨군 죽간 5개를 모은다', reward:{book:1},
+       offer:['산적들이 내 서재를 털어 죽간을 흩어 놓았소.','놈들 품에서 죽간을 찾아다 주시겠소?'], prog:'죽간에는 옛 검결이 적혀 있소. 소중히 다뤄 주시오.', done:['오오, 모두 찾아왔구려.','답례로 이 비급의 한 구절을 전하리다.'] },
+  h2:{ giver:'hermit', t:'그림자 자객', obj:{type:'kill', target:'assassin', n:6}, d:'자객 6명을 처치한다', reward:{money:60, gear:1, slot:'acc'},
+       offer:['대숲에 그림자처럼 숨은 자객들이 있소.','사라졌다 등 뒤에 나타나니 조심하시오.'], prog:'자객은 6파쯤부터 모습을 드러낸다오.', done:['그림자도 베어 내셨구려.','내가 아끼던 노리개요. 행운이 깃들 게요.'] },
+  h3:{ giver:'hermit', t:'검의 경지', obj:{type:'combo', n:30}, d:'30 연격을 이어 간다', reward:{book:1, money:80},
+       offer:['검은 끊기지 않고 흘러야 하오.','서른 번을 끊김 없이 베어 보시오.'], prog:'맞지 않고 이어 베는 것이 요령이오.', done:['물 흐르듯 하구려. 이제 가르칠 것이 없소.','마지막 구절을 전하오.'] },
+  s1:{ giver:'hunter', t:'납치된 사냥꾼', obj:{type:'rescue', n:1}, d:'설령고개 어딘가에 묶인 사냥꾼을 구한다', reward:{money:70, gear:1, slot:'boots'},
+       offer:['내 동료가 산적들에게 붙잡혀 기둥에 묶여 있소.','고개 어딘가에 있을 게요. 부디 구해 주시오!'], prog:'지도에 표시해 두었소. 서둘러 주시오.', done:['정말 고맙소, 은인!','내가 신던 설피요. 눈길에서도 날듯 걸을 수 있소.'] },
+  s2:{ giver:'hunter', t:'도부수 사냥', obj:{type:'kill', target:'brute', n:5}, d:'도부수 5명을 처치한다', reward:{hp:20, money:40},
+       offer:['덩치 큰 도부수들이 사냥감을 다 쫓아 버렸소.','바위에 들이받게 하면 쉽게 잡을 수 있을 게요.'], prog:'도부수는 바위 쪽으로 유인하시오.', done:['큰 놈들을 잡으셨구려!','곰 쓸개로 만든 환이오. 몸이 단단해질 게요.'] },
+  s3:{ giver:'hunter', t:'얼음 심장', obj:{type:'kill', target:'boss:bingma', n:1}, d:'설령빙마를 쓰러뜨린다', reward:{money:120, gear:2, slot:'weapon'},
+       offer:['이 고개의 눈보라는 설령빙마 그놈 짓이오.','그놈만 쓰러뜨리면 고개에 봄이 올 거요.'], prog:'설령빙마는 이 고개에서 다섯 번째 파마다 나타나오.', done:['눈보라가… 그쳤소!','아버지가 남기신 무기요. 당신이 쓰는 게 맞겠소.'] },
+  c1:{ giver:'constable', t:'흑풍채의 장부', obj:{type:'collect', target:'archer', n:4, rate:.4, item:'장부', ch:'簿'}, d:'궁수가 지닌 장부 4권을 모은다', reward:{money:90},
+       offer:['궁수 놈들이 산채 장부를 나눠 들고 다니오.','장부를 모으면 뒤를 봐주는 탐관오리까지 잡을 수 있소.'], prog:'궁수를 베면 장부를 떨굴 게요.', done:['이것이면 충분하오!','관아에서 내린 포상금이오.'] },
+  c2:{ giver:'constable', t:'화약고 폭파', obj:{type:'break', target:'barrel', n:6}, d:'화약통 6개를 터뜨린다', reward:{money:60, gear:2},
+       offer:['놈들이 화약을 모아 마을을 칠 셈이오.','화약통을 터뜨려 버리시오. 적을 모아 터뜨리면 일석이조지.'], prog:'화약통은 본채 곳곳에 쌓여 있소.', done:['쾅! 소리가 관아까지 들렸겠구려.','관아 무기고에서 빼 온 것이오.'] },
+  c3:{ giver:'constable', t:'궁수대 섬멸', obj:{type:'kill', target:'archer', n:15}, d:'궁수 15명을 처치한다', reward:{hp:20, money:100},
+       offer:['망루의 궁수대가 관군의 진입을 막고 있소.','궁수만 정리되면 관군이 들어올 수 있소.'], prog:'화살은 베어서 되받아칠 수 있소.', done:['길이 뚫렸소! 관군이 곧 들이닥칠 게요.','관아 의원이 지은 환약이오.'] },
+};
+const MAIN = [
+  { t:'흑풍채주를 베어라', d:'단풍 산채의 두목 흑풍채주를 쓰러뜨린다', ok:()=>Q.boss.heukpung>0, reward:{money:80} },
+  { t:'강호의 소문을 좇아', d:()=>`다른 지역을 지난다 (${Math.min(2,visited.length-1)}/2)`, ok:()=>visited.length>=3, reward:{gear:2} },
+  { t:'흑풍채 본채로', d:'흑풍채 본채에 들어선다', ok:()=>visited.includes('fort'), reward:{money:120} },
+  { t:'흑풍대채주 토벌', d:'흑풍채의 우두머리를 벤다', ok:()=>Q.boss.daechaeju>0, reward:{money:300, gear:3, slot:'weapon'} },
+];
+let Q = null, npcs = [], dlg = null, birds = [];
+function newQuestState(){ return { active:[], done:[], idx:{elder:0,hermit:0,hunter:0,constable:0}, boss:{}, main:0 }; }
+function toast(html, dur=3.2){
+  const box = $('toasts'), d = document.createElement('div'); d.className = 'toast'; d.innerHTML = html; box.appendChild(d);
+  while(box.children.length > 4) box.firstChild.remove();
+  setTimeout(()=>{ d.classList.add('out'); setTimeout(()=>d.remove(), 520); }, dur*1000);
+}
+function rewardText(r){
+  const o = []; if(r.money) o.push(`${r.money}냥`); if(r.gear) o.push(`${RARITY[r.gear].n} 이상 ${r.slot?SLOT_N[r.slot]:'장비'}`);
+  if(r.hp) o.push(`최대 체력 +${r.hp}`); if(r.book) o.push('무공 비급'); return o.join(' · ');
+}
+function giveReward(r){
+  if(r.money){ const m = Math.round(r.money*tierMul()); gainMoney(m); floatText(P.x, P.y-40, `+${m}냥`, '#ffd27a', 16); }
+  if(r.hp){ P.maxHp += r.hp; P.hp += r.hp; }
+  if(r.book){ const u = pick(UPGRADES.filter(u => u.n!=='병기고')); u.f(P); toast(`비급 — <em>${u.n}</em> : ${u.d}`, 4); }
+  if(r.gear) dropGear(P.x+rand(-30,30), P.y+40, .2, r.gear, r.slot);
+  tone(523,.18,'triangle',.05); tone(659,.18,'triangle',.05,0,.12); tone(784,.18,'triangle',.05,0,.24); tone(1046,.5,'sine',.05,0,.36);
+  burst(P.x,P.y,'#ffd27a',24,260,.7,3,true);
+}
+function questProgText(a){
+  const q = QUESTS[a.id], o = q.obj;
+  if(a.done) return NPCS[q.giver].region===theme.id ? `완료 — ${NPCS[q.giver].name}에게 보고` : '완료';
+  if(o.type==='rescue') return NPCS[q.giver].region===theme.id ? '묶인 사냥꾼을 찾아라' : `${THEMES[NPCS[q.giver].region].name}에서 구출`;
+  if(o.type==='kill' && o.target.startsWith('boss:')) return q.d;
+  if(o.type==='combo') return `최고 연격 ${a.prog} / ${o.n}`;
+  return `${q.d.replace(/\s*\d+.*$/,'')} ${a.prog} / ${o.n}`;
+}
+function renderQuests(flashId){
+  if(!Q) return;
+  const m = MAIN[Q.main];
+  let h = `<div class="qh">의 뢰</div>`;
+  h += m ? `<div class="q main${flashId==='main'?' flash':''}"><b>主 ${m.t}</b><span>${typeof m.d==='function'?m.d():m.d}</span></div>`
+         : `<div class="q main"><b>主 흑풍채 토벌 완수</b><span>강호는 넓다 — 끝없는 수련</span></div>`;
+  for(const a of Q.active){ const q = QUESTS[a.id];
+    h += `<div class="q${a.done?' done':''}${flashId===a.id?' flash':''}"><b>${q.t}</b><span>${questProgText(a)}</span></div>`; }
+  $('quests').innerHTML = h;
+  if(flashId) setTimeout(()=>renderQuests(), 700);
+}
+function matchKill(t, e){
+  if(t==='any') return true; if(t==='elite') return !!e.elite;
+  if(t.startsWith('boss:')) return e.boss && e.kind===t.slice(5);
+  return e.type===t;
+}
+function questEvent(type, d){
+  if(!Q) return;
+  for(const a of Q.active){ if(a.done) continue; const o = QUESTS[a.id].obj; if(o.type!==type) continue;
+    let inc = 0;
+    if(type==='kill') inc = matchKill(o.target, d) ? 1 : 0;
+    else if(type==='break') inc = (o.target==='any' || o.target===d) ? 1 : 0;
+    else if(type==='collect' || type==='rescue') inc = d===a.id ? 1 : 0;
+    else if(type==='combo'){ if(d > a.prog){ a.prog = Math.min(o.n, d); if(d%5===0 || d>=o.n) renderQuests(); } }
+    if(inc){ a.prog = Math.min(o.n, a.prog+inc); renderQuests(a.id); if(a.prog < o.n && (type==='collect' || o.n<=6)) toast(`${QUESTS[a.id].t} <em>${a.prog} / ${o.n}</em>`, 1.8); }
+    if(a.prog >= o.n) completeQuest(a);
+  }
+}
+function completeQuest(a){
+  a.done = true; const q = QUESTS[a.id], N = NPCS[q.giver];
+  tone(784,.15,'triangle',.05); tone(1175,.35,'triangle',.045,0,.12);
+  if(N.region===theme.id){ toast(`의뢰 완료 — <em>${q.t}</em> · ${N.name}에게 돌아가 보고하라`, 4); renderQuests(a.id); }
+  else sendBird(a);
+}
+function claimQuest(a){
+  Q.active = Q.active.filter(x => x!==a); Q.done.push(a.id); Q.idx[QUESTS[a.id].giver]++;
+  giveReward(QUESTS[a.id].reward); renderQuests();
+  if(a.id==='s1') npcs = npcs.filter(n => n.kind!=='captive');
+}
+function sendBird(a){
+  const vw = W/2/Z;
+  birds.push({ a, x:cam.x - vw - 40, y:cam.y - H/2/Z + 60, t:0 });
+  toast(`의뢰 완료 — <em>${QUESTS[a.id].t}</em> · 전서구가 보상을 가져온다`, 3.5); renderQuests(a.id);
+}
+function updateBirds(dt){
+  for(const b of birds){ b.t += dt; const dx = P.x-b.x, dy = P.y-30-b.y, d = Math.hypot(dx,dy);
+    const sp = 380 + b.t*120; b.x += dx/d*Math.min(d, sp*dt); b.y += dy/d*Math.min(d, sp*dt) + Math.sin(b.t*9)*.6; b.ang = Math.atan2(dy,dx);
+    if(d < 14){ b.gone = true; toast(`전서구 — <em>${NPCS[QUESTS[b.a.id].giver].name}</em>의 답례: ${rewardText(QUESTS[b.a.id].reward)}`, 4); claimQuest(b.a); burst(b.x,b.y,'#ffffff',10,160,.5,2.5); } }
+  birds = birds.filter(b => !b.gone);
+}
+function mainCheck(){
+  if(!Q) return;
+  let adv = false;
+  while(MAIN[Q.main] && MAIN[Q.main].ok()){
+    const m = MAIN[Q.main]; Q.main++; adv = true;
+    giveReward(m.reward);
+    if(Q.main >= MAIN.length){ banner('흑풍채 토벌 완수', '강호에 그대의 이름이 퍼진다 — 끝없는 수련은 계속된다', 4.5); flashT = .6; punch(.15);
+      tone(392,.6,'triangle',.06); tone(523,.6,'triangle',.06,0,.2); tone(659,.6,'triangle',.06,0,.4); tone(784,1.2,'sine',.06,0,.6); }
+    else toast(`주선 완료 — <em>${m.t}</em> · ${rewardText(m.reward)}`, 4);
+  }
+  if(adv){ renderQuests('main'); if(MAIN[Q.main]) setTimeout(()=>toast(`새 주선 — <em>${MAIN[Q.main].t}</em>`, 3.5), 1200); }
+}
+function questNpcState(id){
+  const N = NPCS[id];
+  if(Q.active.some(a => a.done && QUESTS[a.id].giver===id)) return 'ready';
+  if(Q.active.some(a => QUESTS[a.id].giver===id)) return 'busy';
+  return Q.idx[id] < N.chain.length ? 'offer' : 'idle';
+}
+function setupNPCs(){
+  npcs = [];
+  if(!Q) return;
+  const id = Object.keys(NPCS).find(k => NPCS[k].region===theme.id);
+  if(id) npcs.push({ kind:'quest', id, x:CX-104, y:CY+160, r:15, face:Math.PI*.25, home:Math.PI*.25, bub:0 });
+  const res = Q.active.find(a => QUESTS[a.id].obj.type==='rescue' && !a.done && NPCS[QUESTS[a.id].giver].region===theme.id);
+  if(res) spawnCaptive(res.id);
+}
+function spawnCaptive(qid){
+  if(npcs.some(n => n.kind==='captive')) return;
+  for(let i=0;i<200;i++){ const x = rand(120,ARENA.w-120), y = rand(120,ARENA.h-120);
+    if(Math.hypot(x-CX,y-CY) < 450 || solidHit(x,y,40) || inPond(x,y) || GATE_SPOTS.some(g => Math.hypot(x-g.x,y-g.y)<160)) continue;
+    npcs.push({ kind:'captive', qid, x, y, r:13, face:rand(0,TAU), free:0 }); return; }
+}
+function nearestInteract(){
+  let best = null, bd = 1e9;
+  const c = (o, R, kind) => { const d = Math.hypot(P.x-o.x, P.y-o.y); if(d < R && d < bd){ bd = d; best = { o, kind }; } };
+  if(merchant) c(merchant, 78, 'shop');
+  for(const n of npcs){ if(n.kind==='quest') c(n, 78, 'quest'); else if(n.kind==='captive' && !n.free) c(n, 64, 'captive'); }
+  return best;
+}
+function enemyNear(){ return enemies.some(e => !e.dead && e.spawnT<=0 && Math.hypot(e.x-P.x,e.y-P.y) < 260); }
+function interact(){
+  if(state!=='play') return;
+  const t = nearestInteract(); if(!t) return;
+  if(t.kind==='shop') return tryOpenShop();
+  if(t.kind==='captive'){ const n = t.o; n.free = 2.2; sfx.jar(); burst(n.x,n.y,'#c9a24a',10,160,.4,2);
+    floatText(n.x, n.y-30, '고맙소, 은인!', '#ffe0a0', 14); questEvent('rescue', n.qid); return; }
+  if(enemyNear()){ hint('적이 가까이 있어 이야기할 수 없다', 2); sfx.deny(); return; }
+  talkTo(t.o);
+}
+function talkTo(n){
+  const N = NPCS[n.id], st = questNpcState(n.id);
+  if(st==='ready'){ const a = Q.active.find(a => a.done && QUESTS[a.id].giver===n.id), q = QUESTS[a.id];
+    openDlg(n, [...q.done.slice(0,-1).map(t => ({t})), { t:q.done[q.done.length-1], quest:`<b>보상</b> · ${rewardText(q.reward)}`, after:()=>claimQuest(a) }]); return; }
+  if(st==='busy'){ const a = Q.active.find(a => QUESTS[a.id].giver===n.id), q = QUESTS[a.id];
+    openDlg(n, [{ t:q.prog, quest:`<b>${q.t}</b> · ${questProgText(a)}` }]); return; }
+  if(st==='offer'){ const qid = N.chain[Q.idx[n.id]], q = QUESTS[qid];
+    const pages = q.offer.map(t => ({t}));
+    pages[pages.length-1].quest = `<b>의뢰 · ${q.t}</b><br>${q.d}<br><b>보상</b> · ${rewardText(q.reward)}`;
+    pages[pages.length-1].choices = [ { t:'맡겠소', f:()=>acceptQuest(qid, n) }, { t:'나중에', alt:true, f:()=>closeDlg() } ];
+    if(Q.active.length >= 3){ pages.length = 0; pages.push({ t:'허허, 이미 맡은 일이 많아 보이는구려. 하던 일부터 마치고 오시오.' }); }
+    openDlg(n, pages); return; }
+  openDlg(n, [{ t:pick(N.idle) }]);
+}
+function acceptQuest(qid, n){
+  const q = QUESTS[qid];
+  Q.active.push({ id:qid, prog:0, done:false });
+  closeDlg(); toast(`의뢰 수락 — <em>${q.t}</em>`, 3); renderQuests(qid); sfx.pick();
+  if(q.obj.type==='rescue') { spawnCaptive(qid); hint('묶인 사냥꾼의 위치가 화살표와 지도에 표시된다', 4); }
+}
+function openDlg(n, pages){
+  state = 'talk'; dlg = { n, pages, i:0, c:0 }; n.talking = true;
+  const N = NPCS[n.id];
+  $('dlgPt').textContent = N.ch; $('dlgPt').style.borderColor = N.col; $('dlgPt').style.color = N.col;
+  $('dlgNm').innerHTML = `${N.name}<small>${N.title}</small>`;
+  $('dlg').classList.remove('hidden'); $('shopBtn').style.display = 'none'; $('shopBtn')._on = false;
+  showPage();
+}
+function showPage(){
+  const pg = dlg.pages[dlg.i]; dlg.c = 0; dlg.full = false;
+  $('dlgTx').textContent = ''; $('dlgQ').style.display = 'none'; $('dlgCh').innerHTML = ''; $('dlgNext').style.display = 'none';
+  tone(300+Math.random()*80,.05,'triangle',.02);
+}
+function finishPage(){
+  const pg = dlg.pages[dlg.i]; dlg.full = true; dlg.c = pg.t.length; $('dlgTx').textContent = pg.t;
+  if(pg.quest){ $('dlgQ').innerHTML = pg.quest; $('dlgQ').style.display = 'block'; }
+  if(pg.choices){
+    $('dlgCh').innerHTML = pg.choices.map((c,i) => `<button class="${c.alt?'alt':''}" data-i="${i}">${isTouch?'':(i+1)+'. '}${c.t}</button>`).join('');
+    for(const b of $('dlgCh').children){ const f = e => { e.preventDefault(); e.stopPropagation(); dlgChoose(+b.dataset.i); }; b.addEventListener('click', f); b.addEventListener('touchstart', f, {passive:false}); }
+    if(!isTouch) $('dlgCh').firstChild.focus();
+  } else $('dlgNext').style.display = 'block';
+}
+function stepDlg(dt){
+  if(!dlg || dlg.full) return;
+  const pg = dlg.pages[dlg.i], before = dlg.c|0; dlg.c += dt*42;
+  if((dlg.c|0) !== before){ $('dlgTx').textContent = pg.t.slice(0, dlg.c|0); if((dlg.c|0)%3===0) tone(520+Math.random()*120,.025,'sine',.012); }
+  if(dlg.c >= pg.t.length) finishPage();
+}
+function dlgAdvance(){
+  if(!dlg) return;
+  if(!dlg.full) return finishPage();
+  const pg = dlg.pages[dlg.i]; if(pg.choices) return;
+  if(pg.after) pg.after();
+  if(dlg.i < dlg.pages.length-1){ dlg.i++; showPage(); } else closeDlg();
+}
+function dlgChoose(i){ if(!dlg || !dlg.full) return; const pg = dlg.pages[dlg.i]; if(pg.choices && pg.choices[i]) pg.choices[i].f(); }
+function closeDlg(){
+  if(!dlg) return; dlg.n.talking = false; dlg = null;
+  $('dlg').classList.add('hidden'); if(state==='talk'){ state = 'play'; last = performance.now(); P.dashCd = Math.max(P.dashCd, .35); P.atkCd = Math.max(P.atkCd, .25); }
+}
+$('dlg').addEventListener('click', e => { if(e.target.tagName!=='BUTTON') dlgAdvance(); });
+$('dlg').addEventListener('touchstart', e => { if(e.target.tagName!=='BUTTON'){ e.preventDefault(); dlgAdvance(); } }, {passive:false});
+
 /* ================= 돈 · 상점 ================= */
 let shop = null, merchant = null;
 const tierMul = () => 1 + Math.floor((wave||0)/5)*.35;
@@ -612,7 +899,7 @@ function closeShop(){
   $('shop').classList.add('hidden'); state = 'play'; last = performance.now(); lootKey = '';
 }
 $('shopClose').onclick = closeShop;
-const sbFire = e => { e.preventDefault(); e.stopPropagation(); tryOpenShop(); };
+const sbFire = e => { e.preventDefault(); e.stopPropagation(); interact(); };
 $('shopBtn').addEventListener('click', sbFire); $('shopBtn').addEventListener('touchstart', sbFire, {passive:false});
 
 $('gearHud').addEventListener('click', () => togglePause());
@@ -902,15 +1189,16 @@ function resetField(){
 }
 function startGame(){
   audio();
-  P = newPlayer(); resetField(); decals=0; recalcGear(); renderGearHud.k = null; lootKey = ''; nearGear = null; $('loot').style.display='none';
+  P = newPlayer(); Q = null; resetField(); decals=0; recalcGear(); renderGearHud.k = null; lootKey = ''; nearGear = null; $('loot').style.display='none';
   wave=0; score=0; kills=0; combo=0; comboT=0; shake=0; hitstop=0; waveDone=false; flashT=0; cine=null;
   stats = { maxCombo:0, slams:0, regions:1, gearHint:0, earned:0, spent:0 };
   slowmo = 0; zoomP = 0; gusts = [];
   shop = { gear:[], hpBuys:0, books:0, rerolls:0 }; restock();
+  Q = newQuestState(); birds = []; dlg = null; $('dlg').classList.add('hidden'); $('toasts').innerHTML = '';
   theme = THEMES.autumn; region = 1; visited = ['autumn'];
   genMap();
-  cam = {x:P.x, y:P.y};
-  ['title','over','pause','upgrade'].forEach(s => $(s).classList.add('hidden'));
+  cam = {x:P.x, y:P.y}; setupNPCs(); renderQuests();
+  ['title','over','pause','upgrade','shop'].forEach(s => $(s).classList.add('hidden'));
   $('hud').classList.remove('hidden');
   $('touch').classList.toggle('hidden', !isTouch);
   state = 'travel'; trans = { phase:'in', t:0 };
@@ -934,11 +1222,14 @@ function stepTravel(dt){
   trans.t += dt;
   if(trans.phase==='out' && trans.t >= .8){
     theme = THEMES[trans.to]; region++; stats.regions++; if(!visited.includes(theme.id)) visited.push(theme.id);
-    resetField(); genMap(); P.x = CX; P.y = CY+20; P.vx = P.vy = 0; cam = {x:P.x, y:P.y}; restock();
+    resetField(); genMap(); P.x = CX; P.y = CY+20; P.vx = P.vy = 0; cam = {x:P.x, y:P.y}; restock(); setupNPCs(); birds = [];
+    for(const a of Q.active.slice()) if(a.done) sendBird(a);
+    renderQuests();
     P.hp = Math.min(P.maxHp, P.hp + P.maxHp*.3);
     trans = { phase:'in', t:0 };
   } else if(trans.phase==='in' && trans.t >= 2.4){
-    trans = null; state = 'play'; last = performance.now(); nextWave();
+    trans = null; state = 'play'; last = performance.now(); nextWave(); mainCheck();
+    { const n = npcs.find(n => n.kind==='quest'); if(n && questNpcState(n.id)==='offer') setTimeout(()=>toast(`정자 왼편 — <em>${NPCS[n.id].name}</em>이(가) 협객을 찾는다 · ${isTouch?'다가가서 대화':'다가가서 B'}`, 4.5), region===1 ? 4200 : 900); }
     if(region===1) hint('Q·E·R·F 무공과 지형을 활용하라', 4);
   }
   if(trans && trans.phase==='in') { time += dt; updateAmbient(dt); }
@@ -1084,12 +1375,18 @@ function damageEnemy(e, dmg, ang, kb=260, crit=false){
   for(let i=0;i<(crit?9:5);i++){ const a = ang + rand(-.5,.5), sp = rand(220,460); parts.push({x:e.x,y:e.y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:.45,max:.45,color:i%2?'#8a1c16':'#b2281e',size:rand(2,4)}); }
   if(crit && Math.random()<.5) splat(e.x+Math.cos(ang)*18, e.y+Math.sin(ang)*18, false);
   sfx.hit();
-  combo++; comboT = 2.4; stats.maxCombo = Math.max(stats.maxCombo, combo);
+  combo++; comboT = 2.4; stats.maxCombo = Math.max(stats.maxCombo, combo); if(combo>=5) questEvent('combo', combo);
   P.qi = Math.min(P.maxQi, P.qi + P.qiGain*.4);
   if(e.hp<=0) killEnemy(e);
 }
 function killEnemy(e){
   e.dead = true; kills++;
+  if(Q){ if(e.boss) Q.boss[e.kind] = (Q.boss[e.kind]||0) + 1;
+    questEvent('kill', e);
+    for(const a of Q.active){ const o = QUESTS[a.id].obj; if(a.done || o.type!=='collect') continue;
+      const have = a.prog + pickups.filter(p => p.type==='qitem' && p.qid===a.id).length;
+      if(have < o.n && (o.target==='any' || o.target===e.type) && Math.random() < o.rate*(e.elite?2:1)) pickups.push({x:e.x+rand(-10,10),y:e.y+rand(-10,10),type:'qitem',qid:a.id,ch:o.ch,t:25}); }
+    if(e.boss) setTimeout(mainCheck, 1500); }
   if(!spawnQueue.length && !enemies.some(o => !o.dead)){
     slowmo = e.boss ? 1.1 : .75; punch(e.boss ? .22 : .14); hitstop = Math.max(hitstop,.08);
     fx.push({type:'shock', x:e.x, y:e.y, r:e.boss?320:200, life:.6, max:.6});
@@ -1114,6 +1411,7 @@ function killEnemy(e){
 }
 function breakJar(o){
   if(o.dead) return;
+  if(o.k==='jar' || o.k==='barrel') questEvent('break', o.k);
   if(o.k==='chest'){
     if(o.hitT>0) return; o.hitT = .12;
     o.hp--; o.shk = .25; burst(o.x,o.y,'#d8b060',6,160,.3,2); sfx.impact();
@@ -1147,11 +1445,11 @@ function hurtPlayer(dmg, fromX, fromY){
   return true;
 }
 function gameOver(){
-  state = 'over'; P.hp = 0;
+  state = 'over'; P.hp = 0; if(dlg) closeDlg(); state = 'over';
   const b = best(), isBest = score > b.score;
   if(isBest) try{ localStorage.setItem(BEST_KEY, JSON.stringify({score,wave})); }catch(e){}
   $('overSub').textContent = isBest ? '새 최고 기록!' : `최고 기록 ${b.score.toLocaleString()} 점`;
-  $('overStats').innerHTML = `${theme.name}에서 쓰러짐 · 제 <b>${wave}</b> 파 · 지역 <b>${stats.regions}</b>곳 · 처치 <b>${kills}</b> · 최대 <b>${stats.maxCombo}</b> 연격<br>무기 <b style="color:${RARITY[P.gear.weapon.rar].c}">${iname(P.gear.weapon)}</b> · 모은 돈 <b>${stats.earned}</b>냥<br>점수 <b style="color:#ffe0a0;font-size:20px">${score.toLocaleString()}</b>`;
+  $('overStats').innerHTML = `${theme.name}에서 쓰러짐 · 제 <b>${wave}</b> 파 · 지역 <b>${stats.regions}</b>곳 · 처치 <b>${kills}</b> · 최대 <b>${stats.maxCombo}</b> 연격<br>무기 <b style="color:${RARITY[P.gear.weapon.rar].c}">${iname(P.gear.weapon)}</b> · 모은 돈 <b>${stats.earned}</b>냥<br>의뢰 <b>${Q?Q.done.length:0}</b>건 완수 · 주선 <b>${Q?Math.min(Q.main,MAIN.length):0}/${MAIN.length}</b><br>점수 <b style="color:#ffe0a0;font-size:20px">${score.toLocaleString()}</b>`;
   $('bossBar').style.display='none';
   setTimeout(()=>{ $('over').classList.remove('hidden'); showBest(); }, 800);
 }
@@ -1433,12 +1731,21 @@ function update(dt){
     if(p.vac){ p.t = Math.max(p.t, 2); const k = Math.min(1, dt*9); p.x += (P.x-p.x)*k; p.y += (P.y-p.y)*k; }
     else if(d < (p.type==='gold' ? 170 : 130)){ p.x += (P.x-p.x)*dt*6; p.y += (P.y-p.y)*dt*6; }
     if(d<P.r+10){ p.t=0; sfx.pick();
-      if(p.type==='hp'){ P.hp=Math.min(P.maxHp,P.hp+25); floatText(P.x,P.y-30,'+25','#8fe08a'); }
+      if(p.type==='qitem'){ const a = Q.active.find(a => a.id===p.qid); if(a){ floatText(P.x,P.y-30,QUESTS[p.qid].obj.item,'#ffe0a0',13); questEvent('collect', p.qid); } }
+      else if(p.type==='hp'){ P.hp=Math.min(P.maxHp,P.hp+25); floatText(P.x,P.y-30,'+25','#8fe08a'); }
       else if(p.type==='qi'){ P.qi=Math.min(P.maxQi,P.qi+35); floatText(P.x,P.y-30,'+기','#8fd6e6'); }
       else { gainMoney(p.v||10); score += (p.v||10)*2; coinPop.v += p.v||10; coinPop.t = .5; } }
   }
   pickups = pickups.filter(p => p.t>0);
   if(coinPop.t>0){ coinPop.t -= dt; if(coinPop.t<=0 && coinPop.v){ floatText(P.x,P.y-30,`+${coinPop.v}냥`,'#ffd27a',14); coinPop.v = 0; } }
+  updateBirds(dt);
+  for(const n of npcs){
+    const d = Math.hypot(P.x-n.x, P.y-n.y);
+    if(n.kind==='quest'){ n.face += angDiff(d<240 ? Math.atan2(P.y-n.y,P.x-n.x) : n.home, n.face)*Math.min(1,dt*4); n.bub -= dt; }
+    if(n.kind==='captive' && n.free>0){ n.free -= dt; n.x += Math.cos(n.face)*60*dt; n.y += Math.sin(n.face)*60*dt; n.walk = (n.walk||0)+dt*6; if(n.free<=0) n.gone = true; }
+    if(n.kind!=='captive' || !n.free) if(d < n.r+P.r){ const a = Math.atan2(P.y-n.y,P.x-n.x); P.x = n.x+Math.cos(a)*(n.r+P.r); P.y = n.y+Math.sin(a)*(n.r+P.r); }
+  }
+  npcs = npcs.filter(n => !n.gone);
   // 상인
   if(merchant){ const d = Math.hypot(P.x-merchant.x, P.y-merchant.y);
     merchant.face += angDiff(d<220 ? Math.atan2(P.y-merchant.y,P.x-merchant.x) : Math.PI*.75, merchant.face)*Math.min(1,dt*4);
@@ -1986,6 +2293,53 @@ function drawStall(){
   ctx.fillStyle = '#a8302a'; ctx.font = '600 13px "Song Myung",serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('商', fx0+10, fy0-32+wv*.6);
   ctx.restore();
 }
+function drawNpc(n){
+  if(n.kind==='captive'){
+    if(!n.free){ ctx.fillStyle='rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(n.x+4,n.y+6,16,7,0,0,TAU); ctx.fill();
+      ctx.fillStyle='#5a3c22'; ctx.beginPath(); ctx.arc(n.x,n.y-2,7,0,TAU); ctx.fill(); ctx.fillStyle='#7a5432'; ctx.beginPath(); ctx.arc(n.x-1,n.y-3,5,0,TAU); ctx.fill(); }
+    drawFigure({ x:n.x + (n.free?0:Math.sin(time*9)*.8), y:n.y+(n.free?0:6), r:n.r, face:n.free?n.face:n.face, robe:'#6a6458', robe2:'#847c6c', head:'#2a2018', walk:n.walk||0, alpha:n.free?Math.min(1,n.free):1 });
+    if(!n.free){ ctx.strokeStyle='#c9a46a'; ctx.lineWidth=2; ctx.beginPath(); ctx.ellipse(n.x,n.y+6,n.r*1.05,n.r*.55,0,0,TAU); ctx.stroke(); ctx.beginPath(); ctx.ellipse(n.x,n.y+2,n.r*1.1,n.r*.5,0,0,TAU); ctx.stroke(); }
+    return;
+  }
+  const N = NPCS[n.id], L = N.look;
+  drawFigure({ x:n.x, y:n.y + Math.sin(time*2+n.x)*.6, r:n.r, face:n.face, robe:L.robe, robe2:L.robe2, head:L.head, band:L.band, walk:time*.4,
+    weapon: r => {
+      if(N.prop==='staff'){ ctx.strokeStyle='#6a4a2a'; ctx.lineWidth=3.5; ctx.lineCap='round'; ctx.beginPath(); ctx.moveTo(r*.6,r*.6); ctx.lineTo(r*1.6,r*1.3); ctx.stroke(); ctx.fillStyle='#8a6a3a'; ctx.beginPath(); ctx.arc(r*1.65,r*1.35,3.5,0,TAU); ctx.fill(); }
+      if(N.prop==='scroll'){ ctx.fillStyle='#e8dcb8'; ctx.fillRect(r*.45,r*.3,r*.7,r*.55); ctx.fillStyle='#6a4a2a'; ctx.fillRect(r*.4,r*.28,r*.12,r*.6); ctx.fillRect(r*1.1,r*.28,r*.12,r*.6);
+        ctx.fillStyle='#1a1a1a'; ctx.fillRect(-r*.1,-r*.42,r*.42,r*.84); }
+      if(N.prop==='bow'){ ctx.strokeStyle='#6a4a2a'; ctx.lineWidth=2.5; ctx.beginPath(); ctx.arc(-r*.6,0,r*1.05,-1.1,1.1); ctx.stroke(); ctx.strokeStyle='#ddd'; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(-r*.6+Math.cos(-1.1)*r*1.05,Math.sin(-1.1)*r*1.05); ctx.lineTo(-r*.6+Math.cos(1.1)*r*1.05,Math.sin(1.1)*r*1.05); ctx.stroke();
+        ctx.fillStyle='#e8e0d0'; ctx.beginPath(); ctx.arc(r*.1,0,r*.5,Math.PI*.55,Math.PI*1.45); ctx.fill(); }
+      if(N.prop==='chain'){ ctx.fillStyle='#141414'; ctx.beginPath(); ctx.arc(r*.1,0,r*.62,0,TAU); ctx.fill(); ctx.fillStyle='#c03028'; ctx.beginPath(); ctx.arc(r*.1,0,r*.18,0,TAU); ctx.fill();
+        ctx.strokeStyle='#9aa4ae'; ctx.lineWidth=1.5; for(let i=0;i<4;i++){ ctx.beginPath(); ctx.ellipse(r*.7+i*4,r*.7+i*2,2.5,1.6,.5,0,TAU); ctx.stroke(); } }
+    } });
+}
+function drawNpcMark(n){
+  if(n.kind==='captive'){ if(n.free) return;
+    const b = Math.sin(time*5)*3; ctx.save(); ctx.font='600 15px "Song Myung",serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillStyle='rgba(8,10,14,.7)'; ctx.beginPath(); ctx.arc(n.x, n.y-n.r-22+b, 11, 0, TAU); ctx.fill(); ctx.fillStyle='#ff9a7a'; ctx.fillText('救', n.x, n.y-n.r-21+b);
+    if(Math.sin(time*1.7)>.4){ ctx.font='11px system-ui,sans-serif'; ctx.fillStyle='#ffe0a0'; ctx.fillText('사람 살려!', n.x, n.y-n.r-42); } ctx.restore(); return; }
+  const st = questNpcState(n.id), N = NPCS[n.id], near = Math.hypot(P.x-n.x,P.y-n.y) < 78;
+  ctx.save(); ctx.textAlign='center'; ctx.textBaseline='middle';
+  if(st==='offer' || st==='ready'){ const b = Math.abs(Math.sin(time*3))*5, y = n.y-n.r-26-b;
+    ctx.fillStyle='rgba(20,14,6,.7)'; ctx.beginPath(); ctx.arc(n.x, y, 13, 0, TAU); ctx.fill(); ctx.strokeStyle='#ffd27a'; ctx.lineWidth=1.5; ctx.stroke(); ctx.shadowColor='#ffd27a'; ctx.shadowBlur=12; ctx.fillStyle='#ffd27a'; ctx.font='900 20px system-ui,sans-serif'; ctx.fillText(st==='offer'?'!':'?', n.x, y); ctx.shadowBlur=0;
+    }
+  else if(st==='busy'){ ctx.fillStyle='rgba(200,200,190,.7)'; ctx.font='600 16px system-ui,sans-serif'; ctx.fillText('…', n.x, n.y-n.r-22); }
+  if(near){ ctx.font='600 12px system-ui,sans-serif'; const t = N.name, w = ctx.measureText(t).width+12; ctx.fillStyle='rgba(8,10,14,.72)'; ctx.fillRect(n.x-w/2, n.y+n.r+8, w, 17); ctx.fillStyle=N.col; ctx.fillText(t, n.x, n.y+n.r+17); }
+  else if(st==='offer' && Math.sin(time*1.1+1) > .55){ ctx.globalAlpha = Math.min(1,(Math.sin(time*1.1+1)-.55)/.2); ctx.font='12px system-ui,sans-serif'; const t = N.call, w = ctx.measureText(t).width+16;
+    ctx.fillStyle='rgba(240,232,210,.93)'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(n.x-w/2, n.y-n.r-66, w, 22, 6) : ctx.rect(n.x-w/2, n.y-n.r-66, w, 22); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(n.x-5,n.y-n.r-44); ctx.lineTo(n.x+5,n.y-n.r-44); ctx.lineTo(n.x,n.y-n.r-38); ctx.fill(); ctx.fillStyle='#2a2018'; ctx.fillText(t, n.x, n.y-n.r-55); }
+  ctx.restore();
+}
+function drawBird(b){
+  const fl = Math.sin(b.t*22);
+  ctx.save(); ctx.translate(b.x, b.y); ctx.fillStyle='rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(10,40,7,3,0,0,TAU); ctx.fill();
+  ctx.rotate(b.ang||0); ctx.fillStyle='#f4f2ec';
+  ctx.beginPath(); ctx.ellipse(0,0,9,4.5,0,0,TAU); ctx.fill(); ctx.beginPath(); ctx.arc(8,0,3.5,0,TAU); ctx.fill();
+  ctx.fillStyle='#e8a040'; ctx.beginPath(); ctx.moveTo(11,-1); ctx.lineTo(14,0); ctx.lineTo(11,1); ctx.fill();
+  ctx.fillStyle='#e6e2d8'; for(const s of [-1,1]){ ctx.beginPath(); ctx.moveTo(-1,0); ctx.quadraticCurveTo(-4, s*(8+fl*6), -9, s*(6+fl*9)); ctx.lineTo(3, s*2); ctx.closePath(); ctx.fill(); }
+  ctx.fillStyle='#c03028'; ctx.fillRect(-3,-1.5,4,3);
+  ctx.restore();
+}
 function drawMerchant(){
   const m = merchant;
   drawFigure({ x:m.x, y:m.y, r:m.r, face:m.face, robe:'#7a5a3a', robe2:'#94704a', head:'#2a2018', band:'#3c6a5a', walk:time*.6,
@@ -2175,6 +2529,9 @@ function draw(){
       ctx.beginPath(); ctx.arc(0,0,p.v>=10?6.5:5,0,TAU); ctx.fill(); ctx.shadowBlur=0;
       ctx.fillStyle='#5a3a10'; ctx.fillRect(-1.6,-1.6,3.2,3.2); ctx.restore(); continue; }
     const bob = Math.sin(time*5+p.x)*3; if(p.t<3 && (time*8|0)%2) continue;
+    if(p.type==='qitem'){ ctx.save(); ctx.translate(p.x, p.y+bob); ctx.fillStyle='rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(0,10-bob,9,3,0,0,TAU); ctx.fill();
+      ctx.shadowColor='#ffe0a0'; ctx.shadowBlur=14; ctx.fillStyle='#e8dcb8'; ctx.fillRect(-8,-10,16,20); ctx.shadowBlur=0; ctx.strokeStyle='#8a6a3a'; ctx.lineWidth=1.5; ctx.strokeRect(-8,-10,16,20);
+      ctx.fillStyle='#5a3a1a'; ctx.font='600 12px "Song Myung",serif'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(p.ch,0,1); ctx.restore(); continue; }
     const col = p.type==='hp' ? '#d9614f' : p.type==='qi' ? '#6fc5da' : '#e8c060';
     ctx.fillStyle='rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(p.x,p.y+8,7,3,0,0,TAU); ctx.fill();
     ctx.fillStyle = col; ctx.shadowColor = col; ctx.shadowBlur = 14;
@@ -2189,12 +2546,15 @@ function draw(){
   for(const e of enemies) if(vis(e)) list.push({y:e.y, e});
   list.push({y:P.y, p:true});
   if(merchant && vis(merchant)) list.push({y:merchant.y, m:true});
+  for(const n of npcs) if(vis(n)) list.push({y:n.y, n});
   if(merchant) drawStall();
   list.sort((a,b) => a.y-b.y);
   for(const t of P.trail){ const a = Math.min(1,t.life*2.4)*.55;
     drawFigure({ x:t.x, y:t.y, r:P.r, face:t.face, robe:'#7fd0e6', robe2:'#b8ecf6', head:'#5fb8d0', alpha:a, walk:0 });
     ctx.save(); ctx.globalCompositeOperation='lighter'; ctx.globalAlpha = a*.5; ctx.fillStyle='#9fe0ee'; ctx.beginPath(); ctx.arc(t.x,t.y,P.r*1.1,0,TAU); ctx.fill(); ctx.restore(); }
-  for(const it of list){ if(it.o) drawObstacle(it.o); else if(it.e) drawEnemy(it.e); else if(it.m) drawMerchant(); else drawPlayer(); }
+  for(const it of list){ if(it.o) drawObstacle(it.o); else if(it.e) drawEnemy(it.e); else if(it.m) drawMerchant(); else if(it.n) drawNpc(it.n); else drawPlayer(); }
+  for(const n of npcs) if(vis(n)) drawNpcMark(n);
+  for(const b of birds) drawBird(b);
 
   // 공격 효과 (가산 혼합)
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
@@ -2366,6 +2726,11 @@ function drawIndicators(){
     ctx.font = '13px "Song Myung", serif'; ctx.textAlign='center'; ctx.fillStyle = '#fff'; ctx.fillText(T2.name, -Math.cos(a)*30, -Math.sin(a)*30+4);
     ctx.restore();
   }
+  for(const n of npcs){ const want = n.kind==='captive' ? !n.free : questNpcState(n.id)==='ready'; if(!want) continue;
+    const sx = (n.x-cam.x)*Z+W/2, sy = (n.y-cam.y)*Z+H/2; if(sx>0 && sy>0 && sx<W && sy<H) continue;
+    const a = Math.atan2(sy-H/2, sx-W/2), m = 40, x = clamp(W/2 + Math.cos(a)*W, m, W-m), y = clamp(H/2 + Math.sin(a)*H, m+70, H-m-90), pul = 1 + Math.sin(time*6)*.15;
+    ctx.save(); ctx.translate(x,y); ctx.save(); ctx.rotate(a); ctx.scale(pul,pul); ctx.fillStyle = '#ffd27a'; ctx.beginPath(); ctx.moveTo(16,0); ctx.lineTo(-8,-11); ctx.lineTo(-3,0); ctx.lineTo(-8,11); ctx.closePath(); ctx.fill(); ctx.restore();
+    ctx.font = '13px "Song Myung", serif'; ctx.textAlign='center'; ctx.fillStyle = '#ffe0a0'; ctx.fillText(n.kind==='captive' ? '묶인 사냥꾼' : NPCS[n.id].name, -Math.cos(a)*30, -Math.sin(a)*30+4); ctx.restore(); }
   const list = enemies.filter(e => !e.dead && e.spawnT<=0 && e.state!=='vanish').map(e => ({e, sx:(e.x-cam.x)*Z+W/2, sy:(e.y-cam.y)*Z+H/2}))
     .filter(o => o.sx<0||o.sy<0||o.sx>W||o.sy>H).sort((a,b)=>dist2(a.e,P)-dist2(b.e,P)).slice(0,14);
   for(const o of list){
@@ -2394,6 +2759,9 @@ function drawMinimap(){
   }
   ctx.fillStyle = '#4a4f58'; ctx.fillRect(x0+pavilion.x*s,y0+pavilion.y*s,pavilion.w*s,pavilion.h*s);
   if(merchant){ ctx.fillStyle = '#ffd27a'; ctx.beginPath(); ctx.arc(x0+merchant.x*s,y0+merchant.y*s,2.6,0,TAU); ctx.fill(); }
+  for(const n of npcs){ const st = n.kind==='captive' ? 'cap' : questNpcState(n.id); const px = x0+n.x*s, py = y0+n.y*s;
+    if(st==='offer' || st==='ready' || st==='cap'){ ctx.fillStyle = st==='cap' ? '#ff9a7a' : '#ffd27a'; ctx.font = 'bold 11px system-ui'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(st==='cap'?'✚':st==='offer'?'!':'?', px, py-1); }
+    else { ctx.fillStyle = '#c9b38a'; ctx.beginPath(); ctx.arc(px,py,2.4,0,TAU); ctx.fill(); } }
   ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.strokeRect(x0+(cam.x-W/2/Z)*s, y0+(cam.y-H/2/Z)*s, W/Z*s, H/Z*s);
   for(const e of enemies){ if(e.state==='vanish') continue; ctx.fillStyle = e.boss?'#e080f8':e.elite?'#ffd27a':'#e05a44'; ctx.beginPath(); ctx.arc(x0+e.x*s,y0+e.y*s,e.boss?3.5:2,0,TAU); ctx.fill(); }
   for(const gt of gates){ ctx.fillStyle = THEMES[gt.to].accent; ctx.fillRect(x0+gt.x*s-4,y0+gt.y*s-4,8,8); }
@@ -2426,8 +2794,10 @@ function hud(){
   $('hpF').style.width = (P.hp/P.maxHp*100)+'%'; $('hpC').style.width = (Math.max(P.hp,P.chip??P.hp)/P.maxHp*100)+'%'; $('hpT').textContent = `${Math.ceil(Math.max(0,P.hp))} / ${P.maxHp}`;
   $('qiF').style.width = (P.qi/P.maxQi*100)+'%'; $('qiT').textContent = `${Math.floor(P.qi)} / ${P.maxQi}`;
   $('waveT').textContent = wave; $('scoreT').textContent = score.toLocaleString(); $('moneyT').textContent = P.money.toLocaleString();
-  { const show = state==='play' && nearMerchant() && !nearGear; const sb = $('shopBtn');
-    if(show !== sb._on){ sb._on = show; sb.style.display = show ? 'block' : 'none'; sb.textContent = isTouch ? '商 상점 열기' : '商 B · 상점 열기'; } }
+  { const t = state==='play' && !nearGear ? nearestInteract() : null, sb = $('shopBtn');
+    const lbl = !t ? '' : t.kind==='shop' ? '商 상점 열기' : t.kind==='quest' ? `話 ${NPCS[t.o.id].name}와 대화` : '救 밧줄 풀기';
+    const key = t ? lbl : false;
+    if(key !== sb._on){ sb._on = key; sb.style.display = t ? 'block' : 'none'; sb.textContent = t ? (isTouch ? lbl : lbl.replace(' ', ' B · ')) : ''; } }
   $('comboT').textContent = combo>=5 ? `${combo} 연격 ×${(1+Math.min(combo,50)/25).toFixed(1)}` : '';
   $('status').textContent = [P.hidden?'수풀 은신':'', P.terrain==='water'?'연못 — 감속':P.terrain==='mud'?'진흙 — 감속':P.terrain==='ice'?'빙판 — 미끄러움':'', P.shield>0?`호신강기 ${P.shield.toFixed(1)}초`:'', gates.length?'문으로 나아가라':''].filter(Boolean).join(' · ');
   $('regionT').textContent = `제 ${region} 장 · ${theme.name}`;
@@ -2453,7 +2823,8 @@ function frame(now){
   if(flashT>0) flashT -= dt;
   if(cine){ cine.t -= dt; if(cine.t<=0) cine = null; }
   zoomP *= Math.pow(.03, dt); zoomK = 1 + zoomP;
-  if(state==='travel'){ stepTravel(dt); if(P) hud(); }
+  if(state==='talk'){ time += dt*.3; stepDlg(dt); }
+  else if(state==='travel'){ stepTravel(dt); if(P) hud(); }
   else if(state==='play'){
     if(hitstop>0){ hitstop -= dt; dt = 0; }
     if(slowmo>0){ slowmo -= dt; dt *= .28; }
@@ -2470,7 +2841,7 @@ function frame(now){
 }
 requestAnimationFrame(frame);
 
-window.__game = { get state(){return state;}, get P(){return P;}, get enemies(){return enemies;}, get wave(){return wave;}, get score(){return score;}, get obs(){return obs;}, get gates(){return gates;}, get theme(){return theme.id;}, get region(){return region;}, travelTo:(id)=>travelTo(id), openGates:()=>openGates(), startGame, dropGear:(...a)=>dropGear(...a), get pickups(){return pickups;}, makeItem, equip:(it)=>{ P.gear[it.slot]=it; recalcGear(); }, get nearGear(){return nearGear;}, PD:()=>PD(), get merchant(){return merchant;}, get shop(){return shop;}, buyShop:(i)=>buyShop(i), tryOpenShop:()=>tryOpenShop(), closeShop:()=>closeShop() };
+window.__game = { get state(){return state;}, get P(){return P;}, get enemies(){return enemies;}, get wave(){return wave;}, get score(){return score;}, get obs(){return obs;}, get gates(){return gates;}, get theme(){return theme.id;}, get region(){return region;}, travelTo:(id)=>travelTo(id), openGates:()=>openGates(), startGame, dropGear:(...a)=>dropGear(...a), get pickups(){return pickups;}, makeItem, equip:(it)=>{ P.gear[it.slot]=it; recalcGear(); }, get nearGear(){return nearGear;}, PD:()=>PD(), get merchant(){return merchant;}, get shop(){return shop;}, buyShop:(i)=>buyShop(i), tryOpenShop:()=>tryOpenShop(), closeShop:()=>closeShop(), get Q(){return Q;}, get npcs(){return npcs;}, interact:()=>interact(), dlgAdvance:()=>dlgAdvance(), dlgChoose:(i)=>dlgChoose(i), get birds(){return birds;}, questEvent:(t,d)=>questEvent(t,d) };
 }
 </script>
 </body>
