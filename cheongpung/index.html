@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#0e1216">
 <title>청풍검객 · 무림 생존전</title>
-<meta name="claude:search" content="청풍검객은 탑다운 시점의 무협 웨이브 생존 액션 게임입니다. 검·쌍도·창·대도·철선 다섯 무기와 의복·신발·장신구 장비를 등급별로 얻어 갖춥니다. 삿갓 쓴 검객을 움직여 3연격 베기와 보법, 선풍회검·섬전보·만검귀종·금강호신 네 가지 무공으로 산적 무리와 두목을 상대합니다. 단풍 산채, 안개 낀 대숲, 눈 덮인 고개, 횃불 타는 산적 요새 네 지역을 문을 지나 오가며, 바위·돌담·연못·빙판·수풀·화약통 같은 지형을 활용하고 파마다 업그레이드를 고르는 로그라이트 아레나 액션 장르입니다.">
+<meta name="claude:search" content="청풍검객은 탑다운 시점의 무협 웨이브 생존 액션 게임입니다. 검·쌍도·창·대도·철선 다섯 무기와 의복·신발·장신구 장비를 등급별로 얻어 갖추고, 적이 떨군 냥으로 보따리 상점에서 약·장비·무기 단련·비급을 삽니다. 삿갓 쓴 검객을 움직여 3연격 베기와 보법, 선풍회검·섬전보·만검귀종·금강호신 네 가지 무공으로 산적 무리와 두목을 상대합니다. 단풍 산채, 안개 낀 대숲, 눈 덮인 고개, 횃불 타는 산적 요새 네 지역을 문을 지나 오가며, 바위·돌담·연못·빙판·수풀·화약통 같은 지형을 활용하고 파마다 업그레이드를 고르는 로그라이트 아레나 액션 장르입니다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Song+Myung&display=swap" rel="stylesheet">
 <style>
@@ -71,6 +71,34 @@ body.touch #tPause{right:auto;left:16px;top:auto;bottom:164px}
 body.touch .sk span,body.touch .sk em{display:none}
 body.touch .info{margin-right:120px}
 @media (max-width:700px){.info{margin-right:120px}}
+#shopBtn{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);pointer-events:auto;cursor:pointer;display:none;background:#1b232cee;border:1px solid #e8c060;color:#ffe0a0;font-size:13px;letter-spacing:.12em;padding:8px 18px;border-radius:20px;box-shadow:0 0 14px #e8c06055}
+#shop .money{font-size:15px;color:#ffd27a;margin:-6px 0 4px;letter-spacing:.1em}
+#shop .money b{font-size:22px}
+#shopGrid{display:grid;grid-template-columns:repeat(3,minmax(0,215px));gap:9px;margin:8px 0 6px;text-align:left}
+.sc{pointer-events:auto;position:relative;background:#151c23;border:1px solid #c9a66b55;border-radius:6px;padding:9px 11px 30px;cursor:pointer;font-size:11.5px;line-height:1.45;color:#cfd4d6;min-height:92px}
+.sc:hover,.sc:focus{border-color:#ffe0a0;background:#1d2730;outline:none}
+.sc b{font-family:"Song Myung",serif;font-weight:400;font-size:16px;display:block;color:#ffe0a0}
+.sc i{font-style:normal;color:#8a8578;font-size:10.5px}
+.sc .pr{position:absolute;left:11px;right:11px;bottom:7px;display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#ffd27a}
+.sc .pr em{font-style:normal;color:#6f6a5e;font-size:10px}
+.sc.poor{opacity:.5}.sc.poor .pr{color:#c46a5a}
+.sc.sold{opacity:.3;pointer-events:none}
+.sc .up{color:#8fe08a}.sc .dn{color:#ff8a7a}
+#shopMsg{min-height:20px;font-size:13px;color:#9fe0ee;margin:2px 0}
+@media (max-width:720px){#shopGrid{grid-template-columns:repeat(2,minmax(0,1fr));width:100%}}
+body.touch #shop{justify-content:flex-start;padding:8px 10px 20px}
+body.touch #shop h1{font-size:22px!important;letter-spacing:.15em}
+body.touch #shop .tag{display:none}
+body.touch #shop .money{margin:2px 0 0;font-size:12px}
+body.touch #shop .money b{font-size:16px}
+body.touch #shopClose{position:fixed;top:8px;right:10px;margin:0;padding:8px 16px;font-size:13px;z-index:7}
+body.touch #shopGrid{gap:6px;margin:6px 0 2px}
+body.touch #shopMsg{font-size:11px;min-height:14px}
+body.touch #shopGrid{grid-template-columns:repeat(3,minmax(0,1fr));width:min(720px,100%)}
+body.touch .sc{min-height:0;padding:5px 8px 20px;font-size:10px;line-height:1.35}
+body.touch .sc .pr{bottom:4px;font-size:11px}
+body.touch .sc b{font-size:14px}
+body.touch #shopBtn{bottom:auto;top:46%;}
 #gearHud{display:flex;gap:5px;margin-top:6px;pointer-events:auto;cursor:pointer;width:max-content}
 .gs{width:30px;height:30px;border:1px solid #555;border-radius:4px;background:#10151bcc;display:flex;align-items:center;justify-content:center;font-size:15px;color:#ddd;position:relative}
 .gs.empty{opacity:.35;border-style:dashed}
@@ -115,6 +143,7 @@ body.touch .gs{width:26px;height:26px;font-size:13px}
     <div class="info">
       <div>제 <b id="waveT">1</b> 파</div>
       <div>점수 <b id="scoreT">0</b></div>
+      <div style="color:#ffd27a">냥 <b id="moneyT" style="color:#ffd27a">0</b></div>
       <div id="regionT" style="font-size:11px;color:#c9b38a;letter-spacing:.15em"></div>
       <div id="comboT" style="color:#9fe0ee"></div>
     </div>
@@ -123,6 +152,7 @@ body.touch .gs{width:26px;height:26px;font-size:13px}
   <div id="banner"></div>
   <div id="hint"></div>
   <div id="loot"></div>
+  <div id="shopBtn">商 상점 열기</div>
   <div id="skillbar"></div>
   <div id="mute">M 음악 켜짐</div>
 </div>
@@ -149,6 +179,7 @@ body.touch .gs{width:26px;height:26px;font-size:13px}
     <span>L · 마우스 오른쪽</span><span>검기 — 관통하는 검풍</span>
     <span>G / X</span><span>떨어진 장비 착용 / 분해</span>
     <span>Tab · I</span><span>장비창</span>
+    <span>B</span><span>정자 앞 보따리상 — 냥으로 장비·약·단련</span>
     <span>M / P · Esc</span><span>음악 / 일시정지</span>
   </div>
   <p style="font-size:12px;color:#9aa">무기는 검·쌍도·창·대도·철선 다섯 가지 — 무기마다 연격과 마무리 기술이 다르다. 보물상자와 정예·두목이 장비를 떨군다.<br>수풀에 숨으면 적이 놓칩니다. 도부수를 바위로 유인하면 들이받고 기절합니다.<br>연못·진흙은 느려지고 빙판은 미끄럽습니다. 본채의 화약통은 베면 터집니다.</p>
@@ -160,6 +191,15 @@ body.touch .gs{width:26px;height:26px;font-size:13px}
   <h1 style="font-size:clamp(26px,5vw,40px)">수련</h1>
   <div class="tag">하나를 골라 무공을 다듬어라 (1 · 2 · 3)</div>
   <div id="upg"></div>
+</div>
+
+<div class="screen hidden" id="shop">
+  <h1 style="font-size:clamp(26px,5vw,40px)">보따리 상점</h1>
+  <div class="tag">만물상 · 숫자 키로 구매 · B / Esc 닫기</div>
+  <div class="money">가진 돈 <b id="shopMoney">0</b> 냥</div>
+  <div id="shopGrid"></div>
+  <div id="shopMsg"></div>
+  <button class="btn" id="shopClose">나 가 기</button>
 </div>
 
 <div class="screen hidden" id="pause">
@@ -291,6 +331,8 @@ addEventListener('keydown', e => {
   if(k==='l') input.wave = true;
   if(['q','e','r','f'].includes(k)) input[k] = true;
   if(k==='m') toggleMusic();
+  if(state==='shop'){ if(k==='escape'||k==='b'||k==='tab') closeShop(); else if(/^[1-9]$/.test(k)) buyShop(+k-1); return; }
+  if(k==='b' && state==='play') tryOpenShop();
   if(k==='p'||k==='escape'||k==='tab'||k==='i') togglePause();
   if(k==='g') input.g = true;
   if(k==='x') input.x = true;
@@ -406,6 +448,7 @@ function starterGear(){
   return { weapon:{ slot:'weapon', kind:'sword', name:'청강검', ch:'劍', rar:0, base:1, st:{}, tier:0, id:1 },
            robe:{ slot:'robe', name:'무명 도포', ch:'衣', rar:0, st:{}, col:ROBE_COLORS[0], tier:0, id:2 }, boots:null, acc:null };
 }
+const iname = it => (it.enh ? `+${it.enh} ` : '') + it.name;
 const GS = k => (P.G && P.G[k]) || 0;
 const WPN = () => WEAPONS[P.gear.weapon.kind];
 const PD = () => P.dmg * WPN().dmg * P.gear.weapon.base * (1 + GS('dmg')/100);
@@ -434,6 +477,7 @@ function dropGear(x, y, bonus=0, minRar=0, slot){
   return it;
 }
 let nearGear = null, lootKey = '';
+const coinPop = { v:0, t:0 };
 function equipGear(p){
   if(!p || p.type!=='gear') return;
   const it = p.item, old = P.gear[it.slot];
@@ -441,15 +485,15 @@ function equipGear(p){
   if(old){ p.item = old; p.pop = .35; } else p.t = 0;
   if(it.slot==='weapon'){ P.comboStep = 0; P.comboWin = 0; }
   recalcGear(); sfx.pick(); tone(520,.15,'triangle',.04,200);
-  floatText(P.x, P.y-34, it.name, RARITY[it.rar].c, 15);
+  floatText(P.x, P.y-34, iname(it), RARITY[it.rar].c, 15);
   burst(P.x, P.y, RARITY[it.rar].c, 16, 220, .5, 2.5, true);
   lootKey = '';
 }
 function salvageGear(p){
   if(!p || p.type!=='gear') return;
-  const r = p.item.rar, q = 15 + r*15, sc = 40*(r+1)*(1+Math.floor(wave/5));
-  P.qi = Math.min(P.maxQi, P.qi + q); score += sc; p.t = 0;
-  floatText(p.x, p.y-20, `분해 +${sc}점 · 기 +${q}`, '#c9b38a', 13); burst(p.x, p.y, RARITY[r].c, 12, 160, .4, 2, true); sfx.jar();
+  const r = p.item.rar, q = 15 + r*15, sc = salvageValue(p.item);
+  P.qi = Math.min(P.maxQi, P.qi + q); gainMoney(sc); p.t = 0;
+  floatText(p.x, p.y-20, `분해 +${sc}냥 · 기 +${q}`, '#ffd27a', 13); burst(p.x, p.y, RARITY[r].c, 12, 160, .4, 2, true); sfx.jar();
   lootKey = '';
 }
 function renderLoot(){
@@ -461,31 +505,113 @@ function renderLoot(){
   const curMap = {}; if(cur){ if(cur.slot==='weapon') curMap.base = cur.base; for(const k in cur.st) curMap[k] = cur.st[k]; }
   const diff = (k,v) => { const o = curMap[k]||0, d = Math.round((v-o)*100)/100; if(!cur) return ''; if(Math.abs(d)<.01) return ' <span class="eq">=</span>';
     return ` <span class="${d>0?'up':'dn'}">${d>0?'▲':'▼'}${Math.abs(k==='base'?d:Math.round(d*10)/10)}</span>`; };
-  let html = `<div class="ln" style="color:${R0.c}">${it.ch} ${it.name}</div><div class="lt">${R0.n} · ${itemTypeLine(it)}</div>`;
+  let html = `<div class="ln" style="color:${R0.c}">${it.ch} ${iname(it)}</div><div class="lt">${R0.n} · ${itemTypeLine(it)}</div>`;
   for(const [k,txt,v] of itemLines(it)) html += `<div>${txt}${diff(k,v)}</div>`;
   if(cur){ for(const k in curMap) if(!(k==='base' ? it.slot==='weapon' : (k in it.st))) html += `<div class="dn">${fmtStat(k,-curMap[k])} (잃음)</div>`; }
-  html += `<div class="lc">${cur ? `착용 중: <span style="color:${RARITY[cur.rar].c}">${cur.name}</span> (${RARITY[cur.rar].n}${cur.slot==='weapon'?' · '+WEAPONS[cur.kind].n:''})` : `${SLOT_N[it.slot]} 칸이 비어 있다`}</div>`;
-  html += `<div class="lb"><button id="lootEq">${isTouch?'착용':'G 착용'}</button><button class="alt" id="lootSv">${isTouch?'분해':'X 분해'}</button></div>`;
+  html += `<div class="lc">${cur ? `착용 중: <span style="color:${RARITY[cur.rar].c}">${iname(cur)}</span> (${RARITY[cur.rar].n}${cur.slot==='weapon'?' · '+WEAPONS[cur.kind].n:''})` : `${SLOT_N[it.slot]} 칸이 비어 있다`}</div>`;
+  html += `<div class="lb"><button id="lootEq">${isTouch?'착용':'G 착용'}</button><button class="alt" id="lootSv">${isTouch?'분해':'X 분해'} +${salvageValue(it)}냥</button></div>`;
   el.innerHTML = html; el.style.display = 'block';
   const g = $('lootEq'), x = $('lootSv');
   const on = (b,f) => { b.onclick = e => { e.stopPropagation(); f(nearGear); }; b.ontouchstart = e => { e.preventDefault(); e.stopPropagation(); f(nearGear); }; };
   on(g, equipGear); on(x, salvageGear);
 }
 function renderGearHud(){
-  const key = SLOTS.map(s => P.gear[s]?.id||0).join(',');
+  const key = SLOTS.map(s => (P.gear[s]?.id||0)+'.'+(P.gear[s]?.enh||0)).join(',');
   if(renderGearHud.k===key) return; renderGearHud.k = key;
   $('gearHud').innerHTML = SLOTS.map(s => { const it = P.gear[s];
-    return it ? `<div class="gs" style="border-color:${RARITY[it.rar].c};color:${RARITY[it.rar].c}" title="${it.name}">${it.ch}</div>`
+    return it ? `<div class="gs" style="border-color:${RARITY[it.rar].c};color:${RARITY[it.rar].c}" title="${iname(it)}">${it.ch}</div>`
               : `<div class="gs empty">${({weapon:'劍',robe:'衣',boots:'靴',acc:'佩'})[s]}</div>`; }).join('');
 }
 function renderGearPanel(){
   $('gearPanel').innerHTML = SLOTS.map(s => { const it = P.gear[s];
     if(!it) return `<div class="gp" style="opacity:.5"><i>${SLOT_N[s]}</i><b>— 비어 있음 —</b></div>`;
     const Rr = RARITY[it.rar];
-    return `<div class="gp" style="border-color:${Rr.c}66"><i>${SLOT_N[s]} · ${Rr.n}</i><b style="color:${Rr.c}">${it.ch} ${it.name}</b>${it.slot==='weapon'?`<i>${WEAPONS[it.kind].desc}</i><br>`:''}${itemLines(it).map(l=>l[1]).join('<br>')||'<i>추가 능력 없음</i>'}</div>`; }).join('');
+    return `<div class="gp" style="border-color:${Rr.c}66"><i>${SLOT_N[s]} · ${Rr.n}</i><b style="color:${Rr.c}">${it.ch} ${iname(it)}</b>${it.slot==='weapon'?`<i>${WEAPONS[it.kind].desc}</i><br>`:''}${itemLines(it).map(l=>l[1]).join('<br>')||'<i>추가 능력 없음</i>'}</div>`; }).join('');
   const tot = STAT_ORDER.filter(k => GS(k)).map(k => fmtStat(k, GS(k)));
   $('gearTot').innerHTML = `베기 피해 <b>${Math.round(PD())}</b> · 무공 피해 기준 <b>${Math.round(SD())}</b> · 사거리 <b>${Math.round(PR())}</b> · 체력 <b>${P.maxHp}</b>` + (tot.length ? `<br>${tot.join(' · ')}` : '');
 }
+/* ================= 돈 · 상점 ================= */
+let shop = null, merchant = null;
+const tierMul = () => 1 + Math.floor((wave||0)/5)*.35;
+const salvageValue = it => Math.round([6,14,32,70][it.rar] * (1 + (it.tier||0)*.35) * (1 + (it.enh||0)*.3));
+const gearPrice = it => Math.round([28,65,140,300][it.rar] * (1 + (it.tier||0)*.35));
+function gainMoney(v){ P.money += v; stats.earned += v; }
+function dropCoins(x, y, total, n){
+  n = n || clamp(Math.ceil(total/6), 1, 8);
+  for(let i=0;i<n;i++){ const a = rand(0,TAU), sp = rand(60,180);
+    pickups.push({ x, y, type:'gold', v: Math.max(1, Math.round(total/n)), t:22, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp }); }
+}
+function restock(){
+  shop.gear = [];
+  const slots = ['weapon','weapon','robe','boots','acc'].sort(()=>Math.random()-.5);
+  for(let i=0;i<3;i++){ const it = makeItem(slots[i], Math.max(1, rollRarity(.12))); shop.gear.push(it); }
+  shop.rerolls = 0;
+}
+function shopEntries(){
+  const T = tierMul(), w = P.gear.weapon, enh = w.enh||0, list = [];
+  for(const it of shop.gear) list.push({ kind:'gear', it, price:gearPrice(it), sold:it.sold });
+  list.push({ kind:'heal',  ch:'藥', n:'금창약',   d:'체력 50% 회복', price:Math.round(30*T), dis: P.hp>=P.maxHp ? '체력이 가득하다' : '' });
+  list.push({ kind:'qi',    ch:'丹', n:'소환단',   d:'내공을 가득 채운다', price:Math.round(20*T), dis: P.qi>=P.maxQi ? '내공이 가득하다' : '' });
+  list.push({ kind:'maxhp', ch:'丸', n:'대환단',   d:'최대 체력 +15 (영구)', price:60 + 30*shop.hpBuys });
+  list.push({ kind:'book',  ch:'書', n:'무공 비급', d:'무작위 수련 하나를 익힌다', price:100 + 50*shop.books });
+  list.push({ kind:'enh',   ch:'鍛', n:`무기 단련 +${enh+1}`, d:`${iname(w)} 위력 +8%`, price:Math.round(40*(enh+1)*(1 + (w.tier||0)*.5)) });
+  list.push({ kind:'reroll',ch:'換', n:'물건 바꾸기', d:'진열된 장비 세 점을 새로 받는다', price:10 + 10*shop.rerolls });
+  return list;
+}
+function gearCardLines(it){
+  const cur = P.gear[it.slot], curMap = {};
+  if(cur){ if(cur.slot==='weapon') curMap.base = cur.base; for(const k in cur.st) curMap[k] = cur.st[k]; }
+  return itemLines(it).map(([k,txt,v]) => { if(!cur) return txt; const d = Math.round((v-(curMap[k]||0))*100)/100;
+    return Math.abs(d)<.01 ? txt : `${txt} <span class="${d>0?'up':'dn'}">${d>0?'▲':'▼'}${Math.abs(k==='base'?d:Math.round(d*10)/10)}</span>`; }).join('<br>');
+}
+function renderShop(){
+  $('shopMoney').textContent = P.money;
+  const L = shopEntries();
+  $('shopGrid').innerHTML = L.map((e,i) => {
+    const poor = P.money < e.price, cls = `sc${e.sold?' sold':''}${poor||e.dis?' poor':''}`;
+    if(e.kind==='gear'){ const it = e.it, Rr = RARITY[it.rar], cur = P.gear[it.slot];
+      return `<div class="${cls}" tabindex="0" data-i="${i}" style="border-color:${Rr.c}66"><i>${Rr.n} · ${it.slot==='weapon'?WEAPONS[it.kind].n:SLOT_N[it.slot]}</i><b style="color:${Rr.c}">${it.ch} ${it.name}</b>${gearCardLines(it)}${cur?'':'<br><span class="up">빈 칸에 착용</span>'}<div class="pr"><span>${e.sold?'팔림':e.price+' 냥'}</span><em>${i+1}</em></div></div>`; }
+    return `<div class="${cls}" tabindex="0" data-i="${i}"><b>${e.ch} ${e.n}</b>${e.d}${e.dis?`<br><i>${e.dis}</i>`:''}<div class="pr"><span>${e.price} 냥</span><em>${i+1}</em></div></div>`;
+  }).join('');
+  for(const c of $('shopGrid').children){ c.onclick = () => buyShop(+c.dataset.i); c.onkeydown = ev => { if(ev.key==='Enter') buyShop(+c.dataset.i); }; }
+}
+function shopMsg(t, c='#9fe0ee'){ const m = $('shopMsg'); m.textContent = t; m.style.color = c; }
+function buyShop(i){
+  if(state!=='shop') return;
+  const e = shopEntries()[i]; if(!e || e.sold) return;
+  if(e.dis){ shopMsg(e.dis, '#c9b38a'); sfx.deny(); return; }
+  if(P.money < e.price){ shopMsg(`돈이 ${e.price - P.money}냥 모자란다`, '#ff8a7a'); sfx.deny(); return; }
+  P.money -= e.price; stats.spent += e.price;
+  tone(1320,.08,'triangle',.04,0); tone(1760,.12,'triangle',.035,0,.06);
+  if(e.kind==='gear'){
+    const it = e.it, old = P.gear[it.slot]; it.sold = true;
+    P.gear[it.slot] = it; recalcGear(); lootKey = '';
+    if(old) pickups.push({ x:P.x+rand(-16,16), y:P.y+26, type:'gear', item:old, t:1e9, pop:.4 });
+    shopMsg(`${it.name} 착용${old ? ` — 쓰던 ${iname(old)}은 발밑에 내려놓았다` : ''}`);
+  } else if(e.kind==='heal'){ P.hp = Math.min(P.maxHp, P.hp + P.maxHp*.5); shopMsg('상처가 아문다', '#8fe08a'); }
+  else if(e.kind==='qi'){ P.qi = P.maxQi; shopMsg('단전이 차오른다', '#8fd6e6'); }
+  else if(e.kind==='maxhp'){ shop.hpBuys++; P.maxHp += 15; P.hp += 15; shopMsg('최대 체력 +15', '#8fe08a'); }
+  else if(e.kind==='book'){ shop.books++; const pool = UPGRADES.filter(u => u.n!=='병기고'), u = pick(pool); u.f(P); shopMsg(`비급을 익혔다 — ${u.n}: ${u.d}`, '#ffe0a0'); }
+  else if(e.kind==='enh'){ const w = P.gear.weapon; w.enh = (w.enh||0) + 1; w.base = Math.round(w.base*1.08*100)/100; shopMsg(`${iname(w)} — 위력 ×${w.base.toFixed(2)}`, '#ffe0a0'); }
+  else if(e.kind==='reroll'){ restock(); shop.rerolls = (e.price - 10)/10 + 1; shopMsg('새 물건을 꺼내 놓았다'); }
+  renderShop();
+}
+const nearMerchant = () => merchant && Math.hypot(P.x-merchant.x, P.y-merchant.y) < 78;
+function tryOpenShop(){
+  if(state!=='play' || !nearMerchant()) return;
+  if(enemies.some(e => !e.dead && e.spawnT<=0 && Math.hypot(e.x-P.x,e.y-P.y) < 260)){ hint('적이 가까이 있어 흥정할 수 없다', 2); sfx.deny(); return; }
+  state = 'shop'; shopMsg(merchant.greet || '어서 오시오, 협객 나리.'); merchant.greet = pick(['또 오셨구려.','좋은 물건 들어왔소.','싸게 드리리다.']);
+  renderShop(); $('shop').classList.remove('hidden'); $('shopBtn').style.display = 'none'; sfx.pick();
+  const f = $('shopGrid').firstElementChild; if(f && !isTouch) f.focus();
+}
+function closeShop(){
+  if(state!=='shop') return;
+  $('shop').classList.add('hidden'); state = 'play'; last = performance.now(); lootKey = '';
+}
+$('shopClose').onclick = closeShop;
+const sbFire = e => { e.preventDefault(); e.stopPropagation(); tryOpenShop(); };
+$('shopBtn').addEventListener('click', sbFire); $('shopBtn').addEventListener('touchstart', sbFire, {passive:false});
+
 $('gearHud').addEventListener('click', () => togglePause());
 $('gearHud').addEventListener('touchstart', e => { e.preventDefault(); togglePause(); }, {passive:false});
 
@@ -504,7 +630,7 @@ function newPlayer(){
   return { x:CX, y:CY+20, r:16, vx:0, vy:0, face:-Math.PI/2, hp:100, maxHp:100, qi:60, maxQi:100, qiRegen:3,
     speed:235, dmg:22, reach:80, arc:1.9, atkCd:0, atkT:0, comboStep:0, comboWin:0,
     dashCd:0, dashT:0, dashMax:.9, inv:0, waveDmg:40, lifesteal:0, qiGain:7, regen:0,
-    trail:[], sk, whirl:null, shield:0, shieldMax:0, hidden:false, inPond:false, walk:0, swing:null, gear:starterGear(), G:{} };
+    trail:[], sk, whirl:null, shield:0, shieldMax:0, hidden:false, inPond:false, walk:0, swing:null, gear:starterGear(), G:{}, money:0 };
 }
 
 /* ================= 지역 ================= */
@@ -573,6 +699,7 @@ function genMap(){
               snow:{pond:3,wall:6,tree:20,rock:20,bush:6,lantern:4,jar:12},
               fort:{pond:2,wall:11,tree:8,rock:9,bush:6,lantern:0,jar:10,torch:12,barrel:13} }[T.id];
   pavilion = { x:CX-118, y:CY-104, w:236, h:196 };
+  merchant = { x:CX+96, y:CY+158, r:15, face:Math.PI*.75, greet:merchant?.greet };
   for(const [dx,dy] of [[-88,-70],[88,-70],[-88,70],[88,70]]) obs.push({k:'pillar',x:CX+dx,y:CY+dy,r:11,solid:1,block:1});
   for(const dx of [-170,170]) obs.push(T.id==='fort' ? {k:'torch',x:CX+dx,y:CY+118,r:8,solid:1,block:1,light:1} : {k:'lantern',x:CX+dx,y:CY+118,r:12,solid:1,block:1,light:1});
   place(C.pond, () => { const r = rand(95,135)*(T.id==='snow'?1.15:1); return {k:'pond',kind:T.pond,x:rand(0,ARENA.w),y:rand(0,ARENA.h),r,zone:r+10,ripple:rand(0,6)}; }, 120);
@@ -772,7 +899,8 @@ function startGame(){
   audio();
   P = newPlayer(); resetField(); decals=0; recalcGear(); renderGearHud.k = null; lootKey = ''; nearGear = null; $('loot').style.display='none';
   wave=0; score=0; kills=0; combo=0; comboT=0; shake=0; hitstop=0; waveDone=false; flashT=0; cine=null;
-  stats = { maxCombo:0, slams:0, regions:1, gearHint:0 };
+  stats = { maxCombo:0, slams:0, regions:1, gearHint:0, earned:0, spent:0 };
+  shop = { gear:[], hpBuys:0, books:0, rerolls:0 }; restock();
   theme = THEMES.autumn; region = 1; visited = ['autumn'];
   genMap();
   cam = {x:P.x, y:P.y};
@@ -800,7 +928,7 @@ function stepTravel(dt){
   trans.t += dt;
   if(trans.phase==='out' && trans.t >= .8){
     theme = THEMES[trans.to]; region++; stats.regions++; if(!visited.includes(theme.id)) visited.push(theme.id);
-    resetField(); genMap(); P.x = CX; P.y = CY+20; P.vx = P.vy = 0; cam = {x:P.x, y:P.y};
+    resetField(); genMap(); P.x = CX; P.y = CY+20; P.vx = P.vy = 0; cam = {x:P.x, y:P.y}; restock();
     P.hp = Math.min(P.maxHp, P.hp + P.maxHp*.3);
     trans = { phase:'in', t:0 };
   } else if(trans.phase==='in' && trans.t >= 2.4){
@@ -870,7 +998,8 @@ function nextWave(){
   if(theme.id==='snow' && wave%5===1) hint('빙판 위에서는 미끄러진다', 4);
   if(theme.id==='bamboo' && wave%5===1) hint('대숲은 시야를 가린다 — 안개 속을 조심하라', 4);
   if(wave===6) hint('자객은 사라졌다가 등 뒤에서 나타난다', 4);
-  if(wave===2) hint('어딘가의 보물상자를 세 번 베면 장비가 나온다', 4);
+  if(wave===3) hint('어딘가의 보물상자를 세 번 베면 장비가 나온다', 4);
+  if(wave===2) hint(isTouch ? '정자 앞 보따리상에게 가면 냥으로 물건을 살 수 있다' : '정자 앞 보따리상에게 가서 B — 냥으로 약·장비·단련을 산다', 5);
   waveTimer = 1.2;
 }
 
@@ -961,7 +1090,9 @@ function killEnemy(e){
   if(!e.boss && Math.random() < (e.elite ? .45 : .02 + Math.min(.02, wave*.001))) dropGear(e.x, e.y, e.elite ? .1 : 0);
   if(e.boss){ dropGear(e.x-34, e.y, .35, 2, 'weapon'); dropGear(e.x+34, e.y, .3, 1); }
   if(e.boss){ boss=null; $('bossBar').style.display='none'; hitstop=.35; flashT=.5; banner(`${e.name} 격파`, `+${Math.round(e.score*mult)} 점`, 2.2);
-    for(let i=0;i<3;i++) pickups.push({x:e.x+rand(-30,30),y:e.y+rand(-30,30),type:i?'gold':'qi',t:20}); }
+    pickups.push({x:e.x+rand(-30,30),y:e.y+rand(-30,30),type:'qi',t:20}); dropCoins(e.x, e.y, Math.round(90*tierMul()), 10); }
+  else { const base = {grunt:2,runner:2,archer:3,brute:6,assassin:5}[e.type] || 2;
+    if(Math.random() < (e.elite ? 1 : .75)) dropCoins(e.x, e.y, Math.max(1, Math.round(base*(e.elite?4:1)*(1+wave*.05)*rand(.8,1.3)))); }
 }
 function breakJar(o){
   if(o.dead) return;
@@ -972,7 +1103,7 @@ function breakJar(o){
     o.dead = true; sfx.jar(); tone(523,.2,'triangle',.05,0,.05); tone(784,.3,'triangle',.05,0,.15); tone(1046,.4,'sine',.04,0,.27);
     burst(o.x,o.y,'#ffd27a',26,320,.7,3,true); burst(o.x,o.y,'#6a4424',12,200,.6,4); crack(o.x,o.y);
     dropGear(o.x, o.y+6, .18, 1);
-    for(let i=0;i<2;i++) pickups.push({x:o.x+rand(-24,24),y:o.y+rand(-24,24),type:i?'gold':'hp',t:16});
+    pickups.push({x:o.x+rand(-24,24),y:o.y+rand(-24,24),type:'hp',t:16}); dropCoins(o.x, o.y, Math.round(rand(25,40)*tierMul()), 6);
     return;
   }
   if(o.k==='barrel'){ o.dead = true; zones.push({x:o.x,y:o.y,r:120,t:.12,max:.12,kind:'boom',dmg:55+wave*3}); return; }
@@ -982,7 +1113,7 @@ function breakJar(o){
   const r = Math.random();
   if(r < .35) pickups.push({x:o.x,y:o.y,type:'hp',t:16});
   else if(r < .7) pickups.push({x:o.x,y:o.y,type:'qi',t:16});
-  else if(r < .8) pickups.push({x:o.x,y:o.y,type:'gold',t:16});
+  else if(r < .85) dropCoins(o.x, o.y, Math.round(rand(4,10)*tierMul()));
 }
 function hitJars(test){ for(const o of obs) if(o.breakable && !o.dead && test(o)) breakJar(o); }
 function hurtPlayer(dmg, fromX, fromY){
@@ -1002,7 +1133,7 @@ function gameOver(){
   const b = best(), isBest = score > b.score;
   if(isBest) try{ localStorage.setItem(BEST_KEY, JSON.stringify({score,wave})); }catch(e){}
   $('overSub').textContent = isBest ? '새 최고 기록!' : `최고 기록 ${b.score.toLocaleString()} 점`;
-  $('overStats').innerHTML = `${theme.name}에서 쓰러짐 · 제 <b>${wave}</b> 파 · 지역 <b>${stats.regions}</b>곳 · 처치 <b>${kills}</b> · 최대 <b>${stats.maxCombo}</b> 연격<br>무기 <b style="color:${RARITY[P.gear.weapon.rar].c}">${P.gear.weapon.name}</b><br>점수 <b style="color:#ffe0a0;font-size:20px">${score.toLocaleString()}</b>`;
+  $('overStats').innerHTML = `${theme.name}에서 쓰러짐 · 제 <b>${wave}</b> 파 · 지역 <b>${stats.regions}</b>곳 · 처치 <b>${kills}</b> · 최대 <b>${stats.maxCombo}</b> 연격<br>무기 <b style="color:${RARITY[P.gear.weapon.rar].c}">${iname(P.gear.weapon)}</b> · 모은 돈 <b>${stats.earned}</b>냥<br>점수 <b style="color:#ffe0a0;font-size:20px">${score.toLocaleString()}</b>`;
   $('bossBar').style.display='none';
   setTimeout(()=>{ $('over').classList.remove('hidden'); showBest(); }, 800);
 }
@@ -1273,14 +1404,21 @@ function update(dt){
   for(const p of pickups){
     if(p.type==='gear'){ if(p.pop>0) p.pop -= dt; continue; }
     p.t -= dt;
+    if(p.vx){ p.x += p.vx*dt; p.y += p.vy*dt; p.vx *= Math.pow(.02,dt); p.vy *= Math.pow(.02,dt); if(Math.abs(p.vx)<4) p.vx = p.vy = 0; }
     const d = Math.sqrt(dist2(p,P));
-    if(d<130){ p.x += (P.x-p.x)*dt*6; p.y += (P.y-p.y)*dt*6; }
+    if(p.vac){ p.t = Math.max(p.t, 2); const k = Math.min(1, dt*9); p.x += (P.x-p.x)*k; p.y += (P.y-p.y)*k; }
+    else if(d < (p.type==='gold' ? 170 : 130)){ p.x += (P.x-p.x)*dt*6; p.y += (P.y-p.y)*dt*6; }
     if(d<P.r+10){ p.t=0; sfx.pick();
       if(p.type==='hp'){ P.hp=Math.min(P.maxHp,P.hp+25); floatText(P.x,P.y-30,'+25','#8fe08a'); }
       else if(p.type==='qi'){ P.qi=Math.min(P.maxQi,P.qi+35); floatText(P.x,P.y-30,'+기','#8fd6e6'); }
-      else { score += 100; floatText(P.x,P.y-30,'+100','#ffd27a'); } }
+      else { gainMoney(p.v||10); score += (p.v||10)*2; coinPop.v += p.v||10; coinPop.t = .5; } }
   }
   pickups = pickups.filter(p => p.t>0);
+  if(coinPop.t>0){ coinPop.t -= dt; if(coinPop.t<=0 && coinPop.v){ floatText(P.x,P.y-30,`+${coinPop.v}냥`,'#ffd27a',14); coinPop.v = 0; } }
+  // 상인
+  if(merchant){ const d = Math.hypot(P.x-merchant.x, P.y-merchant.y);
+    merchant.face += angDiff(d<220 ? Math.atan2(P.y-merchant.y,P.x-merchant.x) : Math.PI*.75, merchant.face)*Math.min(1,dt*4);
+    if(d < merchant.r+P.r){ const a = Math.atan2(P.y-merchant.y,P.x-merchant.x); P.x = merchant.x+Math.cos(a)*(merchant.r+P.r); P.y = merchant.y+Math.sin(a)*(merchant.r+P.r); } }
 
   // 장판 (빙결 · 폭발)
   for(const z of zones){
@@ -1324,8 +1462,11 @@ function update(dt){
   if(state==='play' && !waveDone && !spawnQueue.length && !enemies.length){
     waveDone = true;
     score += wave*50;
+    const bonus = Math.round((10 + wave*2)*(1 + Math.min(combo,50)/100)); gainMoney(bonus);
+    for(const p of pickups) if(p.type==='gold') p.vac = true;
     P.hp = Math.min(P.maxHp, P.hp + P.maxHp*.15);
-    banner('파 돌파', `+${wave*50} 점 · 체력 회복`, 1.2);
+    restock();
+    banner('파 돌파', `+${wave*50} 점 · +${bonus}냥 · 체력 회복`, 1.4);
     setTimeout(()=>{ if(state==='play') openUpgrade(); }, 900);
   }
 
@@ -1773,6 +1914,41 @@ function drawObstacle(o){
     if(T.id==='snow'){ ctx.fillStyle='rgba(245,248,252,.9)'; ctx.beginPath(); ctx.arc(o.x-r*.2,o.y-r*.35,r*.45,Math.PI,TAU); ctx.fill(); }
   }
 }
+function drawStall(){
+  const m = merchant, x = m.x+30, y = m.y+6;
+  ctx.save();
+  ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(x-30, y-15, 64, 36);
+  ctx.fillStyle = '#7a2a24'; ctx.fillRect(x-32, y-18, 64, 34);
+  ctx.strokeStyle = '#c9a24a'; ctx.lineWidth = 1.5; ctx.strokeRect(x-29, y-15, 58, 28);
+  const goods = [['#8a5a30',8],['#c9b080',6],['#3a6a7a',5],['#a83a2a',6],['#d8d0b8',5]];
+  goods.forEach(([c,r],i) => { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x-20+i*10, y-4+(i%2)*9, r, 0, TAU); ctx.fill(); });
+  ctx.strokeStyle = '#d8dee2'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x-26,y+11); ctx.lineTo(x+4,y+6); ctx.stroke();
+  // 깃발
+  const fx0 = m.x-26, fy0 = m.y-8;
+  ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(fx0+2,fy0+3,5,2,0,0,TAU); ctx.fill();
+  ctx.strokeStyle = '#4a3020'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(fx0,fy0); ctx.lineTo(fx0,fy0-46); ctx.stroke();
+  const wv = Math.sin(time*3)*3;
+  ctx.fillStyle = '#e8dcc0'; ctx.beginPath(); ctx.moveTo(fx0,fy0-46); ctx.lineTo(fx0+20,fy0-44+wv); ctx.lineTo(fx0+20,fy0-18+wv); ctx.lineTo(fx0,fy0-20); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = '#a8302a'; ctx.lineWidth = 1.5; ctx.stroke();
+  ctx.fillStyle = '#a8302a'; ctx.font = '600 13px "Song Myung",serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('商', fx0+10, fy0-32+wv*.6);
+  ctx.restore();
+}
+function drawMerchant(){
+  const m = merchant;
+  drawFigure({ x:m.x, y:m.y, r:m.r, face:m.face, robe:'#7a5a3a', robe2:'#94704a', head:'#2a2018', band:'#3c6a5a', walk:time*.6,
+    weaponBack: r => { ctx.fillStyle = '#a8865a'; ctx.beginPath(); ctx.ellipse(-r*.85,0,r*.75,r*.95,0,0,TAU); ctx.fill();
+      ctx.strokeStyle = '#6a4a2a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-r*.85,-r*.95); ctx.lineTo(-r*.85,r*.95); ctx.stroke();
+      ctx.fillStyle = '#c9a24a'; ctx.beginPath(); ctx.arc(-r*.85,0,r*.2,0,TAU); ctx.fill(); },
+    weapon: r => { ctx.fillStyle = '#5a3a1a'; ctx.fillRect(r*.45, r*.35, r*.55, r*.35); } });
+  if(nearMerchant() && state==='play'){
+    ctx.save(); ctx.font = '600 12px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const t = '보따리상', w = ctx.measureText(t).width + 12; ctx.fillStyle = 'rgba(8,10,14,.7)'; ctx.fillRect(m.x-w/2, m.y-m.r-30, w, 17);
+    ctx.fillStyle = '#ffd27a'; ctx.fillText(t, m.x, m.y-m.r-21); ctx.restore();
+  } else if(Math.sin(time*1.3) > .7){
+    ctx.save(); ctx.globalAlpha = (Math.sin(time*1.3)-.7)/.3; ctx.font = '11px system-ui,sans-serif'; ctx.textAlign='center'; ctx.fillStyle='#ffe0a0';
+    ctx.fillText('물건 보고 가시오~', m.x, m.y-m.r-18); ctx.restore();
+  }
+}
 function drawGearDrop(p){
   const it = p.item, c = RARITY[it.rar].c, near = p===nearGear;
   const hop = p.pop>0 ? Math.sin((1-p.pop/.5)*Math.PI)*26 : 0, bob = Math.sin(time*3+p.x)*2.5 - hop;
@@ -1939,6 +2115,12 @@ function draw(){
   // 아이템
   for(const p of pickups){
     if(p.type==='gear'){ drawGearDrop(p); continue; }
+    if(p.type==='gold'){ if(p.t<3 && (time*8|0)%2) continue; const b = Math.abs(Math.sin(time*4+p.x*.1))*3;
+      ctx.fillStyle='rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(p.x,p.y+6,5,2,0,0,TAU); ctx.fill();
+      ctx.save(); ctx.translate(p.x,p.y-b); ctx.scale(Math.abs(Math.cos(time*3+p.x))*.6+.4,1);
+      ctx.fillStyle = p.v>=10 ? '#ffd860' : '#d8a840'; ctx.shadowColor='#ffd27a'; ctx.shadowBlur=8;
+      ctx.beginPath(); ctx.arc(0,0,p.v>=10?6.5:5,0,TAU); ctx.fill(); ctx.shadowBlur=0;
+      ctx.fillStyle='#5a3a10'; ctx.fillRect(-1.6,-1.6,3.2,3.2); ctx.restore(); continue; }
     const bob = Math.sin(time*5+p.x)*3; if(p.t<3 && (time*8|0)%2) continue;
     const col = p.type==='hp' ? '#d9614f' : p.type==='qi' ? '#6fc5da' : '#e8c060';
     ctx.fillStyle='rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(p.x,p.y+8,7,3,0,0,TAU); ctx.fill();
@@ -1953,9 +2135,11 @@ function draw(){
   for(const o of obs){ if(o.dead || !o.solid || !vis(o)) continue; list.push({y: o.w ? o.y+o.h : o.y+(o.r||0)*.4, o}); }
   for(const e of enemies) if(vis(e)) list.push({y:e.y, e});
   list.push({y:P.y, p:true});
+  if(merchant && vis(merchant)) list.push({y:merchant.y, m:true});
+  if(merchant) drawStall();
   list.sort((a,b) => a.y-b.y);
   for(const t of P.trail){ ctx.save(); ctx.globalAlpha = t.life*1.6; ctx.fillStyle='#9fe0ee'; ctx.beginPath(); ctx.arc(t.x,t.y,P.r*.95,0,TAU); ctx.fill(); ctx.restore(); }
-  for(const it of list){ if(it.o) drawObstacle(it.o); else if(it.e) drawEnemy(it.e); else drawPlayer(); }
+  for(const it of list){ if(it.o) drawObstacle(it.o); else if(it.e) drawEnemy(it.e); else if(it.m) drawMerchant(); else drawPlayer(); }
 
   // 공격 효과 (가산 혼합)
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
@@ -2139,6 +2323,7 @@ function drawMinimap(){
     else if(!o.breakable){ ctx.fillStyle='#6a665c'; ctx.beginPath(); ctx.arc(x0+o.x*s,y0+o.y*s,Math.max(1.2,o.r*s),0,TAU); ctx.fill(); }
   }
   ctx.fillStyle = '#4a4f58'; ctx.fillRect(x0+pavilion.x*s,y0+pavilion.y*s,pavilion.w*s,pavilion.h*s);
+  if(merchant){ ctx.fillStyle = '#ffd27a'; ctx.beginPath(); ctx.arc(x0+merchant.x*s,y0+merchant.y*s,2.6,0,TAU); ctx.fill(); }
   ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.strokeRect(x0+(cam.x-W/2/Z)*s, y0+(cam.y-H/2/Z)*s, W/Z*s, H/Z*s);
   for(const e of enemies){ if(e.state==='vanish') continue; ctx.fillStyle = e.boss?'#e080f8':e.elite?'#ffd27a':'#e05a44'; ctx.beginPath(); ctx.arc(x0+e.x*s,y0+e.y*s,e.boss?3.5:2,0,TAU); ctx.fill(); }
   for(const gt of gates){ ctx.fillStyle = THEMES[gt.to].accent; ctx.fillRect(x0+gt.x*s-4,y0+gt.y*s-4,8,8); }
@@ -2170,7 +2355,9 @@ function drawTitleBg(){
 function hud(){
   $('hpF').style.width = (P.hp/P.maxHp*100)+'%'; $('hpT').textContent = `${Math.ceil(Math.max(0,P.hp))} / ${P.maxHp}`;
   $('qiF').style.width = (P.qi/P.maxQi*100)+'%'; $('qiT').textContent = `${Math.floor(P.qi)} / ${P.maxQi}`;
-  $('waveT').textContent = wave; $('scoreT').textContent = score.toLocaleString();
+  $('waveT').textContent = wave; $('scoreT').textContent = score.toLocaleString(); $('moneyT').textContent = P.money.toLocaleString();
+  { const show = state==='play' && nearMerchant() && !nearGear; const sb = $('shopBtn');
+    if(show !== sb._on){ sb._on = show; sb.style.display = show ? 'block' : 'none'; sb.textContent = isTouch ? '商 상점 열기' : '商 B · 상점 열기'; } }
   $('comboT').textContent = combo>=5 ? `${combo} 연격 ×${(1+Math.min(combo,50)/25).toFixed(1)}` : '';
   $('status').textContent = [P.hidden?'수풀 은신':'', P.terrain==='water'?'연못 — 감속':P.terrain==='mud'?'진흙 — 감속':P.terrain==='ice'?'빙판 — 미끄러움':'', P.shield>0?`호신강기 ${P.shield.toFixed(1)}초`:'', gates.length?'문으로 나아가라':''].filter(Boolean).join(' · ');
   $('regionT').textContent = `제 ${region} 장 · ${theme.name}`;
@@ -2211,7 +2398,7 @@ function frame(now){
 }
 requestAnimationFrame(frame);
 
-window.__game = { get state(){return state;}, get P(){return P;}, get enemies(){return enemies;}, get wave(){return wave;}, get score(){return score;}, get obs(){return obs;}, get gates(){return gates;}, get theme(){return theme.id;}, get region(){return region;}, travelTo:(id)=>travelTo(id), openGates:()=>openGates(), startGame, dropGear:(...a)=>dropGear(...a), get pickups(){return pickups;}, makeItem, equip:(it)=>{ P.gear[it.slot]=it; recalcGear(); }, get nearGear(){return nearGear;}, PD:()=>PD() };
+window.__game = { get state(){return state;}, get P(){return P;}, get enemies(){return enemies;}, get wave(){return wave;}, get score(){return score;}, get obs(){return obs;}, get gates(){return gates;}, get theme(){return theme.id;}, get region(){return region;}, travelTo:(id)=>travelTo(id), openGates:()=>openGates(), startGame, dropGear:(...a)=>dropGear(...a), get pickups(){return pickups;}, makeItem, equip:(it)=>{ P.gear[it.slot]=it; recalcGear(); }, get nearGear(){return nearGear;}, PD:()=>PD(), get merchant(){return merchant;}, get shop(){return shop;}, buyShop:(i)=>buyShop(i), tryOpenShop:()=>tryOpenShop(), closeShop:()=>closeShop() };
 }
 </script>
 </body>
