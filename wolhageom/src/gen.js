@@ -407,3 +407,61 @@ export function vent() { // 바닥 불구멍 (석판 + 붉은 틈)
   for (let x = 5; x < 15; x++) { put(o, x, 2, R2); put(o, x, 3, x % 3 ? R : R2); }
   return done(o);
 }
+
+/* ---------------- 사원 건축: 기와 지붕 길 · 단청 벽 ---------------- */
+// 기와 지붕 (가로로 이어 붙임): 용마루 → 암·수키와 골 → 막새 줄 → 붉은 서까래 그림자
+export function roofTile(W = 96, H = 16, seed = 171) {
+  const o = img(W, H), n = fnl(seed, 0.09, 2);
+  const S = [0x0c0c1a, 0x1a1c32, 0x272a48, 0x383d64, 0x515888, 0x7c84b8].map(rgb), K = rgb(0x06050c);
+  const gold = rgb(0xd8a84a), red = [0x3a0c18, 0x6a1a26, 0x9a2e34].map(rgb);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    let c;
+    if (y === 0) c = S[5];                                   // 달빛 받은 용마루
+    else if (y === 1) c = S[4];
+    else if (y < 10) {                                        // 기와 골: 6px마다 볼록한 수키와
+      const u = x % 6, ring = (y - 2) % 4 === 3;
+      let t = u === 0 ? 0.08 : u === 1 ? 0.62 : u === 2 ? 0.52 : 0.3 + (5 - u) * 0.04;
+      t += n.GetNoise(x, y * 2) * 0.1 - (y - 2) * 0.025; if (ring && u > 0) t -= 0.12;
+      c = rampDither(S, t, x, y);
+    } else if (y < 13) {                                      // 막새 줄: 둥근 마구리 + 금 점
+      const u = x % 6; c = u === 0 ? K : (y === 10 ? S[3] : y === 11 ? (u === 3 ? gold : S[2]) : S[1]);
+    } else c = y === 13 ? K : red[(x % 8 < 2) ? 0 : y === 14 ? 2 : 1];   // 서까래
+    put(o, x, y, c);
+  }
+  return done(o);
+}
+// 처마 끝 (위로 휘어 오른 추녀). dir=-1 왼쪽 끝, 1 오른쪽 끝
+export function eave(dir = 1) {
+  const W = 14, H = 22, o = img(W, H), S = [0x1a1c32, 0x272a48, 0x383d64, 0x515888, 0x7c84b8].map(rgb), K = rgb(0x06050c), gold = rgb(0xd8a84a), red = rgb(0x6a1a26);
+  for (let x = 0; x < W; x++) {
+    const k = x / (W - 1), lift = Math.round(k * k * 8);           // 끝으로 갈수록 들림
+    const top = 8 - lift, bot = 21 - lift - Math.round(k * 4);
+    for (let y = top; y <= bot; y++) {
+      const X = dir > 0 ? x : W - 1 - x;
+      let c = y === top ? S[4] : y === top + 1 ? S[3] : y >= bot - 1 ? (y === bot ? K : red) : y === bot - 3 ? K : S[(y + x) % 7 ? 1 : 2];
+      if (x === W - 1 && y === top + 2) c = gold;
+      put(o, X, y, c);
+    }
+  }
+  return done(o);
+}
+// 사원 벽: 붉은 기둥 틀 + 회벽 + 위쪽 단청 띠 + 아래 돌 받침
+export function templeWall(W, H, seed = 181) {
+  const o = img(W, H), n = fnl(seed, 0.08, 3);
+  const P = [0x3a3a5a, 0x55567c, 0x7072a0, 0x8e90bc].map(rgb);          // 달빛 아래 회벽
+  const R = [0x2a0810, 0x5a1420, 0x8a2230, 0xb63a3a].map(rgb), K = rgb(0x06050c);
+  const D = [0x1e6a5a, 0x2e9a7a, 0xd8a84a, 0xb63a3a, 0x2a4a9a].map(rgb);   // 단청 색
+  const ST = [0x15111f, 0x2a2442, 0x433a64].map(rgb);
+  const post = Math.max(3, Math.min(6, Math.floor(W / 5)));
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    let c;
+    if (x === 0 || x === W - 1) c = K;
+    else if (y < 6) c = y === 0 ? K : y === 5 ? R[0] : D[((x >> 1) + (y < 3 ? 0 : 2)) % 5];      // 단청 띠
+    else if (H - y <= 8) { const yy = H - y; c = yy === 8 ? K : rampDither(ST, 0.55 + n.GetNoise(x * 2, y * 2) * 0.3 - (x % 9 === 0 ? 0.4 : 0), x, y); }  // 돌 받침
+    else if (x <= post || x >= W - 1 - post) c = R[x === 1 || x === W - 2 ? 3 : (x === post || x === W - 1 - post) ? 0 : 2];  // 기둥
+    else if ((y - 6) % 34 < 4) c = (y - 6) % 34 === 0 ? R[3] : (y - 6) % 34 === 3 ? R[0] : R[2];  // 가로 들보
+    else c = rampDither(P, 0.55 + n.GetNoise(x, y) * 0.35 - ((y - 6) % 34 - 4) / 34 * 0.25, x, y);
+    put(o, x, y, c);
+  }
+  return done(o);
+}

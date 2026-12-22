@@ -45,13 +45,25 @@ export function buildBackdrop(sc, st) {
 export function buildLevel(sc) {
   const st = sc.st, si = sc.si;
   sc.solids = []; sc.beams = []; sc.cracks = []; sc.chests = []; sc.hazards = []; sc.shrines = []; sc.vents = [];
+  const edges = [...st.solids, ...(st.cracks || [])];
+  const touches = (ex, y, h) => edges.some(([sx, sy, sw, sh]) => (Math.abs(sx - ex) < 3 || Math.abs(sx + sw - ex) < 3) && sy < y + h && sy + sh > y);
   const block = (x, y, w, h) => {
     const z = sc.add.zone(x + w / 2, y + h / 2, w, h); sc.physics.add.existing(z, true); sc.solids.push(z);
-    const dh = y + h >= FLOOR ? h + 40 : h;
-    const g = [sc.add.tileSprite(x, y, w, dh, 'ground').setOrigin(0, 0).setTilePosition(x, y - FLOOR).setDepth(5),
-      sc.add.tileSprite(x, y - 1, w, 6, 'lip').setOrigin(0, 0).setTilePosition(x, 0).setDepth(6),
-      sc.add.rectangle(x, y, 2, dh, 0x0a0816).setOrigin(0, 0).setDepth(6), sc.add.rectangle(x + w - 2, y, 2, dh, 0x0a0816).setOrigin(0, 0).setDepth(6)];
-    if (y + h < FLOOR) g.push(sc.add.rectangle(x, y + h - 2, w, 2, 0x0a0816).setOrigin(0, 0).setDepth(6));
+    const g = [];
+    if (w <= 40 && h >= 40) {                       // 벽: 붉은 기둥 + 회벽 + 단청
+      const key = `twall_${w}_${h}`; if (!sc.textures.exists(key)) sc.textures.addCanvas(key, sc.genWall(w, h));
+      g.push(sc.add.image(x, y, key).setOrigin(0, 0).setDepth(6));
+    } else if (y + h < FLOOR) {                     // 떠 있는 길: 기와 지붕 + 들린 처마
+      g.push(sc.add.tileSprite(x, y - 1, w, 16, 'roof').setOrigin(0, 0).setTilePosition(x, 0).setDepth(6));
+      if (!touches(x, y, h)) g.push(sc.add.image(x - 12, y - 9, 'eave_l').setOrigin(0, 0).setDepth(6));
+      if (!touches(x + w, y, h)) g.push(sc.add.image(x + w - 2, y - 9, 'eave_r').setOrigin(0, 0).setDepth(6));
+      if (h > 16) g.push(sc.add.rectangle(x + 2, y + 15, w - 4, h - 15, 0x0c0a16).setOrigin(0, 0).setDepth(5));
+    } else {                                        // 땅: 돌바닥
+      const dh = h + 40;
+      g.push(sc.add.tileSprite(x, y, w, dh, 'ground').setOrigin(0, 0).setTilePosition(x, y - FLOOR).setDepth(5),
+        sc.add.tileSprite(x, y - 1, w, 6, 'lip').setOrigin(0, 0).setTilePosition(x, 0).setDepth(6),
+        sc.add.rectangle(x, y, 2, dh, 0x0a0816).setOrigin(0, 0).setDepth(6), sc.add.rectangle(x + w - 2, y, 2, dh, 0x0a0816).setOrigin(0, 0).setDepth(6));
+    }
     z.gfx = g; return z;
   };
   for (const [x, y, w, h] of st.solids) block(x, y, w, h);

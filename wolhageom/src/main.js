@@ -69,8 +69,8 @@ class Boot extends Phaser.Scene {
     T.addCanvas('mtn_far', G.mountains(512, 140, 5, 0.62, 0.42, [0x1c1842, 0x252056, 0x342c6c]));
     T.addCanvas('mtn_near', G.mountains(512, 110, 8, 0.45, 0.4, [0x110e28, 0x181436, 0x231c48], false));
     T.addCanvas('mist', G.mist(512, 48, 21)); T.addCanvas('mist_red', G.mist(512, 48, 22, 0xd86070));
-    T.addCanvas('ground', G.ground(2048, 96)); T.addCanvas('lip', G.lip(256, 6)); T.addCanvas('beam', G.beam(256, 9));
-    T.addCanvas('warn', G.warnMark()); T.addCanvas('spikes', G.spikes(32)); T.addCanvas('vent', G.vent());
+    T.addCanvas('ground', G.ground(2048, 96, 31, [0x15111f, 0x221c36, 0x312a4c, 0x433a64, 0x5a5080])); T.addCanvas('lip', G.lip(256, 6)); T.addCanvas('beam', G.beam(256, 9));
+    T.addCanvas('warn', G.warnMark()); T.addCanvas('roof', G.roofTile()); T.addCanvas('eave_l', G.eave(-1)); T.addCanvas('eave_r', G.eave(1)); T.addCanvas('spikes', G.spikes(32)); T.addCanvas('vent', G.vent());
     const px = T.addCanvas('px', G.pixels());
     px.add('dot', 0, 0, 0, 2, 2); px.add('petal', 0, 4, 0, 3, 2); px.add('ember', 0, 8, 0, 2, 2); px.add('spirit', 0, 12, 0, 2, 2);
     const sheets = {
@@ -154,7 +154,7 @@ class Game extends Phaser.Scene {
     this.physics.world.gravity.y = 980;
     this.physics.world.setBounds(0, -400, st.width, 800);
     this.physics.world.checkCollision.down = false; this.physics.world.checkCollision.up = false;
-    this.sfx = sfx; this.isTouchUI = isTouch; this.genCrack = (w, h) => G.crackWall(w, h);
+    this.sfx = sfx; this.isTouchUI = isTouch; this.genCrack = (w, h) => G.crackWall(w, h); this.genWall = (w, h) => G.templeWall(w, h);
     buildBackdrop(this, st);
     buildLevel(this);
     this.enemies = []; this.shots = []; this.hitboxes = []; this.pickups = [];
