@@ -121,8 +121,15 @@ class Boot extends Phaser.Scene {
     console.log('textures baked in', Math.round(performance.now() - t0), 'ms');
     document.fonts.load('12px Galmuri11').finally(() => {
       $('loading').style.display = 'none';
-      if (Q.has('stage')) { initAudio(); this.scene.start('game', { stage: +Q.get('stage') || 0, fresh: true }); }
-      else this.scene.start('title');
+      // 페이지가 새 버전으로 다시 열리면 하던 장부터 이어 간다
+      const go = d => {
+        const si = Q.has('stage') ? +Q.get('stage') || 0 : d && Number.isInteger(d.stage) ? d.stage : null;
+        if (si !== null && STAGES[si]) { initAudio(); this.scene.start('game', { stage: si, fresh: true }); }
+        else this.scene.start('title');
+      };
+      const h = window.claude?.hot;
+      h?.snapshot?.(() => { const g = game.scene.getScene('game'); return g && g.sys.isActive() && !g.ending ? { stage: g.si } : {}; });
+      h?.ready ? h.ready(go) : go(h?.data ?? {});
     });
   }
 }
