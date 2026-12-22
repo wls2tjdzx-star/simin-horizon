@@ -65,6 +65,36 @@ html,body{width:100%;height:100%;background:#040310;overflow:hidden;touch-action
 .credits{font-size:calc(4.6px*var(--s));line-height:1.6;color:#cfc8e8;max-height:calc(150px*var(--s));overflow:auto;text-align:left;padding:0 calc(6px*var(--s));pointer-events:auto;max-width:calc(330px*var(--s))}
 .credits b{color:var(--gold);font-weight:normal}
 .blink{animation:bl 1.2s steps(2) infinite}@keyframes bl{50%{opacity:.3}}
+/* 혼·알림·산신각 */
+.soulc{display:flex;align-items:center;gap:calc(2px*var(--s));font-family:'Galmuri11B';font-size:calc(6px*var(--s));color:#bff8ec;text-shadow:calc(1px*var(--s)) calc(1px*var(--s)) 0 #000;margin-top:calc(1px*var(--s))}
+.soulc i,.soulbig i{display:inline-block;width:calc(4px*var(--s));height:calc(5px*var(--s));border-radius:50% 50% 50% 50%/60% 60% 40% 40%;background:radial-gradient(circle at 50% 65%,#e8fff8,#6ff0e0 40%,#18a0b0);box-shadow:0 0 calc(3px*var(--s)) #6ff0e0}
+.soulc.pop{animation:pop .25s}@keyframes pop{40%{transform:scale(1.25);color:#fff}}
+#toast{position:absolute;left:50%;bottom:calc(30px*var(--s));transform:translateX(-50%);max-width:80%;padding:calc(3px*var(--s)) calc(8px*var(--s));background:#0b0920e0;border:calc(1px*var(--s)) solid var(--gold);font-size:calc(5.5px*var(--s));line-height:1.6;color:#e8e0ff;text-align:center;pointer-events:none;opacity:0}
+#toast b{color:var(--gold);font-weight:normal;font-family:'Galmuri11B'}
+#toast.show{animation:toast 5s ease both}@keyframes toast{0%{opacity:0;transform:translate(-50%,10px)}8%{opacity:1;transform:translate(-50%,0)}85%{opacity:1}100%{opacity:0}}
+#hint{position:absolute;left:50%;bottom:calc(10px*var(--s));transform:translateX(-50%);white-space:pre-line;text-align:center;font-size:calc(6px*var(--s));line-height:1.6;color:#fff4dc;padding:calc(2px*var(--s)) calc(7px*var(--s));background:linear-gradient(90deg,#0b092000,#0b0920d8 15%,#0b0920d8 85%,#0b092000);text-shadow:calc(1px*var(--s)) calc(1px*var(--s)) 0 #000;pointer-events:none;opacity:0;transition:opacity .25s}
+#hint.on{opacity:1}
+#view:has(#screen.on) #hint,#view:has(#screen.on) #toast{visibility:hidden}
+#screen.shopbg{background:radial-gradient(ellipse at 50% 30%,#0e2a30e8,#05040ff4)}
+.shop{width:calc(360px*var(--s));max-width:96%;display:flex;flex-direction:column;gap:calc(4px*var(--s));text-align:left}
+.shead{display:flex;justify-content:space-between;align-items:center;font-family:'Galmuri11B';font-size:calc(11px*var(--s));color:#bff8ec;letter-spacing:.2em;text-shadow:0 0 calc(5px*var(--s)) #3ad8c0}
+.soulbig{display:flex;align-items:center;gap:calc(3px*var(--s));font-size:calc(8px*var(--s));letter-spacing:0;color:#fff}
+.tabs{display:flex;gap:calc(3px*var(--s))}
+.tab{flex:1;text-align:center;font-family:'Galmuri11B';font-size:calc(6.5px*var(--s));padding:calc(2px*var(--s));border:calc(1px*var(--s)) solid #3a6a70;color:#9fd0d0;background:#081a20;cursor:pointer}
+.tab small{font-family:'Galmuri11';font-size:calc(5px*var(--s))}
+.tab.on{background:#1a4a50;color:#fff;border-color:#7cf0d8}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(3px*var(--s))}
+.card{display:flex;align-items:center;gap:calc(4px*var(--s));padding:calc(3px*var(--s));border:calc(1px*var(--s)) solid #2a3a50;background:linear-gradient(#141238,#0a0920);cursor:pointer;min-height:calc(30px*var(--s))}
+.card.eq{border-color:var(--gold);box-shadow:inset 0 0 calc(6px*var(--s)) #ffd27a40}
+.card .mk{flex:none;width:calc(16px*var(--s));height:calc(16px*var(--s));display:grid;place-items:center;font-family:'Galmuri11B';font-size:calc(10px*var(--s));color:var(--gold);border:calc(1px*var(--s)) solid #8a7a5a;background:#1a1232}
+.card div{flex:1;min-width:0}
+.card b{display:block;font-family:'Galmuri11B';font-weight:normal;font-size:calc(6.5px*var(--s));color:#fff4dc}
+.card p{font-size:calc(4.8px*var(--s));line-height:1.45;color:#b8b0d8}
+.card .buy{flex:none;font-family:'Galmuri11B';font-size:calc(5.5px*var(--s));color:#bff8ec;padding:calc(1px*var(--s)) calc(3px*var(--s));border:calc(1px*var(--s)) solid #3a8a80}
+.card .buy.off{color:#6a6488;border-color:#3a3458}
+.focus{outline:calc(1px*var(--s)) solid #fff;outline-offset:calc(1px*var(--s))}
+.sfoot{display:flex;justify-content:space-between;align-items:center;gap:calc(4px*var(--s))}
+.sfoot .msg{font-size:calc(5.5px*var(--s));color:#bff8ec}
 /* 조작부 */
 #ctrl{display:none;position:relative;width:100%;flex:1;min-height:0;touch-action:none;background:linear-gradient(#0b0920,#05040f);border-top:2px solid #2a2350}
 body.touch #ctrl{display:block}
@@ -94,12 +124,15 @@ body.land .btns{top:auto;bottom:4%;transform:none;width:min(40vh,200px);height:m
   <div id="stage"><div id="view">
     <div id="hud" style="display:none">
       <div class="bars"><div class="crest"><b>月</b></div>
-        <div class="meters"><div class="meter hp"><i class="ghost" id="hpg"></i><i id="hp"></i></div>
-        <div class="meter sp" id="spm"><i id="sp"></i><span class="tick"></span></div></div></div>
+        <div class="meters"><div class="meter hp" id="hpm"><i class="ghost" id="hpg"></i><i id="hp"></i></div>
+        <div class="meter sp" id="spm"><i id="sp"></i><span class="tick" id="sptick"></span></div>
+        <div class="soulc" id="soulc"><i></i><span id="soul">0</span></div></div></div>
       <div id="combo"></div>
       <div id="bossbar"><div class="name"><small>구미호 여제</small><span id="bossname">월희</span></div><div class="meter"><i class="ghost" id="bhpg"></i><i id="bhp"></i><span class="ph"></span></div></div>
       <div id="pausebtn">Ⅱ</div>
     </div>
+    <div id="toast"></div>
+    <div id="hint"></div>
     <div id="banner"><div class="s"></div><div class="t"></div><div class="line"></div></div>
     <div id="screen"></div>
   </div></div>

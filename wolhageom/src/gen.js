@@ -332,3 +332,78 @@ export function digits(col = 0xffffff) {
   }
   return { canvas: done(o), fw: 5, fh: 7, n: 10 };
 }
+
+/* ---------------- 탐험 소품 (보물상자·부적 요괴·혼·가시·금 간 벽·불구멍) ---------------- */
+function rect(set, x0, y0, w, h, col) { for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) set(x, y, col, 255); }
+export function chest() { // 붉은 옻칠 함, 금장식 · 0 닫힘 1 열림
+  const K = rgb(0x140812), R0 = rgb(0x5a0e1c), R1 = rgb(0x9a1c2a), R2 = rgb(0xc8384a), G0 = rgb(0x8a5a10), G1 = rgb(0xffc94a), G2 = rgb(0xfff0b0), IN = rgb(0xffe8a0);
+  return sheet(24, 20, 2, (f, set) => {
+    const lidY = f ? 2 : 6;
+    rect(set, 2, 10, 20, 9, K); rect(set, 3, 11, 18, 7, R1); rect(set, 3, 16, 18, 2, R0); rect(set, 3, 11, 18, 1, R2);
+    rect(set, 3, 11, 2, 7, G1); rect(set, 19, 11, 2, 7, G1); rect(set, 3, 17, 18, 1, G0);
+    if (f) { rect(set, 4, 9, 16, 2, IN); for (let i = 0; i < 6; i++) set(6 + i * 2, 8 - (i % 2), G2, 255); }
+    rect(set, 1, lidY, 22, 5, K); rect(set, 2, lidY + 1, 20, 3, R1); rect(set, 2, lidY + 1, 20, 1, R2); rect(set, 2, lidY + 3, 20, 1, G1);
+    rect(set, 2, lidY + 1, 2, 3, G1); rect(set, 20, lidY + 1, 2, 3, G1);
+    if (!f) { rect(set, 10, 9, 4, 5, K); rect(set, 11, 10, 2, 3, G1); set(11, 10, G2, 255); }
+  });
+}
+export function talisman() { // 펄럭이는 노란 부적 + 붉은 글자 · 4프레임
+  const K = rgb(0x1a0c10), P0 = rgb(0xc89a3a), P1 = rgb(0xf2d070), P2 = rgb(0xfff2b8), RD = rgb(0xc8202a), RD2 = rgb(0xff5a50);
+  const glyph = ['.###.', '..#..', '#####', '.#.#.', '#####', '..#..', '.###.', '..#..', '#.#.#', '.###.'];
+  return sheet(16, 28, 4, (f, set) => {
+    for (let y = 0; y < 24; y++) {
+      const off = Math.round(Math.sin(f / 4 * TAU + y * 0.28) * (y / 24) * 2.2);
+      for (let x = 0; x < 10; x++) {
+        const X = 3 + x + off, Y = 2 + y;
+        const edge = x === 0 || x === 9 || y === 0 || y === 23;
+        set(X, Y, edge ? K : (x > 6 ? P0 : y < 3 ? P2 : P1), 255);
+      }
+      if (y >= 4 && y < 14) for (let x = 0; x < 5; x++) if (glyph[y - 4][x] === '#') set(3 + 3 + x + off, 2 + y, (f + y) % 7 ? RD : RD2, 255);
+      if (y === 17 || y === 19) for (let x = 2; x < 8; x++) set(3 + x + off, 2 + y, RD, 255);
+    }
+  });
+}
+export function soul() { // 혼: 작은 청록 불꽃 구슬 · 4프레임
+  const P = [0x0a4a5a, 0x18a0b0, 0x6ff0e0, 0xe8fff8].map(rgb);
+  return sheet(8, 10, 4, (f, set) => {
+    for (let y = 0; y < 10; y++) for (let x = 0; x < 8; x++) {
+      const dx = x - 3.5, dy = y - 6 + (y < 5 ? Math.sin(f * 1.6 + y) * 0.6 : 0);
+      const d = Math.hypot(dx * (y < 6 ? 1.4 : 1), dy * 0.9) / 3.6 + (y < 5 ? (5 - y) * 0.12 : 0);
+      if (d > 1) continue;
+      set(x, y, P[Math.min(3, Math.floor((1 - d) * 4.2))], 255);
+    }
+  });
+}
+export function spikes(W = 32) { // 대나무 죽창
+  const o = img(W, 12), K = rgb(0x120a10), G = [0x2a4a20, 0x4a7a30, 0x8ab84a, 0xd8f090].map(rgb), RD = rgb(0x8a1a20);
+  for (let i = 0; i < W / 4; i++) {
+    const cx = i * 4 + 2, h = 9 + (i % 3 === 1 ? 2 : 0);
+    for (let y = 12 - h; y < 12; y++) {
+      const w = Math.max(0, Math.round((y - (12 - h)) / h * 2.2));
+      for (let x = -w - 1; x <= w + 1; x++) put(o, cx + x, y, Math.abs(x) === w + 1 ? K : G[Math.min(3, x + w < 1 ? 1 : x < 0 ? 2 : 0 + (y < 12 - h + 2 ? 3 : 1))]);
+    }
+    put(o, cx, 12 - h, RD); put(o, cx, 12 - h + 1, RD);
+  }
+  return done(o);
+}
+export function crackWall(W, H, seed = 151) { // 금이 간 돌벽 (부술 수 있음)
+  const o = img(W, H), pal = [0x1a1530, 0x2a2348, 0x3c3462, 0x544a80].map(rgb), K = rgb(0x08060e), cr = rgb(0x0e0a18), glow = rgb(0x9a7ad8);
+  const n = fnl(seed, 0.12, 2);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const row = Math.floor(y / 8), bx = (x + (row % 2) * 6) % 12, by = y % 8;
+    let t = 0.55 + n.GetNoise(x, y) * 0.3;
+    if (by === 0 || bx === 0) t = 0.05; else if (by === 1 || bx === 1) t += 0.25;
+    if (x === 0 || x === W - 1 || y === 0) t = -1;
+    put(o, x, y, t < 0 ? K : rampDither(pal, t, x, y));
+  }
+  // 갈라진 금 (안쪽에서 희미한 빛)
+  let x = W / 2, y = 2;
+  while (y < H - 2) { put(o, Math.round(x), y, cr); put(o, Math.round(x) + 1, y, glow); x += (n.GetNoise(y * 9, 3) > 0 ? 1 : -1) * 0.8; y++; if (y % 7 === 0) { for (let k = 0; k < 4; k++) put(o, Math.round(x) + k * (y % 14 ? 1 : -1), y + k, cr); } }
+  return done(o);
+}
+export function vent() { // 바닥 불구멍 (석판 + 붉은 틈)
+  const o = img(20, 6), K = rgb(0x08060e), S = [0x2a2442, 0x463d68].map(rgb), R = rgb(0xff5a3a), R2 = rgb(0x8a1a10);
+  for (let y = 0; y < 6; y++) for (let x = 0; x < 20; x++) put(o, x, y, y === 0 || x === 0 || x === 19 ? K : S[(x + y) % 5 ? 0 : 1]);
+  for (let x = 5; x < 15; x++) { put(o, x, 2, R2); put(o, x, 3, x % 3 ? R : R2); }
+  return done(o);
+}

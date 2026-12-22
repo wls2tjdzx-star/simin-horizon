@@ -1,27 +1,53 @@
 // 월하검 — 스테이지 데이터
-// solids: [x,y,w,h] 단단한 땅 · beams: [x,y,w] 위로만 서는 들보 · far/mid: 원경·중경 소품(시차 0.3/0.55) · back: 플레이어 뒤 · fore: 전경 실루엣
+// solids [x,y,w,h] 단단한 땅·벽 · beams [x,y,w,기둥없음] 위로만 서는 들보 · cracks [x,y,w,h] 금 간 벽(부술 수 있음)
+// chests [x,y,보상] · spikes [x,w,y] · vents [x,주기,시작,y] 불구멍 · shrines [x,y] 산신각 · signs [x,y,안내키]
+// enemies [종류,x,y]: fox 여우 · bfox 푸른 여우 · rfox 붉은 여우 대장 · wisp 도깨비불 · lamp 등롱 귀신 · tal 부적 요괴
+// top: 카메라가 올라갈 수 있는 가장 위 y (지붕 길)
 const range = (a, b, s) => { const r = []; for (let x = a; x <= b; x += s) r.push(x); return r; };
+const cyc = (list, a, b, s, y) => range(a, b, s).map((x, i) => [list[i % list.length], x, y]);
+const backRow = (w, skip = []) => [
+  ...range(150, w - 60, 190).filter(x => !skip.some(([a, b]) => x > a && x < b)).map(x => ['near_lantern', x]),
+  ...range(520, w - 100, 430).filter(x => !skip.some(([a, b]) => x > a && x < b)).map(x => ['near_torii', x]),
+  ...range(300, w, 520).filter(x => !skip.some(([a, b]) => x > a && x < b)).map((x, i) => ['near_tree', x, 0, i % 2]),
+];
+
 export const STAGES = [
   {
-    name: '월광 앞뜰', sub: '第一章', music: 'court', width: 1700, spawn: 40, exit: 1664,
-    solids: [[0, 192, 620, 40], [700, 192, 1000, 40], [380, 172, 120, 20], [1000, 168, 140, 24]],
-    beams: [[632, 150, 56], [820, 140, 70], [900, 112, 60], [1250, 138, 80]],
-    far: [['far_pagoda5', 80], ['far_hall', 250], ['far_pagoda3', 410], ['far_bell', 540], ['far_pagoda5', 690], ['far_hall', 830]],
-    mid: [['mid_hall', 110], ['mid_tree', 230], ['mid_bell', 350], ['mid_shrine', 470], ['mid_pagoda3', 610], ['mid_tree', 740, 0, 1], ['mid_hall', 890], ['mid_tree', 1010], ['mid_shrine', 1130, 0, 1]],
-    back: [['near_tree', 250], ['near_lantern', 150], ['near_lantern', 330], ['near_torii', 560], ['near_lantern', 760], ['near_lantern', 960], ['near_torii', 1190], ['near_tree', 1420, 0, 1], ['near_lantern', 1540], ['near_torii', 1660]],
-    enemies: [['fox', 300], ['fox', 560], ['wisp', 880, 90], ['fox', 1070, 168], ['wisp', 1180, 100]],
-    arenas: [{ trigger: 1330, l: 1250, r: 1650, waves: [[['fox', -130], ['fox', 130]], [['wisp', -90, 110], ['fox', 150], ['wisp', 90, 96]]] }],
+    name: '월광 앞뜰', sub: '第一章', music: 'court', width: 2720, spawn: 40, exit: 2690, top: -110,
+    solids: [[0, 192, 900, 40], [700, 162, 110, 30], [980, 192, 1740, 40],
+      [1140, 70, 26, 122], [1166, 70, 170, 12],                     // 탑 벽 + 지붕 길
+      [1616, 142, 100, 10], [1716, 142, 18, 50]],                   // 숨은 방 천장·오른벽
+    beams: [[905, 150, 70], [1078, 128, 44], [1350, 118, 50], [2080, 140, 60], [2160, 112, 50]],
+    cracks: [[1598, 142, 18, 50]],
+    chests: [[1300, 70, { soul: 40 }], [1666, 192, { sword: 'cheong' }], [2185, 112, { soul: 25 }]],
+    spikes: [[600, 48]],
+    vents: [[1900, 2.4, 0], [1960, 2.4, 0.8], [2020, 2.4, 1.6]],
+    shrines: [[96], [1800]],
+    signs: [[220, 150, 'move'], [440, 150, 'atk'], [1060, 104, 'wall'], [1460, 150, 'plunge'], [1560, 118, 'crack'], [2070, 104, 'parry']],
+    far: cyc(['far_pagoda5', 'far_hall', 'far_pagoda3', 'far_bell'], 60, 1300, 150),
+    mid: cyc(['mid_hall', 'mid_tree', 'mid_bell', 'mid_shrine', 'mid_pagoda3', 'mid_tree'], 80, 1900, 125),
+    back: backRow(2720, [[1100, 1360], [1590, 1740]]),
+    enemies: [['fox', 380], ['fox', 520], ['fox', 760, 162], ['wisp', 940, 110], ['tal', 1250, 20], ['lamp', 1440], ['wisp', 1520, 100], ['lamp', 2120], ['tal', 2220, 80]],
+    arenas: [{ trigger: 2380, l: 2300, r: 2700, waves: [[['fox', -120], ['fox', 120], ['tal', 0, 110]], [['rfox', 140], ['wisp', -90, 100]]] }],
   },
   {
-    name: '천문 회랑', sub: '第二章', music: 'gates', width: 1900, spawn: 40, exit: 1864, sky: 'sky_dusk', petals: 260,
-    solids: [[0, 192, 560, 40], [650, 192, 520, 40], [1270, 192, 630, 40], [820, 170, 100, 22]],
-    beams: [[577, 150, 56], [1180, 148, 46], [1236, 122, 44], [1010, 132, 70]],
-    far: [['far_pagoda3', 60], ['far_pagoda5', 220], ['far_bell', 360], ['far_pagoda5', 520], ['far_hall', 700], ['far_pagoda3', 860]],
-    mid: [['mid_torii', 60], ['mid_tree', 150], ['mid_pagoda3', 300], ['mid_torii', 420], ['mid_shrine', 520], ['mid_tree', 640, 0, 1], ['mid_bell', 780], ['mid_torii', 900], ['mid_hall', 1060], ['mid_tree', 1200]],
-    back: [...range(90, 540, 64).map(x => ['near_torii', x]), ...range(680, 1150, 64).map(x => ['near_torii', x]), ...range(1300, 1860, 64).map(x => ['near_torii', x]),
-      ...range(122, 540, 128).map(x => ['near_lantern', x]), ...range(712, 1150, 128).map(x => ['near_lantern', x]), ...range(1332, 1860, 128).map(x => ['near_lantern', x])],
-    enemies: [['bfox', 400], ['fox', 720], ['wisp', 760, 90], ['bfox', 990], ['wisp', 1100, 80], ['fox', 1400]],
-    arenas: [{ trigger: 1560, l: 1480, r: 1880, waves: [[['bfox', -120], ['fox', 120]], [['wisp', -80, 100], ['bfox', 140], ['wisp', 80, 96]], [['bfox', -130], ['bfox', 130]]] }],
+    name: '천문 회랑', sub: '第二章', music: 'gates', width: 3000, spawn: 40, exit: 2985, sky: 'sky_dusk', petals: 260, top: -130,
+    solids: [[0, 192, 540, 40], [620, 192, 760, 40], [1460, 192, 1540, 40],
+      [1100, 60, 24, 132], [1124, 60, 240, 12],                      // 탑 벽 + 지붕
+      [1658, 142, 100, 10], [1758, 142, 18, 50]],                    // 숨은 방
+    beams: [[548, 150, 64], [1040, 124, 40], [1388, 140, 64], [1960, 130, 60], [2180, 124, 70]],
+    cracks: [[1640, 142, 18, 50]],
+    chests: [[1340, 60, { tal: 'noe' }], [1708, 192, { sword: 'yeon' }], [2215, 124, { soul: 35 }]],
+    spikes: [[1140, 220], [1900, 56], [2240, 56]],
+    vents: [[2000, 2.2, 0], [2060, 2.2, 0.7], [2120, 2.2, 1.4]],
+    shrines: [[96], [1840], [2935]],
+    signs: [[240, 150, 'dodge'], [990, 104, 'wall']],
+    far: cyc(['far_pagoda3', 'far_pagoda5', 'far_bell', 'far_pagoda5', 'far_hall'], 60, 1400, 150),
+    mid: cyc(['mid_torii', 'mid_tree', 'mid_pagoda3', 'mid_torii', 'mid_shrine', 'mid_bell', 'mid_hall'], 60, 2100, 115),
+    back: [...range(90, 520, 64).map(x => ['near_torii', x]), ...range(1480, 1620, 64).map(x => ['near_torii', x]), ...range(1800, 2960, 96).map(x => ['near_torii', x]),
+      ...range(122, 520, 128).map(x => ['near_lantern', x]), ...range(660, 1080, 140).map(x => ['near_lantern', x]), ...range(1830, 2960, 192).map(x => ['near_lantern', x])],
+    enemies: [['bfox', 420], ['tal', 700, 90], ['fox', 800], ['lamp', 960], ['wisp', 1250, 20], ['tal', 1300, 0], ['rfox', 1560], ['bfox', 1980], ['lamp', 2200], ['tal', 2300, 80], ['wisp', 2380, 100]],
+    arenas: [{ trigger: 2560, l: 2480, r: 2880, waves: [[['bfox', -130], ['bfox', 130]], [['tal', -60, 100], ['lamp', 120], ['wisp', 60, 96]], [['rfox', -120], ['rfox', 120]]] }],
   },
   {
     name: '월희의 정전', sub: '終章', music: 'boss', width: 560, spawn: 70, boss: true, moon: [0.5, 66, 1.7], petals: 300,
