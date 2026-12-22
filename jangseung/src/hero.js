@@ -1,8 +1,8 @@
 // 주인공: 흰 도포에 갓을 쓴 젊은 무인. 앞은 -z.
 import * as THREE from '../vendor/three.module.min.js';
-import { clamp, lerp, damp, wrap, yawTo, smooth, toon, shape, Ribbon, groundAt } from './util.js';
+import { ARENA, clamp, lerp, damp, wrap, yawTo, smooth, toon, shape, Ribbon, groundAt } from './util.js';
 
-export const HERO = { hp: 100, qi: 100, dashes: 3, gourds: 3, speed: 9.5, edge: 64, parry: 0.34, guard: 0.95, sky: 27, soar: 13 };
+export const HERO = { hp: 100, qi: 100, dashes: 3, gourds: 3, speed: 9.5, edge: ARENA, parry: 0.34, guard: 0.95, sky: 27, soar: 17 };
 
 export function createHero(scene, on) {
   const root = new THREE.Group(), body = new THREE.Group(), torso = new THREE.Group(), head = new THREE.Group(); scene.add(root); root.add(body); body.add(torso); torso.add(head);

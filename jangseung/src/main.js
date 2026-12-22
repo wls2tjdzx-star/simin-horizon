@@ -1,6 +1,6 @@
 // 심인 호라이즌 외전 〈돌장승〉: 판을 열고, 이기고 지는 일을 맡는다.
 import * as THREE from '../vendor/three.module.min.js';
-import { clamp, lerp, damp, wrap, smooth, rnd, groundAt } from './util.js';
+import { ARENA, POND, clamp, lerp, damp, wrap, smooth, rnd, groundAt } from './util.js';
 import { createWorld } from './world.js';
 import { createHero, HERO } from './hero.js';
 import { createBoss } from './boss.js';
@@ -34,15 +34,17 @@ function boot() {
   const buzz = (n) => { try { if (input.touch) navigator.vibrate?.(n); } catch { /* 진동 없음 */ } };
 
   // ---- 부서지는 것들 ----
-  const ruins = createRuins(scene, Q, {
+  const heard = {}, ruins = createRuins(scene, Q, {
     chip: (it) => { fx.dust(tmp.set(it.x, 1.2, it.z).clone(), 3, 0.8, 1.2); fx.debris({ x: it.x, y: 1.2, z: it.z }, 3, 5, 0.22); sound.play('hit'); },
     broke(it) {
-      const p = { x: it.x, y: groundAt(it.x, it.z) + Math.min(it.h * 0.35, 3), z: it.z }; sound.play(it.stuff === 'clay' ? 'clay' : it.stuff === 'wood' ? 'timber' : 'crack'); fx.dust(p, it.big ? 26 : 9, it.r, it.big ? 3.8 : 2.2); fx.debris(p, it.big ? 14 : 7, it.big ? 11 : 8, it.stuff === 'clay' ? 0.2 : 0.4); shake(it.big ? 0.5 : 0.14);
-      if (mode !== 'fight') return; wrecked++; hero.qi = Math.min(HERO.qi, hero.qi + 6); if (it.heal && !hero.dead && Math.hypot(it.x - hero.pos.x, it.z - hero.pos.z) < 16) { hero.hp = Math.min(HERO.hp, hero.hp + it.heal); number(tmp2.set(p.x, p.y + 1, p.z), `약술 +${it.heal}`, 'heal'); }
+      const p = { x: it.x, y: groundAt(it.x, it.z) + Math.min(it.h * 0.35, 3), z: it.z }; if (clock - (heard[it.stuff] ?? -9) > 0.05) { heard[it.stuff] = clock; sound.play(it.stuff === 'clay' ? 'clay' : it.stuff === 'wood' ? 'timber' : 'crack'); } fx.dust(p, it.big ? 26 : 9, it.r, it.big ? 3.8 : 2.2); fx.debris(p, it.big ? 14 : 7, it.big ? 11 : 8, it.stuff === 'clay' ? 0.2 : 0.4); shake(it.big ? 0.5 : 0.14);
+      if (mode !== 'fight') return; wrecked++; hero.qi = Math.min(HERO.qi, hero.qi + (it.qi ?? 6)); if (it.heal && !hero.dead && Math.hypot(it.x - hero.pos.x, it.z - hero.pos.z) < 16) { hero.hp = Math.min(HERO.hp, hero.hp + it.heal); number(tmp2.set(p.x, p.y + 1, p.z), `약술 +${it.heal}`, 'heal'); }
     },
-    felled: (it) => { sound.play('thump'); shake(0.2); fx.dust({ x: it.x + it.axis.z * -5, y: 0.5, z: it.z + it.axis.x * 5 }, 12, 3, 2.6); },
+    felled: (it) => { if (it.thin) { fx.dust({ x: it.x + it.axis.z * -5, y: 0.4, z: it.z + it.axis.x * 5 }, 2, 2, 1.6); return; } sound.play('thump'); shake(0.2); fx.dust({ x: it.x + it.axis.z * -5, y: 0.5, z: it.z + it.axis.x * 5 }, 12, 3, 2.6); },
   });
-  const wreck = (x, z, r, power, y = 0) => { boss.swat?.(x, z, r, y); return ruins.smash(x, z, r, power, y); }, pit = (x, z, r, d) => { if (Math.hypot(x, z) < 64) world.dent(x, z, r, d); };
+  /** 연못을 걸으면 물이 튄다. */
+  let wet = 0; const wade = (dt) => { const sp = Math.hypot(hero.vel.x, hero.vel.z); wet -= dt; if (hero.pos.y > POND.water || sp < 2 || wet > 0 || Math.hypot(hero.pos.x - POND.x, hero.pos.z - POND.z) > POND.r * 1.05) return; wet = 0.07; for (let i = 0; i < 3; i++) fx.emit({ x: hero.pos.x + rnd(0.5, -0.5), y: POND.water + 0.1, z: hero.pos.z + rnd(0.5, -0.5) }, tmp.set(rnd(2.5, -2.5), rnd(4.5, 2), rnd(2.5, -2.5)), { life: 0.5, size: 0.3, color: '#e6f2ea', add: false, alpha: 0.8, fall: 12, drag: 1 }); };
+  const wreck = (x, z, r, power, y = 0) => { boss.swat?.(x, z, r, y); return ruins.smash(x, z, r, power, y); }, pit = (x, z, r, d) => { if (Math.hypot(x, z) < ARENA) world.dent(x, z, r, d); };
   // (시점을 풀어 두면 보는 쪽을 벤다)
   const ahead = (d) => new THREE.Vector3(hero.chest.x - Math.sin(view.yaw) * Math.cos(view.pitch) * d, Math.max(groundAt(hero.pos.x, hero.pos.z) + 0.9, hero.chest.y + Math.sin(view.pitch - 0.1) * d), hero.chest.z - Math.cos(view.yaw) * Math.cos(view.pitch) * d), foe = () => (lock || mode !== 'fight' ? boss.pos : ahead(20)), near = () => (lock ? boss.prey?.(hero.pos) : null) ?? null;
   const reach = (p) => Math.hypot(p.x - boss.pos.x, p.z - boss.pos.z) < 6.5 && p.y > boss.pos.y - 1 && p.y < boss.pos.y + 26;
@@ -182,17 +184,17 @@ function boot() {
       const m = mode === 'fight' ? input.read() : { x: 0, y: 0 }; hero.update(dt, m, view.yaw, boss.pos, clock, mode === 'fight' ? input.lift() : 0); if (hero.dashT > 0 && hero.alt < 2.5) wreck(hero.pos.x, hero.pos.z, 0.7, 1); boss.update(dt, hero, clock); world.uRage.value = damp(world.uRage.value, boss.phase === 2 && boss.alive ? 1 : 0, 1.2, dt);
       if (mode === 'won' || mode === 'lost') { after += real; if (after > (mode === 'won' ? 6.2 : 2.6)) finish(mode === 'won'); }
     }
-    fx.update(dt, clock, hero); ruins.update(dt);
+    fx.update(dt, clock, hero); ruins.update(dt, mode === 'title' ? cam.position : hero.pos); if (mode === 'fight') wade(dt);
   }
   let last = performance.now(), slowFrames = 0, frames = 0, sum = 0;
   function frame(now) {
     requestAnimationFrame(frame); const ms = now - last, real = Math.min(0.05, ms / 1000); last = now; if (q.has('manual')) return;
-    let dt = real; if (slowT > 0) { slowT -= real; dt *= slow; } if (stop > 0) { stop -= real; dt = 0; } step(dt, real); camera(dt, real); world.update(clock, dt, hero.pos, cam.position); hud(real); gl.render(scene, cam);
+    let dt = real; if (slowT > 0) { slowT -= real; dt *= slow; } if (stop > 0) { stop -= real; dt = 0; } step(dt, real); camera(dt, real); world.update(clock, dt, hero.pos, cam.position, boss.pos); hud(real); gl.render(scene, cam);
     // 느린 기기에서는 해상도를 조금씩 낮춘다
     if (ms < 200) { sum += ms; if (++frames >= 50) { const avg = sum / frames; frames = sum = 0; if (avg > 24 && ratio > 0.7) { ratio = Math.max(0.7, ratio * 0.85); slowFrames++; size(); if (slowFrames === 3 && phone) { gl.shadowMap.enabled = false; scene.traverse((o) => { if (o.material) o.material.needsUpdate = true; if (o.isDirectionalLight) o.castShadow = false; }); } } } }
   }
   hero.update(0.016, { x: 0, y: 0 }, 0, boss.pos, 0); face(boss.id); set('title'); root.dataset.ready = '1';
-  if (q.has('manual') || q.has('debug')) window.game = { ruins, groundAt, hero, get boss() { return boss; }, face, step, camera, act, begin, input, cam, view, fx, world, hud, finish, get mode() { return mode; }, get elapsed() { return elapsed; }, get parries() { return parries; }, set level(l) { level = l; }, draw() { camera(0.016, 0.016); world.update(clock, 0.016, hero.pos, cam.position); hud(0.016); gl.render(scene, cam); } };
+  if (q.has('manual') || q.has('debug')) window.game = { get info() { return gl.info.render; }, ruins, groundAt, hero, get boss() { return boss; }, face, step, camera, act, begin, input, cam, view, fx, world, hud, finish, get mode() { return mode; }, get elapsed() { return elapsed; }, get parries() { return parries; }, set level(l) { level = l; }, draw() { camera(0.016, 0.016); world.update(clock, 0.016, hero.pos, cam.position, boss.pos); hud(0.016); gl.render(scene, cam); } };
   requestAnimationFrame(frame);
 }
 try { boot(); } catch (e) { console.error(e); document.documentElement.dataset.state = 'error'; }

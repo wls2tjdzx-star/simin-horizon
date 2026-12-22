@@ -25,28 +25,38 @@ export function noise(x, y = 0, z = 0) {
   return lerp(lerp(lerp(c(0, 0, 0), c(1, 0, 0), u), lerp(c(0, 1, 0), c(1, 1, 0), u), v), lerp(lerp(c(0, 0, 1), c(1, 0, 1), u), lerp(c(0, 1, 1), c(1, 1, 1), u), v), w);
 }
 
-// 패인 자리: 싸움터를 덮는 작은 그림 한 장. 빨강은 높이(-2..2m), 초록은 풀이 벗겨진 정도.
-const DN = 128, DS = 140, px = new Uint8Array(DN * DN * 4);
+// ---- 지형 ----
+/** 싸움터의 반지름. 이 안은 거의 평평하고, 밖은 언덕이다. */
+export const ARENA = 120;
+export const POND = { x: 82, z: 14, r: 20, d: 1.5, water: -0.42 }, TOMBS = [[-30, -90, 17, 3.4], [6, -101, 14, 2.7], [-60, -72, 14, 2.6]], YARDS = [[0, 88, 15], [-24, 84, 9], [25, 90, 9], [50, -74, 13]];
+// 땅 그림 한 장: 빨강은 패인 높이(-2..2m), 초록은 풀이 벗겨진 정도, 파랑은 타고난 둔덕(0..8m).
+const DN = 256, DS = 256, px = new Uint8Array(DN * DN * 4), born = new Uint8Array(DN * DN * 4), STEP = DS / DN;
+for (let j = 0; j < DN; j++) for (let i = 0; i < DN; i++) {
+  const x = (i + 0.5) * STEP - DS / 2, z = (j + 0.5) * STEP - DS / 2, k = (j * DN + i) * 4, w = 2.5 * (noise(x * 0.16, z * 0.16) - 0.5), p = (Math.hypot(x - POND.x, z - POND.z) + w) / POND.r; let up = 0, bare = smooth(1.5, 1.12, p);
+  for (const [a, b, r, h] of TOMBS) up = Math.max(up, h * smooth(1, 0.12, Math.hypot(x - a, z - b) / r)); for (const [a, b, r] of YARDS) bare = Math.max(bare, 0.75 * smooth(1.1, 0.7, (Math.hypot(x - a, z - b) + w * 2) / r));
+  born[k] = Math.round(128 - 64 * POND.d * smooth(1.02, 0.55, p)); born[k + 1] = Math.round(bare * 255); born[k + 2] = Math.round(up * 32); born[k + 3] = 255;
+}
 export const dents = new THREE.DataTexture(px, DN, DN, THREE.RGBAFormat); dents.minFilter = dents.magFilter = THREE.LinearFilter;
-export const clearDents = () => { for (let i = 0; i < px.length; i += 4) { px[i] = 128; px[i + 1] = 0; px[i + 3] = 255; } dents.needsUpdate = true; }; clearDents();
-const sample = (x, z, c) => { const u = clamp((x / DS + 0.5) * DN - 0.5, 0, DN - 1.001), v = clamp((z / DS + 0.5) * DN - 0.5, 0, DN - 1.001), i = Math.floor(u), j = Math.floor(v), at = (a, b) => px[((j + b) * DN + i + a) * 4 + c]; return lerp(lerp(at(0, 0), at(1, 0), u - i), lerp(at(0, 1), at(1, 1), u - i), v - j); };
+export const clearDents = () => { px.set(born); dents.needsUpdate = true; }; clearDents();
+const sample = (x, z, c) => { const u = clamp((x / DS + 0.5) * DN - 0.5, 0, DN - 1.001), v = clamp((z / DS + 0.5) * DN - 0.5, 0, DN - 1.001), i = Math.floor(u), j = Math.floor(v), k = (j * DN + i) * 4 + c, f = u - i, g = v - j; return lerp(lerp(px[k], px[k + 4], f), lerp(px[k + DN * 4], px[k + DN * 4 + 4], f), g); };
 export const bareAt = (x, z) => sample(x, z, 1) / 255;
 /** 땅을 판다: r 반지름, d 깊이. 가장자리는 조금 솟는다. */
 export function stamp(x, z, r, d) {
-  const step = DS / DN, reach = r * 1.5; for (let j = 0; j < DN; j++) { const wz = (j + 0.5) * step - DS / 2; if (Math.abs(wz - z) > reach) continue; for (let i = 0; i < DN; i++) { const wx = (i + 0.5) * step - DS / 2, q = Math.hypot(wx - x, wz - z) / r; if (q > 1.5) continue; const k = (j * DN + i) * 4, h = (px[k] - 128) / 64, cut = q < 1 ? -d * (1 - q * q) : d * 0.3 * Math.sin((q - 1) * 2 * Math.PI); px[k] = Math.round(clamp(h + cut, -1.7, 0.6) * 64 + 128); px[k + 1] = Math.max(px[k + 1], Math.round(255 * smooth(1.35, 0.9, q))); } } dents.needsUpdate = true;
+  const reach = r * 1.5, lo = (a) => clamp(Math.floor((a - reach + DS / 2) / STEP), 0, DN - 1), hi = (a) => clamp(Math.ceil((a + reach + DS / 2) / STEP), 0, DN - 1);
+  for (let j = lo(z); j <= hi(z); j++) for (let i = lo(x); i <= hi(x); i++) { const q = Math.hypot((i + 0.5) * STEP - DS / 2 - x, (j + 0.5) * STEP - DS / 2 - z) / r; if (q > 1.5) continue; const k = (j * DN + i) * 4, h = (px[k] - 128) / 64, cut = q < 1 ? -d * (1 - q * q) : d * 0.3 * Math.sin((q - 1) * 2 * Math.PI); px[k] = Math.round(clamp(h + cut, -1.7, 0.6) * 64 + 128); px[k + 1] = Math.max(px[k + 1], Math.round(255 * smooth(1.35, 0.9, q))); } dents.needsUpdate = true;
 }
 
-/** 싸움터는 평평하고(패인 자리만 빼고), 그 바깥은 언덕으로 솟는다. 아래 GLSL과 같은 식이어야 한다. */
+/** 어느 자리의 땅 높이. 아래 GLSL과 같은 식이어야 한다. */
 export function groundAt(x, z) {
-  const r = Math.hypot(x, z), out = smooth(60, 90, r);
-  return out * (1.6 * Math.sin(x * 0.07 + 1.3) * Math.cos(z * 0.06) + 1.2) + 0.006 * clamp(r - 66, 0, 26) ** 2 + (r < 70 ? (sample(x, z, 0) - 128) / 64 : 0);
+  const r = Math.hypot(x, z), out = smooth(ARENA - 4, ARENA + 26, r);
+  return out * (1.6 * Math.sin(x * 0.07 + 1.3) * Math.cos(z * 0.06) + 1.2) + 0.006 * clamp(r - ARENA - 2, 0, 26) ** 2 + (r < ARENA + 5 ? (sample(x, z, 0) - 128) / 64 + sample(x, z, 2) / 32 : 0);
 }
 export const GROUND_GLSL = `
   uniform sampler2D uDent;
   vec4 dentAt(vec2 p) { return texture2D(uDent, p / ${DS.toFixed(1)} + 0.5); }
   float groundAt(vec2 p) {
-    float r = length(p), o = smoothstep(60.0, 90.0, r), e = clamp(r - 66.0, 0.0, 26.0);
-    return o * (1.6 * sin(p.x * 0.07 + 1.3) * cos(p.y * 0.06) + 1.2) + 0.006 * e * e + (r < 70.0 ? (dentAt(p).r * 255.0 - 128.0) / 64.0 : 0.0);
+    float r = length(p), o = smoothstep(${(ARENA - 4).toFixed(1)}, ${(ARENA + 26).toFixed(1)}, r), e = clamp(r - ${(ARENA + 2).toFixed(1)}, 0.0, 26.0); vec4 q = dentAt(p) * 255.0;
+    return o * (1.6 * sin(p.x * 0.07 + 1.3) * cos(p.y * 0.06) + 1.2) + 0.006 * e * e + (r < ${(ARENA + 5).toFixed(1)} ? (q.r - 128.0) / 64.0 + q.b / 32.0 : 0.0);
   }`;
 
 // ---- 그림체: 세 단계로 끊은 빛과 먹선 ----

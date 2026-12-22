@@ -147,7 +147,7 @@ export function createBoss(scene, on, glow) {
         }
       },
     },
-    hop: { len: () => 0.95, go(hero) { const d = tmp.copy(hero.pos).sub(b.pos).setY(0), l = d.length(), s = Math.min(9, l - 11), x = b.pos.x, z = b.pos.z, dx = d.x / l, dz = d.z / l; b.act.push({ from: 0.15, to: 0.62, run: (t) => { const k = (t - 0.15) / 0.47; b.pos.set(x + dx * s * k, 7 * k * (1 - k), z + dz * s * k); b.squash = -0.05; } }); later(0.63, () => { b.pos.y = 0; b.squash = 0.13; on.thump(b.pos); }); } },
+    hop: { len: () => 0.95, go(hero) { const d = tmp.copy(hero.pos).sub(b.pos).setY(0), l = d.length(), s = Math.min(l > 36 ? 17 : 9, l - 11), x = b.pos.x, z = b.pos.z, dx = d.x / l, dz = d.z / l; b.act.push({ from: 0.15, to: 0.62, run: (t) => { const k = (t - 0.15) / 0.47; b.pos.set(x + dx * s * k, 7 * k * (1 - k), z + dz * s * k); b.squash = -0.05; } }); later(0.63, () => { b.pos.y = 0; b.squash = 0.13; on.thump(b.pos); }); } },
   };
   // (두 손을 모아 내리찍기: 표적은 하나, 손은 둘)
   const slamBoth = (hero) => { const w = slam(hero, hands[1], 0, true), one = b.act.slice(-2); one.forEach((a) => b.act.push({ from: a.from, to: a.to, run: () => { const o = hands[1], h = hands[0]; h.held = true; h.to.copy(o.to); h.to.x -= 4.2; h.rotTo.copy(o.rotTo); h.curlTo = o.curlTo; h.fast = o.fast; } })); return w; };
@@ -156,7 +156,7 @@ export function createBoss(scene, on, glow) {
     if (b.force) return b.force; // (검사할 때 공격을 정해 준다)
     const d = Math.hypot(hero.pos.x - b.pos.x, hero.pos.z - b.pos.z);
     if (hero.alt > 4.5) { const sky = [['clap', d < 34 ? 3 : 0], ['hurl', 3], ['glare', b.phase === 2 ? 2.4 : 0.9], ['leap', b.phase === 2 ? 1.6 : 0]].filter((m) => m[0] !== b.last); let q = Math.random() * sky.reduce((a, m) => a + m[1], 0); for (const [n, w] of sky) if ((q -= w) <= 0) return n; }
-    if (d > 27 && b.last !== 'leap' && b.phase === 2 && Math.random() < 0.5) return 'leap'; if (d > 21 && b.last !== 'hop') return Math.random() < 0.4 ? (Math.random() < 0.5 ? 'rain' : 'hurl') : 'hop';
+    if (d > 27 && b.last !== 'leap' && (b.phase === 2 || d > 45) && Math.random() < 0.5) return 'leap'; if (d > 21 && b.last !== 'hop') return Math.random() < 0.4 ? (Math.random() < 0.5 ? 'rain' : 'hurl') : 'hop';
     const set = b.phase === 1 ? [['slam', 4], ['sweep', d < 23 ? 3 : 0], ['rain', 1.6], ['crush', b.count > 3 ? 1.4 : 0], ['hurl', 1.3]] : [['pair', 3], ['sweep', d < 23 ? 2.6 : 0], ['rain', 1.4], ['leap', 1.8], ['glare', 1.8], ['crush', 1.6], ['hurl', 1.3]];
     const pool = set.filter((m) => m[0] !== b.last); let r = Math.random() * pool.reduce((a, m) => a + m[1], 0); for (const [n, w] of pool) if ((r -= w) <= 0) return n; return 'slam';
   }

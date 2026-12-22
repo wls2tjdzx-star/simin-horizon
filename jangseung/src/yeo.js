@@ -1,6 +1,6 @@
 // 지하여장군: 땅속에 뿌리를 내린 나무 여장승. 손 대신 뿌리로 싸우고, 땅으로 꺼졌다가 발밑에서 솟는다. 앞은 -z.
 import * as THREE from '../vendor/three.module.min.js';
-import { clamp, lerp, damp, wrap, yawTo, smooth, rnd, toon, shape, stone, groundAt } from './util.js';
+import { ARENA, clamp, lerp, damp, wrap, yawTo, smooth, rnd, toon, shape, stone, groundAt } from './util.js';
 
 const HP = 9500, POISE = 100, DEEP = -30;
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), fwd = (a, r, out) => out.set(-Math.sin(a) * r, 0, -Math.cos(a) * r);
@@ -101,7 +101,7 @@ export function createYeo(scene, on, glow) {
     // 뿌리 창: 땅속으로 달려와 줄줄이 솟는다
     spear: { len: () => 0.85 * quick() + 1.9, go(hero) {
       const a0 = yawTo(hero.pos.x - b.pos.x, hero.pos.z - b.pos.z), two = b.phase === 2, n = two ? 5 : 7, wind = 0.85 * quick(), d = Math.hypot(hero.pos.x - b.pos.x, hero.pos.z - b.pos.z), step = Math.max(3.3, (d + 4 - 8) / (n - 1)); later(wind - 0.3, () => on.glint(b.head(V()))); on.sound('charge');
-      for (const [li, off] of (two ? [0, -0.42, 0.42] : [0]).entries()) { let hit = false; for (let i = 0; i < n; i++) { fwd(a0 + off, 8 + i * step, P).add(b.pos); const x = P.x, z = P.z, at = wind + i * 0.09 + li * 0.05; if (Math.hypot(x, z) > 64) continue; let m = null; later(i * 0.05, () => { m = on.mark(x, z, 2.4, at - i * 0.05); }); later(at, () => { if (m) on.free(m); jab(x, z); on.stab(x, z); if (!hit && Math.hypot(hero.pos.x - x, hero.pos.z - z) < 2.7 && hero.alt < 3.6) { hit = true; on.touch(18, P.set(x, 0, z), { push: 9 }); } }); } }
+      for (const [li, off] of (two ? [0, -0.42, 0.42] : [0]).entries()) { let hit = false; for (let i = 0; i < n; i++) { fwd(a0 + off, 8 + i * step, P).add(b.pos); const x = P.x, z = P.z, at = wind + i * 0.09 + li * 0.05; if (Math.hypot(x, z) > ARENA) continue; let m = null; later(i * 0.05, () => { m = on.mark(x, z, 2.4, at - i * 0.05); }); later(at, () => { if (m) on.free(m); jab(x, z); on.stab(x, z); if (!hit && Math.hypot(hero.pos.x - x, hero.pos.z - z) < 2.7 && hero.alt < 3.6) { hit = true; on.touch(18, P.set(x, 0, z), { push: 9 }); } }); } }
       for (const s of [0, 1]) { const r = R[s]; fwd(b.yaw + (s ? -0.6 : 0.6), 7, P).add(b.pos); const x = P.x, z = P.z; during(0, wind, (t) => { plant(r, x, z); r.liftTo = 9; r.to.set(x, 11 + t * 2, z); }); during(wind, wind + 0.7, () => { r.to.set(x, -3, z); r.fast = 16; r.liftTo = 2; }); }
     } },
     // 채찍: 굵은 뿌리가 땅을 훑는다. 뛰어넘는다
@@ -117,7 +117,7 @@ export function createYeo(scene, on, glow) {
     } },
     // 땅 삼키기: 둘레의 흙이 빨려 들어가고, 뿌리가 오므라든다
     swallow: { len: () => 4.4, go(hero) {
-      const c = V(hero.pos.x, 0, hero.pos.z), k = Math.hypot(c.x, c.z); if (k > 52) c.multiplyScalar(52 / k); const m = on.mark(c.x, c.z, 10.5, 0.95); let m2 = null; on.sound('charge');
+      const c = V(hero.pos.x, 0, hero.pos.z), k = Math.hypot(c.x, c.z); if (k > ARENA - 12) c.multiplyScalar((ARENA - 12) / k); const m = on.mark(c.x, c.z, 10.5, 0.95); let m2 = null; on.sound('charge');
       later(0.95, () => { on.free(m); on.hole(c, 9.5, 1.1); }); later(1.9, () => { m2 = on.mark(c.x, c.z, 6.2, 1.3); }); later(2.85, () => on.glint(P.set(c.x, 5, c.z).clone()));
       during(0.95, 3.15, () => { on.pull(c, 12, 6.6 * b.dt * (b.phase === 2 ? 1.12 : 1)); on.swirl(c, 10); });
       for (let i = 0; i < 5; i++) { const r = R[i], a = (i / 5) * 6.283, x = c.x + Math.cos(a) * 10, z = c.z + Math.sin(a) * 10; during(0.7, 3.12, (t) => { plant(r, x, z); r.liftTo = 8; r.to.set(x + Math.cos(a) * 1.5, 9 + Math.sin(t * 5 + i), z + Math.sin(a) * 1.5); r.fast = 6; }); during(3.12, 3.7, () => { r.to.set(c.x + Math.cos(a), 0.6, c.z + Math.sin(a)); r.fast = 32; r.liftTo = 7; }); }
@@ -145,7 +145,7 @@ export function createYeo(scene, on, glow) {
   function dive(hero, t0, lastOne) {
     const lockAt = t0 + 0.75 + chase(), up = lockAt + 0.8; let y0 = 0, m = null, trail = 0, hit = false;
     during(t0, t0 + 0.75, (t) => { const k = (t - t0) / 0.75; b.pos.y = lerp(y0, DEEP, k * k); if (Math.random() < 0.5) on.dust(b.pos.clone().setY(0.3), 3); }); later(t0, () => { on.shake(0.6); on.hole(b.pos.clone().setY(0), 7, 0.6); on.sound('thump'); });
-    during(t0 + 0.75, up, (t) => { b.pos.y = DEEP; mound.visible = true; if (t < lockAt) { const dx = hero.pos.x - b.pos.x, dz = hero.pos.z - b.pos.z, d = Math.hypot(dx, dz) || 1, v = Math.min(d, (b.phase === 2 ? 21 : 17) * b.dt); b.pos.x += (dx / d) * v; b.pos.z += (dz / d) * v; const k = Math.hypot(b.pos.x, b.pos.z); if (k > 56) { b.pos.x *= 56 / k; b.pos.z *= 56 / k; } } mound.position.set(b.pos.x, groundAt(b.pos.x, b.pos.z) - 0.3 + Math.sin(t * 34) * 0.12, b.pos.z); mound.rotation.y = t * 3; const e = smooth(t0 + 0.75, t0 + 1.05, t) * (1 + 0.4 * smooth(lockAt, up, t)); mound.scale.set(e, e * 0.75, e); trail -= b.dt; if (trail < 0) { trail = 0.13; on.trail(b.pos.x, b.pos.z); } });
+    during(t0 + 0.75, up, (t) => { b.pos.y = DEEP; mound.visible = true; if (t < lockAt) { const dx = hero.pos.x - b.pos.x, dz = hero.pos.z - b.pos.z, d = Math.hypot(dx, dz) || 1, v = Math.min(d, Math.max(b.phase === 2 ? 21 : 17, d * 1.3) * b.dt); b.pos.x += (dx / d) * v; b.pos.z += (dz / d) * v; const k = Math.hypot(b.pos.x, b.pos.z); if (k > ARENA - 8) { b.pos.x *= (ARENA - 8) / k; b.pos.z *= (ARENA - 8) / k; } } mound.position.set(b.pos.x, groundAt(b.pos.x, b.pos.z) - 0.3 + Math.sin(t * 34) * 0.12, b.pos.z); mound.rotation.y = t * 3; const e = smooth(t0 + 0.75, t0 + 1.05, t) * (1 + 0.4 * smooth(lockAt, up, t)); mound.scale.set(e, e * 0.75, e); trail -= b.dt; if (trail < 0) { trail = 0.13; on.trail(b.pos.x, b.pos.z); } });
     later(lockAt, () => { m = on.mark(b.pos.x, b.pos.z, 8.2, 0.8); on.sound('charge'); b.far = true; }); later(up - 0.32, () => on.glint(P.set(b.pos.x, 3, b.pos.z).clone()));
     later(up, () => { if (m) on.free(m); mound.visible = false; on.sound('leap'); on.impact(b.pos.clone().setY(0), 8.2, 32, { big: true }); for (let i = 0; i < 7; i++) { const a = (i / 7) * 6.283; jab(b.pos.x + Math.cos(a) * 8.4, b.pos.z + Math.sin(a) * 8.4, 0.9); } });
     during(up, up + 0.75, (t) => { const k = (t - up) / 0.75; b.pos.y = k < 0.4 ? lerp(DEEP, 4, smooth(0, 0.4, k)) : lerp(4, 0, smooth(0.4, 0.85, k)); if (!hit && k < 0.6 && hero.alt > 4 && Math.hypot(hero.pos.x - b.pos.x, hero.pos.z - b.pos.z) < 6.6 && hero.pos.y < b.pos.y + 25.5) { hit = true; on.touch(28, b.pos, { push: 16 }); } });
