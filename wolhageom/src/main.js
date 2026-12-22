@@ -42,14 +42,14 @@ const CREDITS_HTML = `<div class="credits">
 <b>3D 배경·잡몹 (도트로 다시 렌더, 색 보정·축소·외곽선 변경)</b><br>
 Tiered Pagoda · Small Shrine Hall · Andon Floor Lantern · Buddhist Temple Hall · Temple Bell Tower · Cherry Blossom Tree · Torii Gate · Red Fox — Polyfork (polyfork.dev), CC BY 4.0<br>
 Five-tier pagoda — Scenario (AI 생성), CC BY 4.0<br>
-Mannequin medium (임시 캐릭터) — KayKit / Kay Lousberg, CC0<br>
+<b>주인공·구미호 여제</b> — Meshy로 직접 생성·리깅·애니메이션 (도트로 다시 렌더)<br>
 자세한 출처와 링크는 CREDITS.md에 있습니다. 음악·효과음은 WebAudio로 직접 합성했습니다.</div>`;
 
 /* ============ 부팅 ============ */
 const ANIMS = {
-  hero: { idle: [8, -1], run: [14, -1], rise: [8, -1], fall: [8, -1], land: [14, 0], atk1: [22, 0], atk2: [22, 0], atk3: [18, 0], dash: [18, 0], hurt: [12, 0], die: [10, 0], skill: [16, 0], air: [20, 0] },
+  hero: { idle: [5, -1], run: [13, -1], rise: [6, -1], fall: [6, -1], land: [14, 0], atk1: [22, 0], atk2: [22, 0], atk3: [18, 0], dash: [18, 0], hurt: [12, 0], die: [10, 0], skill: [16, 0], air: [20, 0] },
   fox: { idle: [6, -1], run: [14, -1], walk: [10, -1] },
-  boss: { idle: [8, -1], cast: [10, -1], raise: [7, 0], shoot: [12, 0], claw: [16, 0], hurt: [10, 0], die: [6, 0], float: [6, -1] },
+  boss: { idle: [5, -1], cast: [8, -1], raise: [7, 0], shoot: [12, 0], claw: [16, 0], hurt: [10, 0], die: [6, 0], float: [4, -1] },
 };
 class Boot extends Phaser.Scene {
   constructor() { super('boot'); }

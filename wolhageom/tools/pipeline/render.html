@@ -39,12 +39,39 @@ window.renderModel = async function(opts){
   if(opts.toon!==false) toonize(root, opts);
   const scene = new THREE.Scene();
   const pivot = new THREE.Group(); pivot.add(root); scene.add(pivot);
-  root.rotation.y = (opts.yaw||0)*Math.PI/180;
+  root.rotation.y = (opts.yaw||0)*Math.PI/180; pivot.rotation.z = -(opts.tilt||0)*Math.PI/180;
   let mixer=null;
   if(opts.clip!=null && gltf.animations.length){
     mixer = new THREE.AnimationMixer(root);
     const clip = typeof opts.clip==='number'? gltf.animations[opts.clip] : gltf.animations.find(a=>a.name===opts.clip);
     const act = mixer.clipAction(clip); act.play(); mixer.setTime(opts.time||0);
+  }
+  // 제자리: 엉덩이 뼈의 가로·앞뒤 이동을 첫 프레임 위치에 고정
+  if(opts.inPlace && mixer){
+    const hips = root.getObjectByName(opts.inPlace);
+    if(hips){ mixer.setTime(0); root.updateMatrixWorld(true); const x0=hips.position.x, z0=hips.position.z;
+      const y0=hips.position.y; mixer.setTime(opts.time||0); hips.position.x=x0; hips.position.z=z0; if(opts.pinY!=null) hips.position.y = y0 + (hips.position.y-y0)*opts.pinY; }
+  }
+  // 칼: 오른손 뼈에 붙인다
+  if(opts.sword){
+    const hand = root.getObjectByName(opts.sword.bone||'mixamorigRightHand');
+    if(hand){
+      root.updateMatrixWorld(true);
+      const ws = new THREE.Vector3(); hand.getWorldScale(ws); const k = 1/ws.x;
+      const g = new THREE.Group();
+      const steel = new THREE.MeshToonMaterial({color:0xe8f0ff, emissive:0x5a78ff, emissiveIntensity:0.55});
+      const gold = new THREE.MeshToonMaterial({color:0xe0a840});
+      const grip = new THREE.MeshToonMaterial({color:0x4a1a1a});
+      const L = opts.sword.len||0.82;
+      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.045, L, 0.012), steel); blade.position.y = 0.07 + L/2; g.add(blade);
+      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.032, 0.09, 4), steel); tip.position.y = 0.07 + L + 0.04; tip.scale.z=0.3; g.add(tip);
+      const guard = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.03, 0.05), gold); guard.position.y = 0.06; g.add(guard);
+      const hilt = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.2, 0.035), grip); hilt.position.y = -0.05; g.add(hilt);
+      const tas = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.12, 0.02), new THREE.MeshToonMaterial({color:0xc8283a})); tas.position.y = -0.2; g.add(tas);
+      const r = opts.sword.rot||[0,0,0], pz = opts.sword.pos||[0,0.08,0];
+      if(opts.sword.dir) g.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), new THREE.Vector3(...opts.sword.dir).normalize()); else g.rotation.set(r[0]*Math.PI/180, r[1]*Math.PI/180, r[2]*Math.PI/180); g.position.set(pz[0]*k, pz[1]*k, pz[2]*k); g.scale.setScalar(k);
+      hand.add(g);
+    }
   }
   root.updateMatrixWorld(true);
   const box = opts.box ? new THREE.Box3(new THREE.Vector3(...opts.box[0]), new THREE.Vector3(...opts.box[1])) : new THREE.Box3().setFromObject(root);
@@ -82,5 +109,26 @@ window.renderModel = async function(opts){
   return renderer.domElement.toDataURL('image/png');
 };
 window.listClips = async function(url){ const g=await load(url); return g.animations.map(a=>({name:a.name, dur:a.duration})); };
+window.inspect = async function(url){
+  const g=await load(url); const bones=[]; g.scene.traverse(o=>{ if(o.isBone) bones.push(o.name); });
+  const box=new THREE.Box3().setFromObject(g.scene); let mats=[]; g.scene.traverse(o=>{ if(o.isMesh) mats.push([o.name, o.material.type, !!o.material.map, o.geometry.attributes.position.count]); });
+  return {clips:g.animations.map(a=>[a.name,a.duration.toFixed(2),a.tracks.length]), bones:bones.slice(0,70), box:[box.min.toArray().map(v=>+v.toFixed(2)),box.max.toArray().map(v=>+v.toFixed(2))], mats};
+};
+window.handProbe = async function(url, boneName){
+  const g=await load(url); let out=null;
+  g.scene.traverse(o=>{ if(!o.isSkinnedMesh||out) return;
+    const sk=o.skeleton, bi=sk.bones.findIndex(b=>b.name===boneName); if(bi<0) return;
+    const pos=o.geometry.attributes.position, si=o.geometry.attributes.skinIndex, sw=o.geometry.attributes.skinWeight;
+    const inv=sk.boneInverses[bi]; const v=new THREE.Vector3(); const pts=[];
+    for(let i=0;i<pos.count;i++){ let w=0; for(let k=0;k<4;k++){ if(si.getComponent(i,k)===bi) w+=sw.getComponent(i,k);} if(w>0.6){ v.fromBufferAttribute(pos,i).applyMatrix4(o.bindMatrix).applyMatrix4(inv); pts.push(v.toArray()); } }
+    const n=pts.length; const c=[0,0,0]; pts.forEach(p=>{c[0]+=p[0];c[1]+=p[1];c[2]+=p[2];}); c.forEach((x,i)=>c[i]=x/n);
+    const mn=[1e9,1e9,1e9], mx=[-1e9,-1e9,-1e9]; pts.forEach(p=>{for(let i=0;i<3;i++){mn[i]=Math.min(mn[i],p[i]);mx[i]=Math.max(mx[i],p[i]);}});
+    // 손가락 축(Y) 가까운 쪽 절반에서만 중심: 엄지는 손목 쪽에 붙어 있다
+    const bw=new THREE.Matrix4().copy(inv).invert(); const q=new THREE.Quaternion(); bw.decompose(new THREE.Vector3(),q,new THREE.Vector3());
+    const ax=['x','y','z'].map((k,i)=>{ const e=new THREE.Vector3(i==0,i==1,i==2).applyQuaternion(q); return k+':'+e.toArray().map(x=>x.toFixed(2)).join(','); });
+    const bp=new THREE.Vector3().setFromMatrixPosition(bw); const wpts=[]; for(let i=0;i<pos.count;i++){ let w=0; for(let k=0;k<4;k++){ if(si.getComponent(i,k)===bi) w+=sw.getComponent(i,k);} if(w>0.6){ v.fromBufferAttribute(pos,i).applyMatrix4(o.bindMatrix).sub(bp); wpts.push(v.toArray()); } }
+    const wmn=[1e9,1e9,1e9], wmx=[-1e9,-1e9,-1e9]; wpts.forEach(p=>{for(let i=0;i<3;i++){wmn[i]=Math.min(wmn[i],p[i]);wmx[i]=Math.max(wmx[i],p[i]);}});
+    out={axesWorld:ax, wmin:wmn.map(x=>+x.toFixed(3)), wmax:wmx.map(x=>+x.toFixed(3)), bonePos:bp.toArray().map(x=>+x.toFixed(2)), n, centroid:c.map(x=>+x.toFixed(4)), min:mn.map(x=>+x.toFixed(4)), max:mx.map(x=>+x.toFixed(4))};
+  }); return out; };
 window.ready = true;
 </script></body></html>

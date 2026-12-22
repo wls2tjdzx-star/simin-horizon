@@ -47,6 +47,16 @@ def quantize_many(arrs, masks, n):
         a = a.copy(); a[..., :3] = np.where(mk[..., None], q, a[..., :3]); out.append(a)
     return out
 
+def rim(a, m, r):
+    """달빛 테두리: 왼쪽 위가 비어 있는 가장자리 픽셀을 밝힌다"""
+    if not r: return a
+    col, amt = np.array(r[0][:3]), r[1]
+    p = np.pad(m, 1)
+    e = m & (~p[:-2, 1:-1] | ~p[1:-1, :-2])   # 위 또는 왼쪽이 비었음
+    a = a.copy()
+    a[..., :3] = np.where(e[..., None], (a[..., :3] * (1 - amt) + col * amt).round(), a[..., :3])
+    return a
+
 def outline(a, m, col):
     if not col: return a, m
     p = np.pad(m, 1)
@@ -81,7 +91,8 @@ def main():
         for i, q in zip(lst, qs): i['_a'] = q
     out = []
     for it in spec['items']:
-        a, m = outline(it['_a'], it['_m'], it.get('outline'))
+        a = rim(it['_a'], it['_m'], it.get('rim'))
+        a, m = outline(a, it['_m'], it.get('outline'))
         a[~m] = 0
         H0, W0 = m.shape
         if it.get('notrim'):

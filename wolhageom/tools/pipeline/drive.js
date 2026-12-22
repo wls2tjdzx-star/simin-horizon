@@ -19,6 +19,8 @@ const srv = http.createServer((q,s)=>{
   await page.goto(`http://127.0.0.1:${port}/render.html`);
   await page.waitForFunction(()=>window.ready===true, null, {timeout:30000});
   for(const j of jobs){
+    if(j.probe){ console.log(j.url, j.probe, JSON.stringify(await page.evaluate(([u,b])=>window.handProbe(u,b), [j.url,j.probe]))); continue; }
+    if(j.inspect){ console.log(j.url, JSON.stringify(await page.evaluate(u=>window.inspect(u), j.url))); continue; }
     if(j.list){ console.log(j.url, JSON.stringify(await page.evaluate(u=>window.listClips(u), j.url))); continue; }
     const url = await page.evaluate(o=>window.renderModel(o), j);
     fs.mkdirSync(path.dirname(j.out),{recursive:true});

@@ -30,7 +30,11 @@
 - Torii Gate by Polyfork (https://polyfork.dev/asset/torii-gate-402f30), CC BY 4.0
 - asset_XqN3xcmNEvTrfCQPF6mrBEZj ("Five-tier pagoda", title by Patch) by Scenario (Scenario, https://huggingface.co/datasets/scenario-labs/3d-collection/blob/55b4c002b4c1529fc48da3dff98516c3069bfa3f/assets/scenario_asset_XqN3xcmNEvTrfCQPF6mrBEZj/output.glb), licensed Creative Commons Attribution 4.0 International (https://creativecommons.org/licenses/by/4.0/). AI-generated with Scenario 3D (gpt6-astra) image-to-3D. Changed by Patch: pivot moved to the bottom centre, credit and license added to the file metadata, simplified LODs added.
 - "Mannequin medium" by Kay Lousberg (KayKit, https://kaylousberg.itch.io/kaykit-character-animations), licensed CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/). Changed by Patch: re-packed GLB, pivot moved to the bottom centre, credit added to the file, scaled ×0.75 to real-world size (calibrated on its medium mannequin (2.2 units, 1.65 m), on KayKit's character scale), 132 animation clips added from KayKit Character Animations (same rig, matched by bone name).
-  — **지금 주인공과 보스는 이 마네킹으로 만든 임시 그림입니다.** Meshy로 만든 캐릭터(도포 입은 검객, 구미호 여제)로 바꿀 예정입니다.
+  — 예전 임시 주인공·보스 그림에 썼고, 지금 게임 화면에는 쓰지 않습니다.
+
+## 주인공·보스 (Meshy)
+
+- 도포 입은 검객, 구미호 여제 — 이 프로젝트를 위해 Meshy(meshy.ai)로 글에서 3D를 만들고(meshy-7.5 모양 + meshy-n1 색), 자동 리깅과 애니메이션(전투 자세·삼연격·모아베기·점프·피격·쓰러짐·달리기 / 대기·주문 영창·모아 영창·피격·쓰러짐)을 붙인 뒤 three.js로 도트 렌더했습니다. 칼은 렌더할 때 오른손 뼈에 붙인 직접 만든 모델입니다. 결과물은 Meshy 유료 요금제 사용자의 것입니다.
 
 CC BY 4.0 전문: <https://creativecommons.org/licenses/by/4.0/>  ·  CC0 1.0: <https://creativecommons.org/publicdomain/zero/1.0/>
 원작자들은 이 게임을 보증하지 않습니다.
