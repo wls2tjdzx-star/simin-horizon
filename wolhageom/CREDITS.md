@@ -34,7 +34,12 @@
 
 ## 주인공·보스 (Meshy)
 
-- 도포 입은 검객, 구미호 여제 — 이 프로젝트를 위해 Meshy(meshy.ai)로 글에서 3D를 만들고(meshy-7.5 모양 + meshy-n1 색), 자동 리깅과 애니메이션(전투 자세·삼연격·모아베기·점프·피격·쓰러짐·달리기 / 대기·주문 영창·모아 영창·피격·쓰러짐)을 붙인 뒤 three.js로 도트 렌더했습니다. 칼은 렌더할 때 오른손 뼈에 붙인 직접 만든 모델입니다. 결과물은 Meshy 유료 요금제 사용자의 것입니다.
+- 도포 입은 검객, 구미호 여제, 도깨비 장수 두두리, 저승 검귀 흑립 — 이 프로젝트를 위해 Meshy(meshy.ai)로 글에서 3D를 만들고(meshy-7.5 모양 + meshy-n1 색), 자동 리깅과 애니메이션(전투 자세·삼연격·모아베기·점프·피격·쓰러짐·달리기 / 대기·주문 영창·모아 영창·피격·쓰러짐 / 내려치기·땅 찍기·도약 / 연격·모아베기·찌르기)을 붙인 뒤 three.js로 도트 렌더했습니다. 칼과 도깨비 방망이는 렌더할 때 오른손 뼈에 붙인 직접 만든 모델입니다. 결과물은 Meshy 유료 요금제 사용자의 것입니다.
+
+## 졸개
+
+- 청도깨비 졸개 — Animated ogre with 6 clips by Patch, made with anymove (mesh and motion generated with AI), CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/). https://github.com/patch-gg/anymove
+  피부색을 청록으로 바꾸고, 쇠 방망이를 오른손에 붙여 도트로 다시 렌더했습니다 (대기·걷기·내려치기·땅 찍기·피격).
 
 CC BY 4.0 전문: <https://creativecommons.org/licenses/by/4.0/>  ·  CC0 1.0: <https://creativecommons.org/publicdomain/zero/1.0/>
 원작자들은 이 게임을 보증하지 않습니다.

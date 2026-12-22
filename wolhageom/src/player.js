@@ -4,6 +4,7 @@ import { sfx } from './audio.js';
 import { input } from './input.js';
 import { stats } from './save.js';
 import { hud } from './core.js';
+import { crescent, quakeWaves, counterSlash } from './combat.js';
 
 export class Player {
   constructor(sc, x, y) {
@@ -47,7 +48,7 @@ export class Player {
           if (Math.random() < dt * 14) sc.pDot.explode(1, s.x + wd * 6, s.y - 20);
         }
         if (this.wallLock <= 0) {
-          const tgt = ax * 120;
+          const tgt = ax * 120 * this.S.move;
           b.setVelocityX(b.velocity.x + (tgt - b.velocity.x) * Math.min(1, dt * (ground ? 16 : Math.sign(tgt) !== Math.sign(b.velocity.x) ? 12 : 7)));
           if (ax) this.face = ax;
         }
@@ -124,7 +125,7 @@ export class Player {
   onBeam() { const b = this.spr.body; return this.sc.beams.some(z => Math.abs(z.body.top - b.bottom) < 3 && b.right > z.body.left && b.left < z.body.right); }
   jump() {
     const b = this.spr.body, first = this.coyote > 0;
-    b.setVelocityY(first ? -335 : -300); this.coyote = 0; this.buf = 0; this.jumps = first ? 1 : 2;
+    b.setVelocityY((first ? -335 : -300) * this.S.jumpK); this.coyote = 0; this.buf = 0; this.jumps = first ? 1 : 2;
     sfx.jump();
     if (!first) { this.sc.fx('ring', this.spr.x, this.spr.y, { tint: 0x9ad8ff, scale: 0.6 }); this.sc.pSpirit.explode(8, this.spr.x, this.spr.y); }
     else this.sc.fx('puff', this.spr.x, this.spr.y - 4, { blend: false });
@@ -179,10 +180,12 @@ export class Player {
     fx.setOrigin(0.32 * (f < 0 ? -1 : 1) + (f < 0 ? 1 : 0), 0.5);
     sfx.swing(a.step === 'up' ? 3 : a.step || 1);
     if (big) sc.shake(60, 1);
+    if (a.step === 3 && S.crescent) crescent(sc, S.crescent);
   }
   pogo(e) {
     const s = this.spr, sc = this.sc, b = s.body, crit = this.takeCrit();
     const dmg = 16 * this.S.dmg * (crit ? 2 : 1);
+    if (e && e.broken) { sc.issen(e); b.setVelocityY(-260); this.state = 'move'; return; }
     if (e) { e.damage(dmg, 0, 'slash', { launch: 120 }); sc.onPlayerHit(e, dmg, false, { big: true, crit }); if (this.S.thunder) sc.thunder(e.hurtbox().x + 6); }
     b.setVelocityY(-320); this.state = 'move'; this.jumps = 1; this.airDashes = this.S.airDash; this.airAtk = true;
     sc.fx('ring', s.x, s.y + 2, { tint: 0xbfe4ff, scale: 0.7 }); sc.fx('spark', s.x, s.y + 4, { scale: 1.3 }); sfx.crit();
@@ -195,6 +198,7 @@ export class Player {
     sc.pDot.explode(12, s.x, s.y - 2);
     sc.addHitbox({ rect: { x: s.x - 34, y: s.y - 18, w: 68, h: 18 }, dmg: 12 * this.S.dmg * (crit ? 2 : 1), kb: 160, launch: -160, ttl: 0.08, hit: new Set(), big: true, crit, kind: 'slash', radial: s.x });
     if (this.S.thunder) sc.thunder(s.x + this.face * 30);
+    if (this.S.quake) quakeWaves(sc, s.x);
   }
   dash() {
     if (this.dashCd > 0) return;
@@ -203,6 +207,7 @@ export class Player {
     this.state = 'dash'; this.dt = 0; this.dashCd = 0.4; this.inv = Math.max(this.inv, 0.24); this.ghostT = 0; this.dodged = false;
     this.play('dash', true); sfx.dash();
     this.sc.fx('puff', this.spr.x - this.face * 6, this.spr.y - 4, { blend: false, flip: this.face < 0 });
+    if (this.S.dashCut) { const s = this.spr; this.sc.addHitbox({ rect: () => ({ x: s.x - 14, y: s.y - 30, w: 28, h: 30 }), dmg: 9 * this.S.dmg, kb: 60, ttl: 0.2, hit: new Set(), kind: 'cut', quiet: true }); }
   }
   dashAttack() {
     const s = this.spr, sc = this.sc, f = this.face, crit = this.takeCrit();
@@ -245,7 +250,9 @@ export class Player {
   }
   perfectDodge() {
     const sc = this.sc, s = this.spr;
-    this.dodged = true; this.critT = 2.2; this.inv = Math.max(this.inv, 0.6);
+    this.dodged = true; this.critT = this.S.leech ? 3.2 : 2.2; this.inv = Math.max(this.inv, 0.6);
+    if (this.S.counter) counterSlash(sc);
+    sc.registry.get('run').dodges = (sc.registry.get('run').dodges || 0) + 1;
     this.sp = Math.min(100, this.sp + 25); hud.sp(this.sp, this.S.skillCost);
     sc.slow(0.28, 0.75); sfx.parry(); sc.flash(70, 255, 240, 180);
     sc.fx('ring', s.x, s.y - 16, { tint: 0xfff0a0, scale: 1.2 }); sc.pSpirit.explode(16, s.x, s.y - 16);
@@ -267,6 +274,7 @@ export class Player {
     if (Q.has('god')) dmg = 0;
     dmg = Math.round(dmg * this.S.armor);
     const sc = this.sc, b = this.spr.body;
+    if (this.hp - dmg <= 0 && this.S.lastStand && !this.stood && !pit) { this.stood = true; dmg = this.hp - 1; sc.popText(this.spr.x, this.spr.y - 56, '버텼다!', '#ffd060'); sc.fx('ring', this.spr.x, this.spr.y - 20, { tint: 0xffd060, scale: 1.4 }); }
     this.hp -= dmg; hud.hp(this.hp, this.maxHp); sc.registry.get('run').hits++;
     sc.num(this.spr.x, this.spr.y - 40, dmg, 'r'); sfx.hurt();
     sc.combo = 0; hud.combo(0);

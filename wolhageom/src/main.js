@@ -5,7 +5,9 @@ import { Phaser, BASE_W, BASE_H, FLOOR, V, ANCHOR, $, clamp, rnd, overlap, isTou
 import { sfx, initAudio, playMusic, stopMusic, setMuted, isMuted } from './audio.js';
 import { input, pollInput, clearInput, bindTouch } from './input.js';
 import { STAGES } from './stages.js';
-import { SAVE, loadSave, hasSave, resetSave, writeSave, addSoul, grant, stats, openShrine, SWORDS, TALS } from './save.js';
+import { SAVE, loadSave, hasSave, resetSave, writeSave, addSoul, grant, stats, openShrine, openBless, SWORDS, TALS, BLESS } from './save.js';
+import { checkClash, tickPosture, addPosture, clearPosture, issen, soulBoom, nearestTarget } from './combat.js';
+import { DokBoss, RepBoss } from './bosses.js';
 import { buildBackdrop, buildLevel, updateWorld, hitProps } from './world.js';
 import { Player } from './player.js';
 import { spawnEnemy } from './enemies.js';
@@ -24,7 +26,8 @@ function layout() {
   let sw = W, sh = H;
   if (portrait) {
     sh = H - clamp(H * 0.36, 230, 360);
-    V.W = BASE_W; V.H = clamp(Math.round(BASE_W * sh / sw), BASE_H, 400); // 세로 화면은 하늘을 더 보여 준다
+    // 세로 화면: 조금 당겨 보고(인물이 크게), 남는 높이만큼 하늘을 더 보여 준다 → 아래 빈칸 없이 꽉 찬다
+    V.W = 320; V.H = clamp(Math.round(V.W * sh / sw), BASE_H, 440);
   } else { V.H = BASE_H; V.W = clamp(Math.round(BASE_H * sw / sh), BASE_W, 468); }
   const s = Math.min(sw / V.W, sh / V.H);
   const dw = Math.floor(V.W * s), dh = Math.floor(V.H * s);
@@ -42,19 +45,31 @@ const CREDITS_HTML = `<div class="credits">
 <b>3D 배경·잡몹 (도트로 다시 렌더, 색 보정·축소·외곽선 변경)</b><br>
 Tiered Pagoda · Small Shrine Hall · Andon Floor Lantern · Buddhist Temple Hall · Temple Bell Tower · Cherry Blossom Tree · Torii Gate · Red Fox — Polyfork (polyfork.dev), CC BY 4.0<br>
 Five-tier pagoda — Scenario (AI 생성), CC BY 4.0<br>
-<b>주인공·구미호 여제</b> — Meshy로 직접 생성·리깅·애니메이션 (도트로 다시 렌더)<br>
+<b>주인공·구미호 여제·도깨비 장수·저승 검귀</b> — Meshy로 직접 생성·리깅·애니메이션 (도트로 다시 렌더)<br>
+<b>청도깨비 졸개</b> — Animated ogre by Patch, made with anymove (AI 생성 메시·동작), CC0 1.0 (색·방망이 바꿔 다시 렌더)<br>
 자세한 출처와 링크는 CREDITS.md에 있습니다. 음악·효과음은 WebAudio로 직접 합성했습니다.</div>`;
 
 /* ============ 부팅 ============ */
+// 막을 수 있는 공격 예고에 쓰는 네 갈래 별빛
+function glintTex() {
+  const c = document.createElement('canvas'); c.width = c.height = 23; const g = c.getContext('2d');
+  g.fillStyle = '#fff';
+  for (let i = 0; i < 11; i++) { const w = Math.max(1, 3 - Math.floor(i / 4)); g.fillRect(11 - Math.floor(w / 2), 11 - i, w, 1); g.fillRect(11 - Math.floor(w / 2), 11 + i, w, 1); g.fillRect(11 - i, 11 - Math.floor(w / 2), 1, w); g.fillRect(11 + i, 11 - Math.floor(w / 2), 1, w); }
+  g.fillRect(9, 9, 5, 5);
+  return c;
+}
 const ANIMS = {
   hero: { idle: [5, -1], run: [13, -1], rise: [6, -1], fall: [6, -1], land: [14, 0], atk1: [22, 0], atk2: [22, 0], atk3: [18, 0], dash: [18, 0], hurt: [12, 0], die: [10, 0], skill: [16, 0], air: [20, 0] },
   fox: { idle: [6, -1], run: [14, -1], walk: [10, -1] },
   boss: { idle: [5, -1], cast: [8, -1], raise: [7, 0], shoot: [12, 0], claw: [16, 0], hurt: [10, 0], die: [6, 0], float: [4, -1] },
+  dok: { idle: [5, -1], run: [12, -1], swing: [12, 0], slam: [10, 0], crouch: [8, 0], leap: [10, 0], drop: [10, 0], land: [12, 0], hurt: [10, 0], die: [8, 0] },
+  rep: { idle: [6, -1], run: [14, -1], cut1: [20, 0], cut2: [20, 0], cut3: [18, 0], thrust: [16, 0], rise: [16, 0], charge: [8, 0], hurt: [12, 0], die: [9, 0] },
+  ogre: { idle: [5, -1], walk: [7, -1], smash: [9, 0], slam: [8, 0], hurt: [10, 0] },
 };
 class Boot extends Phaser.Scene {
   constructor() { super('boot'); }
   preload() {
-    for (const k of ['props', 'hero', 'fox', 'boss']) this.load.atlas(k, `assets/${k}.png`, `assets/${k}.json`);
+    for (const k of ['props', 'hero', 'fox', 'boss', 'dok', 'rep', 'ogre']) this.load.atlas(k, `assets/${k}.png`, `assets/${k}.json`);
   }
   create() {
     const T = this.textures;
@@ -71,6 +86,7 @@ class Boot extends Phaser.Scene {
     T.addCanvas('mist', G.mist(512, 48, 21)); T.addCanvas('mist_red', G.mist(512, 48, 22, 0xd86070));
     T.addCanvas('ground', G.ground(2048, 96, 31, [0x15111f, 0x221c36, 0x312a4c, 0x433a64, 0x5a5080])); T.addCanvas('lip', G.lip(256, 6)); T.addCanvas('beam', G.beam(256, 9));
     T.addCanvas('warn', G.warnMark()); T.addCanvas('roof', G.roofTile()); T.addCanvas('eave_l', G.eave(-1)); T.addCanvas('eave_r', G.eave(1)); T.addCanvas('spikes', G.spikes(32)); T.addCanvas('vent', G.vent());
+    T.addCanvas('glint', glintTex());
     const px = T.addCanvas('px', G.pixels());
     px.add('dot', 0, 0, 0, 2, 2); px.add('petal', 0, 4, 0, 3, 2); px.add('ember', 0, 8, 0, 2, 2); px.add('spirit', 0, 12, 0, 2, 2);
     const sheets = {
@@ -111,14 +127,14 @@ class Boot extends Phaser.Scene {
 class Title extends Phaser.Scene {
   constructor() { super('title'); }
   create() {
-    this.st = STAGES[2];
+    this.st = STAGES[STAGES.length - 1];
     buildBackdrop(this, this.st);
     this.cameras.main.setBounds(0, BASE_H - V.H, 2000, V.H).setScroll(60, BASE_H - V.H);
     hud.show(false);
     const cont = hasSave();
     const s = screen(`<div class="panel">
       <div class="logo">月下劍<small>월하검 · 구미호의 사원</small></div>
-      <div class="hint" style="max-width:90%">달이 붉게 물드는 밤, 여우 사원의 아홉 꼬리 여제를 베어라.</div>
+      <div class="hint" style="max-width:90%">달이 붉게 물드는 밤, 도깨비 장수와 저승 검귀를 지나 아홉 꼬리 여제를 베어라.</div>
       <div class="row">${cont ? `<div class="btn" id="go">이어 하기</div>` : `<div class="btn" id="go">시 작</div>`}</div>
       ${cont ? `<div class="hint">혼 ${SAVE.soul} · ${esc(SWORDS[SAVE.eq.sword].name)}${SAVE.eq.tal.length ? ' · ' + SAVE.eq.tal.map(t => esc(TALS[t].name)).join(' · ') : ''}${SAVE.stage ? ` · ${esc(STAGES[SAVE.stage].name)}부터` : ''}</div>` : ''}
       <div class="row">${cont ? `<div class="btn sm" id="nw">처음부터</div>` : ''}<div class="btn sm" id="cr">만든 것들</div><div class="btn sm" id="mu">${isMuted() ? '소리 켜기' : '소리 끄기'}</div></div>
@@ -255,6 +271,7 @@ class Game extends Phaser.Scene {
     pollInput();
     if (input.pressed('pause') && !this.ending && !this.inShop) this.togglePause();
     if (this.paused) return;
+    if (this.finishing) { this.bg.update(this, time); return; }
     let dt = Math.min(delta, 50) / 1000;
     if (this.hitstopT > 0) {
       this.hitstopT -= dt;
@@ -266,9 +283,9 @@ class Game extends Phaser.Scene {
     this.physics.world.timeScale = 1 / k; this.anims.globalTimeScale = k; this.tweens.timeScale = k; this.time.timeScale = k;
     dt *= k;
     this.player.update(dt);
-    for (const e of this.enemies) e.update(dt);
+    for (const e of this.enemies) { e.update(dt); tickPosture(this, e, dt); }
     this.enemies = this.enemies.filter(e => !e.gone);
-    if (this.boss) this.boss.update(dt);
+    if (this.boss) { this.boss.update(dt); tickPosture(this, this.boss, dt); }
     this.updateShots(dt);
     this.updateHitboxes(dt);
     this.updatePickups(dt);
@@ -292,7 +309,10 @@ class Game extends Phaser.Scene {
       } else {
         for (const e of this.targets()) {
           if (s.hit.has(e) || !overlap(r, e.hurtbox())) continue;
-          s.hit.add(e); e.damage(s.dmg, Math.sign(s.vx) * 120, s.kind, { crit: s.deflected }); this.onPlayerHit(e, s.dmg, true);
+          s.hit.add(e);
+          if (e.broken && s.kind === 'skill') { this.issen(e); if (!s.pierce) { s.life = 0; break; } continue; }
+          e.damage(s.dmg, Math.sign(s.vx) * 120, s.kind, { crit: s.deflected }); this.onPlayerHit(e, s.dmg, true, null, s.deflected ? 14 : s.kind === 'skill' ? 10 : 2);
+          if (s.deflected && p.S.hapHeal && p.hp < p.maxHp) { p.hp = Math.min(p.maxHp, p.hp + 8); hud.hp(p.hp, p.maxHp); }
           if (!s.pierce) { s.life = 0; break; }
         }
         if ((s.deflected || s.kind === 'skill') && hitProps(this, r, s.dmg) && !s.pierce) s.life = 0;
@@ -306,8 +326,10 @@ class Game extends Phaser.Scene {
   }
   updateHitboxes(dt) {
     const p = this.player;
+    checkClash(this, dt);
     for (const h of this.hitboxes) {
       h.ttl -= dt; if (h.delay > 0) { h.delay -= dt; continue; }
+      if (h.owner && h.owner.gone) { h.ttl = 0; continue; }
       const r = typeof h.rect === 'function' ? h.rect() : h.rect;
       if (h.hostile) { if (!p.dead && !h.hit.has(p) && overlap(r, p.hurtbox())) { if (p.hurt(h.dmg, h.dir || Math.sign(p.spr.x - (r.x + r.w / 2)) || 1)) h.hit.add(p); } continue; }
       if (h.deflect) for (const s of this.shots) if (s.hostile && s.reflectable && !s.dead && overlap(r, { x: s.spr.x - 6, y: s.spr.y - 6, w: 12, h: 12 })) this.deflect(s);
@@ -315,6 +337,7 @@ class Game extends Phaser.Scene {
       for (const e of this.targets()) {
         if (h.hit.has(e) || !overlap(r, e.hurtbox())) continue;
         h.hit.add(e);
+        if (e.broken && h.kind === 'slash') { this.issen(e); continue; }
         const dir = h.radial !== undefined ? Math.sign(e.hurtbox().x + 6 - h.radial) || 1 : p.face;
         e.damage(h.dmg, (h.kb || 0) * dir, h.kind, { launch: h.launch, crit: h.crit }); this.onPlayerHit(e, h.dmg, !!h.quiet, h);
       }
@@ -322,8 +345,11 @@ class Game extends Phaser.Scene {
     this.hitboxes = this.hitboxes.filter(h => h.ttl > 0);
   }
   targets() { const t = this.enemies.filter(e => !e.dead); if (this.boss && this.boss.hittable()) t.push(this.boss); return t; }
-  onPlayerHit(e, dmg, ranged, h) {
+  onPlayerHit(e, dmg, ranged, h, post) {
     const p = this.player, run = this.registry.get('run');
+    addPosture(this, e, post ?? (h && h.big ? 7 : ranged ? 2 : 4));
+    if (h && h.crit && p.S.leech && p.hp < p.maxHp) { p.hp = Math.min(p.maxHp, p.hp + 5); hud.hp(p.hp, p.maxHp); }
+    if (p.S.chainBolt && (this.combo + 1) % 10 === 0) { const t = nearestTarget(this, p.spr.x, p.spr.y - 20, 260); if (t) this.thunder(t.hurtbox().x + t.hurtbox().w / 2); }
     this.combo++; this.comboT = 1.8; run.maxCombo = Math.max(run.maxCombo, this.combo); hud.combo(this.combo);
     if (this.combo % 15 === 0) { this.popText(p.spr.x, p.spr.y - 50, `${this.combo}연격!`, '#9ad8ff'); this.dropSouls(p.spr.x, p.spr.y - 40, 5); }
     p.sp = Math.min(100, p.sp + (ranged ? 3 : 8) * p.S.spGain); hud.sp(p.sp, p.S.skillCost);
@@ -333,9 +359,34 @@ class Game extends Phaser.Scene {
     if (h && h.thunder && p.S.thunder) this.thunder(e.hurtbox().x + e.hurtbox().w / 2);
     if (!ranged || (h && h.crit)) sfx.hit(h && h.big);
   }
-  onKill() { this.registry.get('run').kills++; }
+  onKill(e) {
+    const p = this.player; this.registry.get('run').kills++;
+    if (e) { clearPosture(e); if (p.S.boom) soulBoom(this, e, p.S.boom); }
+    if (p.S.killSp) { p.sp = Math.min(100, p.sp + p.S.killSp); hud.sp(p.sp, p.S.skillCost); }
+    if (!this.targets().some(t => t.broken)) hud.fin(false);
+  }
+  issen(e) {
+    this.hitstopT = 0; this.slowK = 1; this.slowT = 0; this.anims.globalTimeScale = 1; this.tweens.timeScale = 1; this.time.timeScale = 1; this.physics.world.timeScale = 1;
+    issen(this, e);
+  }
+  // 결계를 풀거나 장수를 쓰러뜨리면: 축복 셋 중 하나
+  blessing(title, then) {
+    if (Q.has('nobless')) { then && then(); return; }
+    this.time.delayedCall(700, () => {
+      if (this.player.dead) return;
+      this.paused = true; this.inShop = true; this.setFrozen(true); sfx.bell();
+      openBless(title, id => {
+        const p = this.player, S = p.S = stats(); const dh = S.maxHp - p.maxHp; p.maxHp = S.maxHp; p.hp = clamp(p.hp + Math.max(0, dh), 1, p.maxHp); p.airDashes = S.airDash;
+        hud.hp(p.hp, p.maxHp); hud.sp(p.sp, S.skillCost);
+        if (id) { hud.banner('축복을 새겼다', BLESS[id].name); this.pSpirit.explode(30, p.spr.x, p.spr.y - 20); this.fx('ring', p.spr.x, p.spr.y - 20, { tint: 0xffd27a, scale: 1.4 }); }
+        this.inShop = false; this.paused = false; this.setFrozen(false);
+        then && then();
+      });
+    });
+  }
   // ---------- 혼·회복 구슬 ----------
   dropSouls(x, y, n) {
+    n = Math.round(n * (this.player ? this.player.S.soulK : 1));
     for (let i = 0; i < n; i++) {
       const s = this.add.sprite(x, y, 'soul').play('soul').setDepth(31).setBlendMode('ADD');
       const a = rnd(-Math.PI * 0.9, -Math.PI * 0.1), v = rnd(60, 160);
@@ -404,7 +455,7 @@ class Game extends Phaser.Scene {
         p.spr.x = clamp(p.spr.x, a.l + 8, a.r - 8);
         if (!this.enemies.some(e => !e.dead && e.arena === a) && !a.pending) {
           if (a.wave < a.waves.length) this.spawnWave(a);
-          else { a.state = 2; this.lock = null; this.relayout(); this.walls.forEach(w => this.tweens.add({ targets: w, alpha: 0, duration: 400, onComplete: () => w.destroy() })); sfx.pickup(); hud.banner('', '결계 해제'); this.dropSouls(p.spr.x, p.spr.y - 60, 15); }
+          else { a.state = 2; this.lock = null; this.relayout(); this.walls.forEach(w => this.tweens.add({ targets: w, alpha: 0, duration: 400, onComplete: () => w.destroy() })); sfx.pickup(); hud.banner('', '결계 해제'); this.dropSouls(p.spr.x, p.spr.y - 60, 15); this.blessing(`${this.st.sub} · 결계를 풀었다`); }
         }
       }
     }
@@ -450,14 +501,16 @@ class Game extends Phaser.Scene {
   }
   victory() {
     const run = this.registry.get('run'), sec = Math.round((Date.now() - run.t0) / 1000);
-    SAVE.cleared = (SAVE.cleared || 0) + 1; SAVE.stage = 0; writeSave();
+    // 다음 여정은 축복 없이 시작한다 (검·부적·수련은 남는다)
+    const blessNames = Object.keys(SAVE.bless || {}).map(k => esc(BLESS[k].name)).join(' · ') || '없음';
+    SAVE.cleared = (SAVE.cleared || 0) + 1; SAVE.stage = 0; SAVE.bless = {}; writeSave();
     const score = (sec < 420 ? 3 : sec < 720 ? 2 : 1) + (run.hits < 8 ? 2 : run.hits < 18 ? 1 : 0) + (run.deaths === 0 ? 1 : 0) + (run.maxCombo >= 25 ? 1 : 0);
     const rank = score >= 7 ? 'S' : score >= 5 ? 'A' : score >= 3 ? 'B' : 'C';
     this.time.delayedCall(3200, () => {
       stopMusic(); sfx.win(); hud.show(false);
       const s = screen(`<div class="panel"><div class="logo" style="font-size:calc(18px*var(--s))">月下 平定<small>달 아래 사원이 고요해졌다</small></div>
         <div class="rank">${rank}</div>
-        <div class="stat">걸린 시간 ${Math.floor(sec / 60)}분 ${sec % 60}초 · 맞은 횟수 ${run.hits} · 최대 연격 ${run.maxCombo} · 쓰러짐 ${run.deaths} · 벤 요괴 ${run.kills}<br>모은 혼 ${SAVE.soul}</div>
+        <div class="stat">걸린 시간 ${Math.floor(sec / 60)}분 ${sec % 60}초 · 맞은 횟수 ${run.hits} · 최대 연격 ${run.maxCombo} · 쓰러짐 ${run.deaths} · 벤 요괴 ${run.kills}<br>합 ${run.clashes || 0} · 간파 ${run.dodges || 0} · 일섬 ${run.issen || 0} · 모은 혼 ${SAVE.soul}<br>새긴 축복 ${blessNames}</div>
         <div class="row"><div class="btn" id="ag">다시 하기</div><div class="btn sm" id="cr">만든 것들</div></div></div>`);
       s.querySelector('#ag').onclick = () => { hideScreen(); this.scene.start('game', { stage: 0, fresh: true }); };
       s.querySelector('#cr').onclick = () => credits(() => { hideScreen(); this.scene.start('title'); });
@@ -466,9 +519,17 @@ class Game extends Phaser.Scene {
   bossIntro() {
     const st = this.st;
     this.lock = { l: 0, r: st.width }; this.relayout();
-    playMusic('boss');
-    this.boss = new Boss(this, st.width * 0.72, 40);
-    this.time.delayedCall(1300, () => { hud.banner('구미호 여제', '월희 月姬', true); });
+    const B = { fox: [Boss, 'boss', '구미호 여제', '월희 月姬', '월희'], dok: [DokBoss, 'dok', '도깨비 장수', '두두리 豆豆里', '두두리'], rep: [RepBoss, 'duel', '저승 검귀', '흑립 黑笠', '흑립'] }[st.boss] || [Boss, 'boss', '구미호 여제', '월희 月姬', '월희'];
+    playMusic(B[1]); hud.bossName(B[2], B[4]); hud.posture(0);
+    this.boss = new B[0](this, st.width * 0.72, 40);
+    this.time.delayedCall(1300, () => { hud.banner(B[2], B[3], true); });
+  }
+  // 장수를 쓰러뜨림 (마지막 장이 아니면): 혼, 축복, 다음 장
+  bossDown(name) {
+    const p = this.player; hud.boss(false); hud.fin(false); this.lock = null; this.relayout();
+    this.time.delayedCall(1200, () => { sfx.win(); hud.banner('쓰러뜨렸다', name); });
+    const c = name.charCodeAt(name.length - 1) - 0xac00, josa = c >= 0 && c < 11172 && c % 28 ? '을' : '를';
+    this.blessing(`${name}${josa} 베었다`, () => this.time.delayedCall(900, () => { if (!p.dead) this.nextStage(); }));
   }
 }
 

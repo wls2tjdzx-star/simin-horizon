@@ -1,6 +1,7 @@
 // 월하검 — 보스: 구미호 여제 월희
 import { FLOOR, ANCHOR, clamp, rnd, hud } from './core.js';
 import { sfx, playMusic, stopMusic } from './audio.js';
+import { initPosture, glint } from './combat.js';
 
 export class Boss {
   constructor(sc, x, y) {
@@ -14,6 +15,24 @@ export class Boss {
     this.home = { x, y: FLOOR }; this.wait = 0; this.co = this.intro(); this.t = 0; this.last = '';
     this.shadow = sc.add.ellipse(x, FLOOR + 1, 40, 6, 0x000000, 0.4).setDepth(7);
     this.facePlayer = true; this.dazed = false;
+    initPosture(this, 150, 9, { boss: true });
+  }
+  // 기세가 무너지면 땅에 내려앉아 무릎 꿇는다 → 일섬 기회
+  onBreak() {
+    const sc = this.sc, s = this.spr;
+    sc.tweens.killTweensOf(s); this.tailAim = null; this.tailReach = 1; this.facePlayer = true; this.dazed = false; s.anims.resume();
+    this.co = this.brokenCo(); this.wait = 0;
+  }
+  *brokenCo() {
+    const sc = this.sc, s = this.spr;
+    this.play('hurt'); sc.tweens.add({ targets: s, y: FLOOR - 2, duration: 200, ease: 'Quad.easeIn' }); s.setAlpha(1);
+    while (this.broken || this.sc.finishing) yield 0.1;
+    this.play('float'); yield 0.5;
+  }
+  onClash(dir) {
+    const sc = this.sc, s = this.spr;
+    sc.tweens.add({ targets: s, x: clamp(s.x + dir * 26, 30, sc.st.width - 30), duration: 160, ease: 'Quad.easeOut' });
+    s.setTintFill(0xffffff); this.flashT = 0.08; s.anims.resume();
   }
   hittable() { return !this.inv && !this.dead && this.spr.alpha > 0.5; }
   hurtbox() { const s = this.spr; return { x: s.x - 14, y: s.y - this.h, w: 28, h: this.h }; }
@@ -86,11 +105,11 @@ export class Boss {
       const p = sc.player, side = p.face > 0 ? -1 : 1;
       s.x = clamp(p.spr.x + side * 46, 30, sc.st.width - 30); s.y = FLOOR - 4; this.face = -side;
       sc.pPetal.explode(20, s.x, s.y - 30); sc.tweens.add({ targets: s, alpha: 1, duration: 120 }); this.inv = false;
-      this.facePlayer = false; this.play('claw'); s.anims.pause(); this.telegraph(0xffffff); yield this.phase === 1 ? 0.45 : 0.32;
+      this.facePlayer = false; this.play('claw'); s.anims.pause(); this.telegraph(0xffffff); glint(sc, s.x + this.face * 20, s.y - this.h * 0.8); yield this.phase === 1 ? 0.5 : 0.36;
       s.anims.resume(); sfx.swing(3);
       const f = this.face, x = s.x;
       sc.fx('claw', x + f * 34, s.y - 34, { flip: f < 0 });
-      sc.addHitbox({ rect: { x: f > 0 ? x : x - 74, y: s.y - 60, w: 74, h: 60 }, dmg: 18, ttl: 0.14, hostile: true, hit: new Set(), dir: f });
+      sc.addHitbox({ rect: { x: f > 0 ? x : x - 74, y: s.y - 60, w: 74, h: 60 }, dmg: 18, ttl: 0.14, hostile: true, hit: new Set(), dir: f, parry: true, owner: this, postDmg: 34 });
       sc.shake(120, 2); yield 0.4; this.facePlayer = true;
     }
     yield* this.daze(this.phase === 1 ? 1.3 : 0.9);
@@ -126,7 +145,7 @@ export class Boss {
     sfx.yelp(); yield 1.0; this.play('float'); yield 0.4;
   }
   damage(dmg, kb, kind, opt = {}) {
-    if (!this.hittable()) return;
+    if (!this.hittable() && !opt.issen) return;
     const s = this.spr, sc = this.sc;
     if (this.dazed) dmg *= 1.5;
     this.hp -= dmg; sc.num(s.x + rnd(-8, 8), s.y - this.h - 4, dmg, opt.crit || this.dazed || kind === 'skill' ? 'g' : '');
@@ -134,7 +153,7 @@ export class Boss {
     sc.fx('spark', s.x + rnd(-10, 10), s.y - this.h * rnd(0.3, 0.8), { angle: rnd(0, 90), scale: opt.crit ? 1.8 : 1.2 });
     sc.pDot.explode(8, s.x, s.y - this.h * 0.5);
     hud.boss(true, this.hp / this.maxHp);
-    if (this.phase === 1 && this.hp <= this.maxHp * 0.5) { this.phase = 2; this.dazed = false; this.co = this.transform(); this.wait = 0; sc.tweens.killTweensOf(s); }
+    if (this.phase === 1 && this.hp <= this.maxHp * 0.5) { this.phase = 2; this.dazed = false; this.brokenT = 0; this.co = this.transform(); this.wait = 0; sc.tweens.killTweensOf(s); }
     if (this.hp <= 0) this.die();
   }
   *transform() {

@@ -1,11 +1,13 @@
 // 월하검 — 잡몹: 여우 정령·푸른 여우·붉은 여우 대장 / 도깨비불 / 등롱 귀신 / 부적 요괴
 import { FLOOR, ANCHOR, clamp, rnd, overlap } from './core.js';
 import { sfx } from './audio.js';
+import { initPosture, glint, clearPosture } from './combat.js';
 
 export function spawnEnemy(sc, type, x, y) {
   if (type === 'wisp') return new Wisp(sc, x, y || 120);
   if (type === 'lamp') return new Lamp(sc, x, y || FLOOR);
   if (type === 'tal') return new Talisman(sc, x, y || 110);
+  if (type === 'ogre') return new Ogre(sc, x, y || FLOOR);
   return new Fox(sc, x, y || FLOOR, type);
 }
 // 공통: 맞으면 하얗게 번쩍, 숫자, 불꽃
@@ -33,7 +35,10 @@ class Fox {
     s.play('fox_idle');
     this.shadow = sc.add.ellipse(x, y, 26 * k, 4, 0x000000, 0.4).setDepth(8);
     this.state = 'patrol'; this.t = rnd(0, 1); this.home = x; this.dir = Math.random() < 0.5 ? -1 : 1; this.cool = rnd(0.3, 1.0); this.chain = 0;
+    if (this.elite) initPosture(this, 55, 12);
   }
+  onBreak() { if (this.hb) this.hb.ttl = 0; this.state = 'broken'; this.t = 0; this.spr.body.setVelocityX(0); this.spr.play('fox_idle', true); }
+  onRecover() { if (!this.dead) { this.state = 'chase'; this.cool = 0.5; } }
   hurtbox() { const b = this.spr.body; return { x: b.x - 2, y: b.y - 6, w: b.width + 4, h: b.height + 6 }; }
   update(dt) {
     if (this.gone) return;
@@ -92,8 +97,11 @@ class Fox {
       case 'hurt':
         if (this.t > (this.launched ? 0.5 : 0.26) && ground) { this.state = 'chase'; this.launched = false; }
         break;
+      case 'broken':
+        b.setVelocityX(0); if (Math.random() < dt * 8) sc.fx('spark', s.x + rnd(-8, 8), s.y - 26 * s.scaleY, { tint: 0xffd060, scale: 0.6 });
+        break;
     }
-    if (this.state !== 'lunge' && this.state !== 'hurt' && overlap(this.hurtbox(), p.hurtbox())) p.hurt(this.elite ? 10 : 6, Math.sign(dx) || 1);
+    if (this.state !== 'lunge' && this.state !== 'hurt' && this.state !== 'broken' && overlap(this.hurtbox(), p.hurtbox())) p.hurt(this.elite ? 10 : 6, Math.sign(dx) || 1);
     s.setFlipX(this.face < 0);
   }
   crouch() {
@@ -105,6 +113,7 @@ class Fox {
     const s = this.spr, sc = this.sc;
     this.hp -= dmg; hitFx(sc, this, s.x, s.y - 22 * s.scaleY, dmg, opt);
     if (this.hp <= 0) return this.die(kb);
+    if (this.state === 'broken') return;
     const armor = this.elite && (this.state === 'lunge' || this.state === 'crouch');
     if (armor) return; // 대장은 덮치는 중엔 밀리지 않는다
     if (this.hb) this.hb.ttl = 0;
@@ -115,6 +124,7 @@ class Fox {
   }
   die(kb) {
     this.dead = true; const s = this.spr, sc = this.sc;
+    if (this.hb) this.hb.ttl = 0;
     s.body.setVelocity((kb || 0) * 1.3, -160); s.body.checkCollision.none = true;
     sc.onKill(this);
     sc.time.delayedCall(240, () => {
@@ -278,5 +288,110 @@ class Talisman {
       for (let i = 0; i < 10; i++) { const q = sc.add.rectangle(s.x + rnd(-5, 5), s.y + rnd(-10, 10), 3, 3, i % 3 ? 0xf2d070 : 0xc8202a).setDepth(30); sc.tweens.add({ targets: q, x: q.x + rnd(-40, 40), y: q.y + rnd(10, 50), angle: rnd(-300, 300), alpha: 0, duration: rnd(500, 900), onComplete: () => q.destroy() }); }
       sfx.fire(); sc.dropSouls(s.x, s.y, this.souls); s.destroy(); this.glow.destroy(); this.gone = true;
     }
+  }
+}
+
+/* ---------------- 청도깨비 졸개: 무겁고 느리다. 하얀 내려치기는 합으로, 붉은 땅울림은 도약으로 ---------------- */
+class Ogre {
+  constructor(sc, x, y) {
+    this.sc = sc; this.hp = this.maxHp = 170; this.face = -1; this.souls = 20;
+    const A = ANCHOR.ogre;
+    const s = this.spr = sc.enemyGroup.create(x, y, 'ogre', 'idle_0');
+    s.setOrigin(0.5, A.feet / A.h).setDepth(15);
+    s.body.setSize(28, 54, false); s.body.setOffset(A.w / 2 - 14, A.feet - 54); s.body.setMaxVelocity(300, 600);
+    s.play('ogre_idle');
+    this.shadow = sc.add.ellipse(x, y, 40, 5, 0x000000, 0.45).setDepth(8);
+    this.state = 'patrol'; this.t = 0; this.cool = rnd(0.4, 1.0); this.home = x;
+    initPosture(this, 70, 14);
+  }
+  hurtbox() { const b = this.spr.body; return { x: b.x - 3, y: b.y - 4, w: b.width + 6, h: b.height + 4 }; }
+  play(a) { this.spr.play('ogre_' + a, true); }
+  update(dt) {
+    if (this.gone) return;
+    const s = this.spr, b = s.body, p = this.sc.player, sc = this.sc;
+    this.shadow.setPosition(s.x, s.y).setVisible(!this.dead);
+    if (this.flashT > 0) { this.flashT -= dt; if (this.flashT <= 0) s.clearTint(); }
+    if (this.dead) return;
+    this.t += dt; this.cool -= dt;
+    const dx = p.spr.x - s.x, adx = Math.abs(dx), dy = p.spr.y - s.y;
+    switch (this.state) {
+      case 'patrol':
+        b.setVelocityX(0); this.play('idle');
+        if ((adx < 230 || this.aggro) && Math.abs(dy) < 90 && !p.dead) { this.state = 'walk'; this.t = 0; }
+        break;
+      case 'walk':
+        this.face = Math.sign(dx) || this.face;
+        b.setVelocityX(this.face * 40); this.play('walk');
+        if (b.blocked.left || b.blocked.right) b.setVelocityX(0);
+        if (this.cool <= 0 && adx < 66 && Math.abs(dy) < 50) this.windup('smash');
+        else if (this.cool <= 0 && adx > 90 && adx < 200 && Math.random() < dt * 1.2) this.windup('slam');
+        break;
+      case 'smash': {
+        b.setVelocityX(0);
+        if (!this.g1 && this.t > 0.12) { this.g1 = true; glint(sc, s.x + this.face * 10, s.y - 66); s.setTintFill(0xffffff); this.flashT = 0.07; }
+        if (!this.fired && this.t > 0.56) {
+          this.fired = true; sfx.thud(); sc.shake(140, 2.4);
+          const f = this.face; sc.fx('puff', s.x + f * 40, s.y - 4, { blend: false, scale: 1.4 });
+          sc.addHitbox({ rect: { x: f > 0 ? s.x + 2 : s.x - 66, y: s.y - 70, w: 64, h: 70 }, dmg: 18, ttl: 0.12, hostile: true, hit: new Set(), dir: f, parry: true, owner: this, postDmg: 30 });
+        }
+        if (this.t > 1.25) this.recover();
+        break;
+      }
+      case 'slam': {
+        b.setVelocityX(0);
+        if (!this.g1 && this.t > 0.1) { this.g1 = true; glint(sc, s.x, s.y - 70, true); s.setTintFill(0xff4050); this.flashT = 0.08; }
+        if (this.t > 0.3 && this.t < 0.6 && Math.random() < dt * 20) sc.pEmber.explode(2, s.x + rnd(-14, 14), s.y - rnd(10, 60));
+        if (!this.fired && this.t > 0.66) {
+          this.fired = true; sfx.boom(); sc.shake(260, 4.5); sc.pDot.explode(16, s.x, s.y - 2);
+          sc.fx('ring', s.x, s.y - 4, { tint: 0x7ce8ff, scale: 1.6 });
+          sc.addHitbox({ rect: { x: s.x - 50, y: s.y - 22, w: 100, h: 22 }, dmg: 16, ttl: 0.1, hostile: true, hit: new Set() });
+          for (const d of [-1, 1]) {
+            const w = sc.add.sprite(s.x + d * 26, FLOOR - 8, 'ff_b').play('ff_b').setDepth(41).setBlendMode('ADD').setScale(1.6, 1.3);
+            sc.shot({ spr: w, vx: d * 175, vy: 0, r: 8, dmg: 13, life: 1.4, hostile: true, ghost: true });
+          }
+        }
+        if (this.t > 1.5) this.recover();
+        break;
+      }
+      case 'recover':
+        b.setVelocityX(0); if (this.t > 0.55) { this.state = 'walk'; this.t = 0; }
+        break;
+      case 'stagger':
+        b.setVelocityX(b.velocity.x * 0.85); if (this.t > 0.6) { this.state = 'walk'; this.t = 0; this.cool = rnd(0.5, 0.9); }
+        break;
+      case 'broken':
+        b.setVelocityX(0); if (Math.random() < dt * 8) sc.fx('spark', s.x + rnd(-10, 10), s.y - 60, { tint: 0xffd060, scale: 0.7 });
+        break;
+    }
+    if ((this.state === 'walk' || this.state === 'patrol') && overlap(this.hurtbox(), p.hurtbox())) p.hurt(8, Math.sign(dx) || 1);
+    s.setFlipX(this.face < 0);
+  }
+  windup(kind) {
+    this.state = kind; this.t = 0; this.fired = false; this.g1 = false; this.spr.body.setVelocityX(0);
+    this.face = Math.sign(this.sc.player.spr.x - this.spr.x) || this.face; this.play(kind);
+  }
+  recover() { this.state = 'recover'; this.t = 0; this.cool = rnd(1.0, 1.8); this.play('idle'); }
+  onClash(dir) { this.state = 'stagger'; this.t = 0; this.play('hurt'); this.spr.body.setVelocityX(dir * 120); this.spr.setTintFill(0xffffff); this.flashT = 0.08; }
+  onBreak() { this.state = 'broken'; this.t = 0; this.play('hurt'); this.spr.anims.stopOnFrame(this.spr.anims.currentAnim.frames[2]); }
+  onRecover() { if (!this.dead) { this.state = 'walk'; this.t = 0; this.cool = 0.6; } }
+  damage(dmg, kb, kind, opt = {}) {
+    if (this.dead) return;
+    const s = this.spr, sc = this.sc;
+    if (this.state === 'broken' && !opt.issen) dmg *= 1.2;
+    this.hp -= dmg; hitFx(sc, this, s.x, s.y - 50, dmg, opt);
+    if (this.hp <= 0) return this.die(kb);
+    // 무겁다: 공격 중엔 꿈쩍도 않고, 평소엔 살짝 밀린다
+    if (this.state === 'walk' || this.state === 'patrol' || this.state === 'recover') { s.body.setVelocityX((kb || 0) * 0.25); if (this.state === 'patrol') { this.state = 'walk'; this.t = 0; } }
+  }
+  die(kb) {
+    this.dead = true; const s = this.spr, sc = this.sc;
+    s.body.setVelocity((kb || 0) * 0.5, -80); s.body.checkCollision.none = true; s.body.setAllowGravity(false);
+    clearPosture(this); sc.onKill(this); this.play('hurt');
+    sc.tweens.add({ targets: s, angle: -this.face * 80, y: s.y + 6, alpha: 0.2, duration: 520, ease: 'Quad.easeIn' });
+    sc.time.delayedCall(520, () => {
+      sc.pSpirit.explode(24, s.x, s.y - 20); sc.fx('ff_b', s.x, s.y - 20, { scale: 2.2, repeat: 0 }); sfx.boom(); sc.shake(160, 2.5);
+      sc.dropSouls(s.x, s.y - 20, this.souls); if (Math.random() < 0.6) sc.dropHeal(s.x, s.y - 20);
+      s.destroy(); this.shadow.destroy(); this.gone = true;
+    });
   }
 }

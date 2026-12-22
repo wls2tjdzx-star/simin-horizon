@@ -21,12 +21,30 @@ export const UPS = {
   triple: { name: '삼월참', mark: '參', desc: '월광참이 세 갈래로 나간다', price: [180] },
   air: { name: '비연', mark: '燕', desc: '공중 질풍 +1회', price: [100] },
 };
+// 축복(祝福): 결계를 풀거나 장수를 쓰러뜨릴 때마다 셋 중 하나를 고른다. 한 판 동안 쌓인다.
+export const BLESS = {
+  wolsa: { name: '초승 잔월', mark: '弦', desc: '3연격 마지막 타가 초승달 검기를 날린다.', up: '검기 두 줄기', max: 2 },
+  ganpa: { name: '간파 반격', mark: '見', desc: '간파(공격 직전 질풍)에 성공하면 자동으로 반격 베기.', max: 1 },
+  hon: { name: '혼불 폭발', mark: '爆', desc: '쓰러뜨린 적이 터지며 주변 적에게 피해.', up: '폭발 더 크게', max: 2 },
+  jijin: { name: '지진 낙검', mark: '震', desc: '내려찍기 충격파가 땅을 타고 양옆으로 퍼진다.', max: 1 },
+  yeon: { name: '제비 날개', mark: '燕', desc: '공중 질풍 +1 · 도약 조금 더 높이.', max: 2 },
+  hap: { name: '합의 기운', mark: '合', desc: '합·되받아치기에 성공하면 체력 8 회복, 기력 +15.', max: 1 },
+  oe: { name: '외날', mark: '孤', desc: '피해 ×1.35 · 대신 최대 체력 −25%.', max: 1 },
+  jil: { name: '질풍노도', mark: '疾', desc: '베기 속도 +15% · 이동 속도 +10%.', up: '한 번 더', max: 2 },
+  hyeol: { name: '혈월', mark: '血', desc: '치명타가 체력 5를 흡수. 간파 뒤 치명 시간 +1초.', max: 1 },
+  noe: { name: '연격 낙뢰', mark: '霆', desc: '연격이 10을 넘길 때마다 가까운 적에게 벼락.', max: 1 },
+  gise: { name: '기세 꺾기', mark: '崩', desc: '기세 피해 ×1.5 — 일섬이 더 빨리 열린다.', up: '×2', max: 2 },
+  bok: { name: '복주머니', mark: '福', desc: '혼 ×1.5 · 적을 쓰러뜨리면 기력 +6.', max: 1 },
+  geum: { name: '금강', mark: '剛', desc: '받는 피해 −15%. 장마다 한 번, 쓰러질 피해를 버틴다.', max: 1 },
+  dolp: { name: '돌파베기', mark: '突', desc: '질풍으로 스치는 적을 벤다.', max: 1 },
+};
 const KEY = 'wolhageom.v1';
-const fresh = () => ({ soul: 0, swords: ['wolha'], tals: [], up: { hp: 0, blade: 0, triple: 0, air: 0 }, eq: { sword: 'wolha', tal: [] }, cleared: 0, opened: [], stage: 0 });
+const fresh = () => ({ soul: 0, swords: ['wolha'], tals: [], up: { hp: 0, blade: 0, triple: 0, air: 0 }, eq: { sword: 'wolha', tal: [] }, cleared: 0, opened: [], stage: 0, bless: {} });
 export let SAVE = fresh();
 export function loadSave() {
   try { const d = JSON.parse(localStorage.getItem(KEY) || 'null'); if (d && d.eq) SAVE = Object.assign(fresh(), d, { up: Object.assign(fresh().up, d.up) }); } catch (e) { /* 저장소 없음: 새로 시작 */ }
   if (Q.has('soul')) SAVE.soul = +Q.get('soul') || 0;
+  if (Q.has('bless')) for (const id of Q.get('bless').split(',')) if (BLESS[id]) SAVE.bless[id] = Math.min(BLESS[id].max, (SAVE.bless[id] || 0) + 1);
   return SAVE;
 }
 export function hasSave() { return SAVE.soul > 0 || SAVE.swords.length > 1 || SAVE.tals.length > 0 || Object.values(SAVE.up).some(v => v > 0); }
@@ -39,11 +57,13 @@ export function grant(kind, id) { // 보물상자 보상
   writeSave();
 }
 export function stats() {
-  const s = SAVE, sw = SWORDS[s.eq.sword] || SWORDS.wolha, has = id => s.eq.tal.includes(id);
+  const s = SAVE, sw = SWORDS[s.eq.sword] || SWORDS.wolha, has = id => s.eq.tal.includes(id), b = s.bless || {};
   return {
-    maxHp: 100 + 20 * s.up.hp, dmg: sw.dmg * (1 + 0.12 * s.up.blade), spd: sw.spd, size: sw.size, kb: sw.kb, spGain: sw.sp, tint: sw.tint,
-    skillCost: has('wol') ? 35 : 50, triple: s.up.triple > 0, airDash: 1 + s.up.air,
-    heal: has('heup'), thunder: has('noe'), foxTrail: has('ho'), armor: has('cheol') ? 0.75 : 1,
+    maxHp: Math.round((100 + 20 * s.up.hp) * (b.oe ? 0.75 : 1)), dmg: sw.dmg * (1 + 0.12 * s.up.blade) * (b.oe ? 1.35 : 1), spd: sw.spd * (1 + 0.15 * (b.jil || 0)), size: sw.size, kb: sw.kb, spGain: sw.sp, tint: sw.tint,
+    skillCost: has('wol') ? 35 : 50, triple: s.up.triple > 0, airDash: 1 + s.up.air + (b.yeon || 0),
+    heal: has('heup'), thunder: has('noe'), foxTrail: has('ho'), armor: (has('cheol') ? 0.75 : 1) * (b.geum ? 0.85 : 1),
+    move: 1 + 0.1 * (b.jil || 0), jumpK: 1 + 0.06 * (b.yeon || 0), crescent: b.wolsa || 0, counter: !!b.ganpa, boom: b.hon || 0, quake: !!b.jijin,
+    hapHeal: !!b.hap, leech: !!b.hyeol, chainBolt: !!b.noe, postureK: 1 + 0.5 * (b.gise || 0), soulK: b.bok ? 1.5 : 1, killSp: b.bok ? 6 : 0, lastStand: !!b.geum, dashCut: !!b.dolp,
   };
 }
 
@@ -94,4 +114,36 @@ export function openShrine(onClose) {
   };
   const close = () => { input.onAny = null; hideScreen(); sfx.ui(); writeSave(); onClose && onClose(); };
   draw();
+}
+
+/* ---------------- 축복 고르기 (셋 중 하나) ---------------- */
+export function openBless(title, onDone) {
+  const b = SAVE.bless = SAVE.bless || {};
+  const pool = Object.keys(BLESS).filter(id => (b[id] || 0) < BLESS[id].max);
+  for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+  const ch = pool.slice(0, 3);
+  if (!ch.length) { onDone && onDone(null); return; }
+  let sel = 0, done = false;
+  const s = screen(`<div class="bless">
+    <div class="bhead"><small>${esc(title)}</small><b>달빛의 축복</b><span>하나를 골라 몸에 새긴다</span></div>
+    <div class="bcards">${ch.map((id, i) => { const d = BLESS[id], lv = b[id] || 0; return `<div class="bcard" data-i="${i}"><span class="mk">${esc(d.mark)}</span><b>${esc(d.name)}</b>${d.max > 1 ? `<i>${'◆'.repeat(lv + 1)}${'◇'.repeat(d.max - lv - 1)}</i>` : ''}<p>${esc(lv && d.up ? d.up : d.desc)}</p></div>`; }).join('')}</div>
+    <div class="hint">${Object.keys(b).length ? '새긴 축복: ' + Object.entries(b).map(([k, v]) => esc(BLESS[k].name) + (v > 1 ? '×' + v : '')).join(' · ') : '축복은 이번 여정 동안 계속된다'}</div></div>`, 'blessbg');
+  const els = [...s.querySelectorAll('.bcard')];
+  const focus = () => els.forEach((e, i) => e.classList.toggle('focus', i === sel));
+  const take = i => {
+    if (done) return; done = true; const id = ch[i];
+    b[id] = (b[id] || 0) + 1; writeSave(); sfx.buy();
+    els[i].classList.add('taken');
+    setTimeout(() => { input.onAny = null; hideScreen(); onDone && onDone(id); }, 420);
+  };
+  els.forEach((e, i) => { e.onclick = () => take(i); e.onmouseenter = () => { sel = i; focus(); }; });
+  focus();
+  // 방금 누르던 베기가 바로 고르기로 새지 않게 잠깐 기다린다
+  setTimeout(() => {
+    input.onAny = a => {
+      if (a === 'left' || a === 'up') sel = (sel + ch.length - 1) % ch.length; else if (a === 'right' || a === 'down') sel = (sel + 1) % ch.length;
+      else if (a === 'attack' || a === 'jump') { take(sel); return; } else return;
+      sfx.ui(); focus();
+    };
+  }, 350);
 }

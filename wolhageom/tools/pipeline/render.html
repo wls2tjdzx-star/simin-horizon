@@ -59,7 +59,20 @@ window.renderModel = async function(opts){
       root.updateMatrixWorld(true);
       const ws = new THREE.Vector3(); hand.getWorldScale(ws); const k = 1/ws.x;
       const g = new THREE.Group();
-      const steel = new THREE.MeshToonMaterial({color:0xe8f0ff, emissive:0x5a78ff, emissiveIntensity:0.55});
+      const kind = opts.sword.kind||'jian';
+      if(kind==='club'){
+        const wood = new THREE.MeshToonMaterial({color:opts.sword.color??0x7a4a22}), iron = new THREE.MeshToonMaterial({color:0x9aa0b0, emissive:0x202030});
+        const L = opts.sword.len||1.1;
+        const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.045, L, 7), wood); shaft.position.y = L/2 - 0.12; g.add(shaft);
+        for(let i=0;i<9;i++){ const st=new THREE.Mesh(new THREE.ConeGeometry(0.035,0.09,4), iron); const a=i*2.3, yy=L*0.45+ (i%3)*L*0.15;
+          st.position.set(Math.cos(a)*0.1, yy, Math.sin(a)*0.1); st.rotation.set(Math.sin(a)*1.57, 0, -Math.cos(a)*1.57); g.add(st); }
+        const band = new THREE.Mesh(new THREE.CylinderGeometry(0.115,0.115,0.05,7), iron); band.position.y = L*0.35; g.add(band);
+        const r0 = opts.sword.pos||[0,0.08,0];
+        if(opts.sword.dir) g.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), new THREE.Vector3(...opts.sword.dir).normalize());
+        g.position.set(r0[0]*k, r0[1]*k, r0[2]*k); g.scale.setScalar(k*(opts.sword.scale||1)); hand.add(g);
+      } else {
+      const dark = kind==='dark';
+      const steel = dark ? new THREE.MeshToonMaterial({color:0x2a2030, emissive:0xc02040, emissiveIntensity:0.6}) : new THREE.MeshToonMaterial({color:0xe8f0ff, emissive:0x5a78ff, emissiveIntensity:0.55});
       const gold = new THREE.MeshToonMaterial({color:0xe0a840});
       const grip = new THREE.MeshToonMaterial({color:0x4a1a1a});
       const L = opts.sword.len||0.82;
@@ -71,6 +84,7 @@ window.renderModel = async function(opts){
       const r = opts.sword.rot||[0,0,0], pz = opts.sword.pos||[0,0.08,0];
       if(opts.sword.dir) g.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), new THREE.Vector3(...opts.sword.dir).normalize()); else g.rotation.set(r[0]*Math.PI/180, r[1]*Math.PI/180, r[2]*Math.PI/180); g.position.set(pz[0]*k, pz[1]*k, pz[2]*k); g.scale.setScalar(k);
       hand.add(g);
+      }
     }
   }
   root.updateMatrixWorld(true);

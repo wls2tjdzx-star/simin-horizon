@@ -24,6 +24,10 @@ export const hud = {
     if (gain) { const c = $('soulc'); c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); }
   },
   boss(on, v = 1) { $('bossbar').style.display = on ? 'block' : 'none'; const p = (clamp(v, 0, 1) * 100).toFixed(1) + '%'; $('bhp').style.width = p; $('bhpg').style.width = p; },
+  bossName(sub, name) { $('bossname').textContent = name; $('bossbar').querySelector('small').textContent = sub; },
+  posture(v) { const e = $('bpost'); $('bpo').style.width = (clamp(v, 0, 1) * 100).toFixed(1) + '%'; e.classList.toggle('full', v >= 1); },
+  fin(on) { $('fin').classList.toggle('on', !!on); },
+  issen() { const e = $('issen'); e.className = ''; void e.offsetWidth; e.className = 'on'; },
   combo(n) { const c = $('combo'); if (n >= 3) { c.innerHTML = n + '<small>연격</small>'; c.style.opacity = 1; } else c.style.opacity = 0; },
   banner(sub, title, boss = false) { const b = $('banner'); b.querySelector('.s').textContent = sub; b.querySelector('.t').textContent = title; b.className = ''; void b.offsetWidth; b.className = 'show' + (boss ? ' boss' : ''); },
   hint(text) { const h = $('hint'); if (text) { h.textContent = text; h.classList.add('on'); } else h.classList.remove('on'); },
@@ -33,13 +37,15 @@ export function screen(html, cls = '') { const s = $('screen'); s.className = 'o
 export function hideScreen() { $('screen').className = ''; $('screen').innerHTML = ''; }
 export const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-export const KEYS_HINT = isTouch ? '왼쪽 원: 이동 (위로 밀면 기도·올려베기, 아래로 밀면 내려찍기) · 오른쪽: 베기 / 도약 / 질풍 / 월광' :
-  '<b>←→</b> 이동 · <b>Z/J</b> 베기 · <b>↑+Z</b> 올려베기 · <b>공중 ↓+Z</b> 내려찍기 · <b>질풍 중 Z</b> 돌진베기<br><b>X/K/Space</b> 도약(2단·벽 차기) · <b>C/L/Shift</b> 질풍 · <b>V/I</b> 월광참 · <b>↑</b> 산신각에서 기도 · <b>Esc</b> 멈춤';
+export const KEYS_HINT = isTouch ? '왼쪽 원: 이동 (위로 밀면 기도·올려베기, 아래로 밀면 내려찍기) · 오른쪽: 베기 / 도약 / 질풍 / 월광<br><b>하얀 별빛</b> 공격은 베기로 맞받아쳐 <b>합</b> · <b>붉은 危</b>는 피하기 · 기세가 무너지면 <b>일섬</b>' :
+  '<b>←→</b> 이동 · <b>Z/J</b> 베기 · <b>↑+Z</b> 올려베기 · <b>공중 ↓+Z</b> 내려찍기 · <b>질풍 중 Z</b> 돌진베기<br><b>X/K/Space</b> 도약(2단·벽 차기) · <b>C/L/Shift</b> 질풍 · <b>V/I</b> 월광참 · <b>↑</b> 산신각에서 기도 · <b>Esc</b> 멈춤<br><b>하얀 별빛</b> 공격은 그 순간 베어 <b>합</b> · <b>붉은 危</b>는 피하기 · 기세가 무너지면 베어서 <b>일섬</b>';
 // 세계 안 안내 글 (키보드/터치에 따라)
 export const T = isTouch ? {
   move: '◀ ▶ 이동 · 도약 두 번 = 2단 도약', atk: '베기 연타 = 3연격 · 위로 밀고 베기 = 올려베기', plunge: '공중에서 아래로 밀고 베기 = 내려찍기\n적을 밟으면 다시 튀어 오른다',
   wall: '벽에 붙어 도약 = 벽 차기', parry: '날아오는 여우불을 베면 되받아친다', dodge: '공격 직전에 질풍 = 간파 (느려지고 기력 회복)', pray: '산신각: 위로 밀어 기도', crack: '금 간 벽은 부술 수 있다',
+  clash: '하얗게 번쩍이는 공격 = 베기로 맞받아쳐 합!\n붉은 危 = 막을 수 없다, 피하라', fin: '합으로 기세를 무너뜨리면\n베어서 일섬',
 } : {
   move: '←→ 이동 · X 두 번 = 2단 도약', atk: 'Z 연타 = 3연격 · ↑+Z = 올려베기', plunge: '공중에서 ↓+Z = 내려찍기\n적을 밟으면 다시 튀어 오른다',
   wall: '벽에 붙어 X = 벽 차기', parry: '날아오는 여우불을 베면 되받아친다', dodge: '공격 직전에 C(질풍) = 간파 (느려지고 기력 회복)', pray: '산신각: ↑ 눌러 기도', crack: '금 간 벽은 부술 수 있다',
+  clash: '하얗게 번쩍이는 공격 = 그 순간 Z로 맞받아쳐 합!\n붉은 危 = 막을 수 없다, 피하라', fin: '합으로 기세를 무너뜨리면\n베어서 일섬',
 };

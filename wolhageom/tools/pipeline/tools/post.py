@@ -26,6 +26,15 @@ def grade(a, m, g):
     """g: {"sat":1.0,"con":1.0,"bri":0,"lift":[r,g,b]}"""
     if not g: return a
     rgb = a[..., :3].astype(np.float32)
+    if 'hue' in g:  # 색상 회전(도) — 녹색 오우거를 청도깨비로
+        import colorsys
+        h0 = g['hue'] / 360.0; flat = rgb.reshape(-1, 3) / 255.0
+        lo, hi = g.get('hue_range', [0, 360]); lo /= 360.0; hi /= 360.0; sb = g.get('hue_sat', 1.0)
+        def f(hh, ss, vv):
+            if lo <= hh <= hi: return colorsys.hsv_to_rgb((hh + h0) % 1.0, min(1.0, ss * sb), vv)
+            return colorsys.hsv_to_rgb(hh, ss, vv)
+        out = np.array([f(*colorsys.rgb_to_hsv(*px)) for px in flat])
+        rgb = (out * 255.0).reshape(rgb.shape).astype(np.float32)
     lum = (rgb * [0.299, 0.587, 0.114]).sum(-1, keepdims=True)
     rgb = lum + (rgb - lum) * g.get('sat', 1.0)
     rgb = (rgb - 128) * g.get('con', 1.0) + 128 + g.get('bri', 0)

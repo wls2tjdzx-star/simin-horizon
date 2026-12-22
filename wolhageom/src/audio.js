@@ -93,6 +93,15 @@ export const sfx = {
   buy() { if (!ctx) return; const t = now(); [0, 7, 12].forEach((s, i) => tone(t + i * 0.06, 0.2, { type: 'square', f0: hz(79 + s), vol: 0.05, rev: 0.3 })); },
   ui() { if (!ctx) return; const t = now(); tone(t, 0.06, { type: 'square', f0: 990, vol: 0.05 }); },
   die() { if (!ctx) return; const t = now(); tone(t, 1.2, { type: 'triangle', f0: 440, f1: 110, vol: 0.2, rev: 0.6 }); },
+  // 칼과 칼이 부딪는 쇳소리 (합)
+  clang() { if (!ctx) return; const t = now(); [1870, 2950, 4410, 6230].forEach((f, i) => tone(t, 0.7 - i * 0.12, { type: i % 2 ? 'square' : 'sine', f0: f, f1: f * 0.985, vol: 0.13 - i * 0.025, a: 0.001, rev: 0.55 })); noise(t, 0.08, { type: 'highpass', f0: 7000, f1: 3500, vol: 0.5 }); tone(t, 0.12, { f0: 260, f1: 90, vol: 0.35 }); },
+  // 막을 수 있는 공격의 하얀 번쩍임
+  glint() { if (!ctx) return; const t = now(); tone(t, 0.32, { type: 'sine', f0: 3520, f1: 3400, vol: 0.09, a: 0.002, rev: 0.6 }); tone(t + 0.04, 0.25, { type: 'sine', f0: 5280, vol: 0.05, a: 0.002, rev: 0.6 }); },
+  // 막을 수 없는 공격: 낮은 북 + 경고음
+  danger() { if (!ctx) return; const t = now(); tone(t, 0.3, { type: 'sawtooth', f0: 220, f1: 200, vol: 0.12, rev: 0.3 }); tone(t, 0.3, { type: 'sawtooth', f0: 233, f1: 212, vol: 0.1, rev: 0.3 }); tone(t, 0.25, { f0: 80, f1: 40, vol: 0.45 }); },
+  thud() { if (!ctx) return; const t = now(); tone(t, 0.45, { f0: 70, f1: 28, vol: 0.75 }); noise(t, 0.35, { type: 'lowpass', f0: 900, f1: 90, vol: 0.55, rev: 0.25 }); },
+  issen() { if (!ctx) return; const t = now(); noise(t, 0.5, { type: 'bandpass', f0: 9000, f1: 700, q: 0.6, vol: 0.55, rev: 0.6 }); tone(t, 0.9, { type: 'sine', f0: 2600, f1: 1300, vol: 0.12, rev: 0.8 }); tone(t + 0.05, 0.7, { f0: 110, f1: 30, vol: 0.7 }); },
+  break_() { if (!ctx) return; const t = now(); [0, 3, 7].forEach((s2, i) => tone(t + i * 0.04, 0.35, { type: 'square', f0: hz(86 + s2), vol: 0.06, rev: 0.5 })); noise(t, 0.3, { type: 'highpass', f0: 5000, f1: 2000, vol: 0.35, rev: 0.4 }); tone(t, 0.3, { f0: 160, f1: 50, vol: 0.5 }); },
   win() { if (!ctx) return; const t = now(); [62, 65, 67, 69, 72, 74, 77].forEach((m, i) => pluck(t + i * 0.09, hz(m), 0.6)); },
 };
 
@@ -117,6 +126,14 @@ const TUNES = {
   boss: { bpm: 128, jang: 'hwimori', root: 50, melody: [
     74, 0, 72, 74, 0, 77, 76, 0, 74, 72, 0, 69, 72, 0, 69, 67, 0, 69, 0, 0, 62, 0, 0, 0,
     74, 0, 72, 74, 0, 77, 79, 0, 77, 76, 0, 74, 77, 0, 76, 74, 0, 72, 74, 0, 0, 0, 0, 0] },
+  // 도깨비 마당: 자진모리풍으로 굵고 흥겹게
+  dok: { bpm: 112, jang: 'hwimori', root: 45, melody: [
+    69, 0, 0, 72, 0, 69, 67, 0, 64, 0, 0, 0, 62, 0, 64, 67, 0, 64, 62, 0, 57, 0, 0, 0,
+    69, 0, 72, 74, 0, 72, 76, 0, 74, 72, 0, 69, 67, 0, 69, 64, 0, 62, 64, 0, 0, 0, 0, 0] },
+  // 저승 다리: 느리고 날카로운 단조
+  duel: { bpm: 96, jang: 'gutgeori', root: 47, melody: [
+    71, 0, 0, 0, 74, 0, 71, 0, 70, 0, 0, 0, 0, 0, 66, 0, 0, 0, 67, 0, 0, 0, 0, 0,
+    71, 0, 74, 0, 76, 0, 78, 0, 0, 0, 76, 0, 74, 0, 71, 0, 70, 0, 71, 0, 0, 0, 0, 0] },
   boss2: { bpm: 142, jang: 'hwimori', root: 49, melody: [
     73, 0, 76, 78, 0, 76, 73, 0, 71, 73, 0, 0, 78, 0, 81, 80, 0, 78, 76, 0, 73, 0, 0, 0,
     73, 0, 76, 78, 0, 81, 83, 0, 81, 80, 0, 78, 81, 0, 80, 78, 0, 76, 73, 0, 0, 0, 0, 0] },
@@ -127,7 +144,7 @@ export function playMusic(name) {
   const tune = TUNES[name]; if (!tune) return;
   const stepDur = 60 / tune.bpm / 3; // 한 박 = 3스텝
   let step = 0, next = now() + 0.1;
-  const pat = JANG[tune.jang], boss = name.startsWith('boss');
+  const pat = JANG[tune.jang], boss = name.startsWith('boss') || name === 'dok' || name === 'duel';
   // 저음 지속음
   const dr = ctx.createOscillator(), dr2 = ctx.createOscillator(), dg = ctx.createGain(), df = ctx.createBiquadFilter();
   dr.type = 'triangle'; dr.frequency.value = hz(tune.root - 12); dr2.type = 'sawtooth'; dr2.frequency.value = hz(tune.root - 5);
