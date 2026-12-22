@@ -99,7 +99,7 @@ export function createHero(scene, on) {
       }
       h.pos.addScaledVector(h.vel, dt);
       const r = Math.hypot(h.pos.x, h.pos.z); if (r > HERO.edge) { h.pos.x *= HERO.edge / r; h.pos.z *= HERO.edge / r; }
-      let bx = h.pos.x - foe.x, bz = h.pos.z - foe.z, bd = Math.hypot(bx, bz) || 1; if (bd < 5) { bx = Math.sin(camYaw); bz = Math.cos(camYaw); bd = 1; } /* (깔리면 시점 쪽으로 밀려난다) */ if (Math.hypot(h.pos.x - foe.x, h.pos.z - foe.z) < 7.4 && foe.y < 3) { h.pos.x = foe.x + (bx / bd) * 7.4; h.pos.z = foe.z + (bz / bd) * 7.4; }
+      let bx = h.pos.x - foe.x, bz = h.pos.z - foe.z, bd = Math.hypot(bx, bz) || 1; if (bd < 5) { bx = Math.sin(camYaw); bz = Math.cos(camYaw); bd = 1; } /* (깔리면 시점 쪽으로 밀려난다) */ if (Math.hypot(h.pos.x - foe.x, h.pos.z - foe.z) < 7.4 && foe.y < 3 && foe.y > -14) { h.pos.x = foe.x + (bx / bd) * 7.4; h.pos.z = foe.z + (bz / bd) * 7.4; }
       const gy = groundAt(h.pos.x, h.pos.z); if (h.fly) { if (h.pos.y > HERO.sky) { h.pos.y = HERO.sky; h.vel.y = Math.min(0, h.vel.y); } if (h.pos.y < gy + 0.75) { if (lift < 0) { h.fly = false; on.alight(); } else h.pos.y = damp(h.pos.y, gy + 0.8, 10, dt); } h.ground = false; h.jumps = 1; }
       h.alt = h.pos.y - gy; if (h.pos.y <= gy) { if (!h.ground && h.vel.y < -4) on.land(); h.pos.y = gy; h.vel.y = Math.max(0, h.vel.y); h.ground = true; h.jumps = 0; } else if (h.pos.y > gy + 0.05) h.ground = false;
       if (h.cutT > 0) { h.cutT -= dt; if (!h.cutDone && h.cutT < 0.2) { h.cutDone = true; on.slash(h.cut); } if (h.cutT <= 0 && h.queued > 0) h.attack(foe); } h.queued -= dt; h.sinceCut = (h.sinceCut ?? 9) + dt;
