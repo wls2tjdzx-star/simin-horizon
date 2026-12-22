@@ -1,0 +1,119 @@
+// 여러 곳에서 함께 쓰는 작은 도구들.
+import * as THREE from '../vendor/three.module.min.js';
+
+export const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+export const lerp = (a, b, k) => a + (b - a) * k;
+export const smooth = (a, b, v) => { const k = clamp((v - a) / (b - a)); return k * k * (3 - 2 * k); };
+/** 프레임 속도와 상관없이 같은 빠르기로 다가간다. */
+export const damp = (a, b, rate, dt) => lerp(a, b, 1 - Math.exp(-rate * dt));
+export const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+/** 앞은 -z 이다. (dx, dz)를 바라보는 각. */
+export const yawTo = (dx, dz) => Math.atan2(-dx, -dz);
+export const pick = (a) => a[Math.floor(Math.random() * a.length)];
+export const rnd = (a = 1, b = 0) => b + Math.random() * (a - b);
+
+/** 늘 같은 순서로 나오는 난수: 풍경이 매번 같게. */
+export function seeded(s) {
+  return () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+
+const hash = (x, y, z) => { const n = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return n - Math.floor(n); };
+/** 0..1 의 부드러운 잡음. */
+export function noise(x, y = 0, z = 0) {
+  const X = Math.floor(x), Y = Math.floor(y), Z = Math.floor(z), f = (v) => v * v * (3 - 2 * v), u = f(x - X), v = f(y - Y), w = f(z - Z);
+  const c = (i, j, k) => hash(X + i, Y + j, Z + k);
+  return lerp(lerp(lerp(c(0, 0, 0), c(1, 0, 0), u), lerp(c(0, 1, 0), c(1, 1, 0), u), v), lerp(lerp(c(0, 0, 1), c(1, 0, 1), u), lerp(c(0, 1, 1), c(1, 1, 1), u), v), w);
+}
+
+/** 싸움터는 평평하고, 그 바깥은 언덕으로 솟는다. 아래 GLSL과 같은 식이어야 한다. */
+export function groundAt(x, z) {
+  const r = Math.hypot(x, z), out = smooth(60, 90, r);
+  return out * (1.6 * Math.sin(x * 0.07 + 1.3) * Math.cos(z * 0.06) + 1.2) + 0.006 * clamp(r - 66, 0, 26) ** 2;
+}
+export const GROUND_GLSL = `
+  float groundAt(vec2 p) {
+    float r = length(p), o = smoothstep(60.0, 90.0, r), e = clamp(r - 66.0, 0.0, 26.0);
+    return o * (1.6 * sin(p.x * 0.07 + 1.3) * cos(p.y * 0.06) + 1.2) + 0.006 * e * e;
+  }`;
+
+// ---- 그림체: 세 단계로 끊은 빛과 먹선 ----
+const steps = new THREE.DataTexture(new Uint8Array([95, 160, 225, 255]), 4, 1, THREE.RedFormat);
+steps.minFilter = steps.magFilter = THREE.NearestFilter; steps.needsUpdate = true;
+export const toon = (color, o = {}) => new THREE.MeshToonMaterial({ color, gradientMap: steps, ...o });
+
+const inks = new Map();
+function ink(width) {
+  if (!inks.has(width)) {
+    const m = new THREE.MeshBasicMaterial({ color: '#17191d', side: THREE.BackSide });
+    m.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', `vec3 transformed = position + normalize(normal) * ${width.toFixed(4)};`); };
+    m.customProgramCacheKey = () => `ink${width}`;
+    inks.set(width, m);
+  }
+  return inks.get(width);
+}
+
+/** 같은 자리의 꼭짓점을 하나로 묶는다. 틈 없이 우그러뜨리고 먹선을 두르려면 있어야 한다. */
+export function weld(geo) {
+  const g = geo.index ? geo.toNonIndexed() : geo, p = g.attributes.position, at = new Map(), pos = [], idx = [];
+  for (let i = 0; i < p.count; i++) {
+    const k = `${Math.round(p.getX(i) * 500)},${Math.round(p.getY(i) * 500)},${Math.round(p.getZ(i) * 500)}`;
+    if (!at.has(k)) { at.set(k, pos.length / 3); pos.push(p.getX(i), p.getY(i), p.getZ(i)); }
+    idx.push(at.get(k));
+  }
+  const out = [];
+  for (let i = 0; i < idx.length; i += 3) if (idx[i] !== idx[i + 1] && idx[i + 1] !== idx[i + 2] && idx[i] !== idx[i + 2]) out.push(idx[i], idx[i + 1], idx[i + 2]);
+  const w = new THREE.BufferGeometry(); w.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); w.setIndex(out); w.computeVertexNormals();
+  return w;
+}
+
+export function outline(mesh, width, geo = null) {
+  const line = new THREE.Mesh(geo ?? weld(mesh.geometry), ink(width)); mesh.add(line); return line;
+}
+
+export function shape(geo, mat, into, { at = [0, 0, 0], rot = [0, 0, 0], line = 0, cast = true } = {}) {
+  const m = new THREE.Mesh(geo, mat); m.position.set(...at); m.rotation.set(...rot); m.castShadow = cast; into?.add(m);
+  if (line) outline(m, line); return m;
+}
+
+/** 깎은 돌: 우그러뜨리고, 면마다 색을 달리하고, 위를 보는 면에는 이끼를 얹는다. */
+export function stone(geo, into, { at = [0, 0, 0], rot = [0, 0, 0], amp = 0.3, freq = 0.5, line = 0.12, moss = 0.55, tint = '#8d8a80', mat, seed = 0 } = {}) {
+  const w = weld(geo), p = w.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i) * freq + seed, y = p.getY(i) * freq, z = p.getZ(i) * freq;
+    p.setXYZ(i, p.getX(i) + (noise(x, y, z) - 0.5) * 2 * amp, p.getY(i) + (noise(x + 31, y, z) - 0.5) * 2 * amp, p.getZ(i) + (noise(x, y + 57, z) - 0.5) * 2 * amp);
+  }
+  w.computeVertexNormals();
+  const f = w.toNonIndexed(); f.computeVertexNormals();
+  const n = f.attributes.normal, q = f.attributes.position, col = new Float32Array(q.count * 3), base = new THREE.Color(tint), green = new THREE.Color('#66703a'), c = new THREE.Color();
+  for (let i = 0; i < q.count; i += 3) {
+    const x = q.getX(i) + at[0], y = q.getY(i) + at[1], z = q.getZ(i) + at[2];
+    c.copy(base).multiplyScalar(0.82 + 0.36 * noise(x * 0.9 + seed, y * 0.9, z * 0.9));
+    const up = n.getY(i) + (noise(x * 0.35, y * 0.35 + 9, z * 0.35) - 0.5) * 1.3; if (up > moss) c.lerp(green, clamp((up - moss) * 2.4, 0, 0.85));
+    for (let k = 0; k < 3; k++) c.toArray(col, (i + k) * 3);
+  }
+  f.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const m = new THREE.Mesh(f, mat); m.position.set(...at); m.rotation.set(...rot); m.castShadow = true; into?.add(m);
+  if (line) outline(m, line, w);
+  return m;
+}
+
+/** 흔들리는 천이나 끈: 앞의 매듭을 따라가는 점들을 잇는다. */
+export class Ribbon {
+  constructor(scene, { n = 7, len = 0.12, width = 0.06, color = '#b3322a' } = {}) {
+    this.n = n; this.len = len; this.width = width;
+    this.p = Array.from({ length: n }, () => new THREE.Vector3()); this.o = this.p.map((v) => v.clone());
+    const g = new THREE.BufferGeometry(); this.pos = new THREE.BufferAttribute(new Float32Array(n * 6), 3); g.setAttribute('position', this.pos);
+    const nor = new Float32Array(n * 6); for (let i = 1; i < nor.length; i += 3) nor[i] = 1; g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+    const idx = []; for (let i = 0; i < n - 1; i++) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); g.setIndex(idx);
+    this.mesh = new THREE.Mesh(g, toon(color, { side: THREE.DoubleSide })); this.mesh.frustumCulled = false; scene.add(this.mesh); this.fresh = true;
+  }
+  update(root, side, wind, dt) {
+    const { p, o, n, len } = this, d = new THREE.Vector3();
+    if (this.fresh || p[0].distanceToSquared(root) > 9) { p.forEach((v, i) => { v.copy(root); v.y -= i * len; o[i].copy(v); }); this.fresh = false; }
+    p[0].copy(root);
+    for (let i = 1; i < n; i++) { d.copy(p[i]).sub(o[i]).multiplyScalar(0.9); o[i].copy(p[i]); p[i].add(d); p[i].y -= 9 * dt * dt * 1.6; p[i].addScaledVector(wind, dt * dt * (6 + 5 * Math.sin(performance.now() * 0.004 + i))); }
+    for (let k = 0; k < 2; k++) for (let i = 1; i < n; i++) { d.copy(p[i]).sub(p[i - 1]); const l = d.length() || 1; p[i].copy(p[i - 1]).addScaledVector(d, len / l); if (p[i].y < 0.03) p[i].y = 0.03; }
+    for (let i = 0; i < n; i++) { const w = this.width * (1 - 0.25 * i / n); this.pos.setXYZ(i * 2, p[i].x - side.x * w, p[i].y, p[i].z - side.z * w); this.pos.setXYZ(i * 2 + 1, p[i].x + side.x * w, p[i].y, p[i].z + side.z * w); }
+    this.pos.needsUpdate = true;
+  }
+}

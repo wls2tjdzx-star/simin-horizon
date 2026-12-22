@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="ko" data-state="loading">
+<head>
+<meta charset="utf-8">
+<title>돌장승</title>
+<meta name="claude:search" content="한국 무협풍 3D 보스 액션 게임. 갓 쓴 젊은 무인이 억새밭에서 산만 한 돌장승과 싸운다. 검기, 장풍, 낙뢰, 검진을 쓰고 경공으로 피하고 호신강기로 받아친다. 휴대폰 터치와 PC를 모두 지원하는 한판짜리 거대 보스전(boss fight, wuxia action game).">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Song+Myung&family=Gowun+Batang:wght@400;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@900&text=%E5%A4%A9%E4%B8%8B%E5%A4%A7%E5%B0%87%E8%BB%8D&display=swap">
+<style>
+:root { color-scheme: light; --ink: #1d2024; --paper: #f4e9d0; --red: #a92a1c; --gold: #ffd886; --title: "Song Myung", "Nanum Myeongjo", "Batang", serif; --text: "Gowun Batang", "Nanum Myeongjo", "Batang", serif; }
+* { box-sizing: border-box; min-width: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; margin: 0; overflow: hidden; background: #e9d3ad; color: var(--ink); font: 16px/1.5 var(--text); word-break: keep-all; overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+#field { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; touch-action: manipulation; }
+button:focus-visible { outline: 3px solid var(--red); outline-offset: 3px; }
+
+/* 싸우는 동안의 화면 */
+#hud { position: fixed; inset: 0; pointer-events: none; opacity: 0; transition: opacity .4s; color: var(--paper); text-shadow: 0 1px 3px rgba(20, 14, 8, .85); }
+[data-state=fight] #hud, [data-state=won] #hud, [data-state=lost] #hud, [data-state=pause] #hud { opacity: 1; }
+.bar { position: relative; height: 14px; background: rgba(24, 20, 18, .62); clip-path: polygon(0 18%, 1.5% 0, 99% 6%, 100% 82%, 98% 100%, 1% 94%); }
+.bar i, .bar s { position: absolute; inset: 2px auto 2px 0; }
+.bar s { background: #f1dcae; } .bar i { background: linear-gradient(#d9503a, #a92a1c); }
+#me { position: absolute; left: max(14px, env(safe-area-inset-left)); top: 12px; width: min(270px, 34vw); display: grid; gap: 5px; }
+#qi { height: 10px; width: 82%; } #qi i { background: linear-gradient(#66cfe0, #23849b); }
+#dashes { display: flex; gap: 5px; } #dashes i { width: 24px; height: 6px; transform: skewX(-20deg); background: linear-gradient(90deg, #f3e3b4 calc(var(--k, 1) * 100%), rgba(24, 20, 18, .62) 0); }
+#foe { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); width: min(460px, 38vw); text-align: center; }
+#foe b { font: 400 19px/1.2 var(--title); } #foe .bar { height: 13px; margin-top: 3px; } #poise { height: 7px !important; width: 62%; margin: 3px auto 0 !important; } #poise i { background: var(--gold); }
+#sys { position: absolute; right: max(12px, env(safe-area-inset-right)); top: 10px; pointer-events: auto; }
+#sys button { width: 44px; height: 44px; border-radius: 50%; background: rgba(24, 20, 18, .55); display: grid; place-items: center; }
+#say { position: absolute; left: 50%; top: 25%; transform: translate(-50%, -50%); white-space: nowrap; font: 400 clamp(26px, 5vw, 46px)/1.1 var(--title); opacity: 0; transition: opacity .3s; text-shadow: 0 2px 10px rgba(20, 10, 4, .8); }
+#say.on { opacity: 1; animation: ink .35s; } #say.gold { color: var(--gold); } #say.red { color: #ff8a66; }
+@keyframes ink { from { transform: translate(-50%, -50%) scale(1.35); opacity: 0; } }
+#combo { position: absolute; left: max(16px, env(safe-area-inset-left)); top: 96px; font: 400 25px/1 var(--title); color: var(--gold); }
+#numbers b { position: absolute; opacity: 0; font: 400 21px/1 var(--title); color: #fff6e0; }
+#numbers .up { animation: rise .8s ease-out; } #numbers .big { font-size: 31px; color: #dff6ff; } #numbers .gold { font-size: 33px; color: var(--gold); } #numbers .qi { color: #9fe8f5; } #numbers .heal { color: #b9f3b3; }
+@keyframes rise { 0% { opacity: 0; transform: translate(-50%, 0) scale(1.5); } 18% { opacity: 1; transform: translate(-50%, -8px); } 100% { opacity: 0; transform: translate(-50%, -52px); } }
+#hurt { position: fixed; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(closest-side, transparent 55%, rgba(150, 20, 8, .75)); background-size: 130% 130%; background-position: center; } #hurt.on { animation: hurt .5s; } @keyframes hurt { from { opacity: 1; } }
+
+/* 무공 단추 */
+#acts button { --s: 58px; position: absolute; pointer-events: auto; touch-action: none; width: var(--s); height: var(--s); border-radius: 50%; padding: 0; display: grid; place-items: center; align-content: center; color: var(--ink); text-shadow: none; background: radial-gradient(circle at 38% 30%, #fff8e6, #e6d2a6); box-shadow: 0 0 0 2.5px var(--ink), 0 3px 9px rgba(20, 12, 4, .45); font: 700 13px/1 var(--text); }
+#acts button svg { width: 27px; height: 27px; margin-bottom: -1px; fill: none; stroke: currentColor; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
+#acts button::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(rgba(24, 18, 14, .66) calc(var(--cd, 0) * 360deg), transparent 0); }
+#acts button em { position: absolute; z-index: 1; inset: 0; display: grid; place-items: center; font: 400 25px/1 var(--title); color: #fff6e0; }
+#acts button kbd { position: absolute; z-index: 1; right: -5px; top: -5px; min-width: 21px; padding: 3px 5px; border-radius: 5px; background: var(--ink); color: var(--paper); font: 700 13px/1 var(--text); }
+#acts .cool { color: transparent; }
+#acts .dim { filter: saturate(.2) brightness(.72); } #acts .down { transform: scale(.92); background: #ffe7a8; }
+#acts .attack svg { width: 36px; height: 36px; } [data-mode=keys] #acts .attack svg { width: 27px; height: 27px; }
+#acts .attack { --s: 94px; background: radial-gradient(circle at 38% 30%, #d8513a, #96210f); color: var(--paper); font-size: 15px; }
+#gourds { position: absolute; z-index: 1; right: -3px; bottom: -3px; width: 21px; height: 21px; border-radius: 50%; background: var(--red); color: #fff; font: 700 13px/21px var(--text); }
+#stick { position: absolute; left: 86px; bottom: 34px; width: 116px; height: 116px; margin: 0; border-radius: 50%; background: rgba(24, 20, 18, .24); box-shadow: inset 0 0 0 2px rgba(244, 233, 208, .6); opacity: .7; }
+#stick.on { margin: -58px; opacity: 1; } #stick i { position: absolute; inset: 32px; border-radius: 50%; background: var(--paper); box-shadow: 0 0 0 2px var(--ink); opacity: .85; }
+[data-mode=touch] kbd { display: none !important; }
+[data-mode=touch] .attack { right: 22px; bottom: 22px; } [data-mode=touch] .dash { right: 128px; bottom: 20px; } [data-mode=touch] .guard { --s: 62px !important; right: 112px; bottom: 90px; } [data-mode=touch] .jump { right: 34px; bottom: 130px; }
+[data-mode=touch] .palm { right: 200px; bottom: 26px; } [data-mode=touch] .bolt { right: 186px; bottom: 98px; } [data-mode=touch] .array { right: 116px; bottom: 164px; } [data-mode=touch] .drink { --s: 48px !important; right: 34px; bottom: 202px; }
+[data-mode=touch] #acts { position: absolute; right: env(safe-area-inset-right); bottom: env(safe-area-inset-bottom); }
+[data-mode=keys] #stick { display: none; }
+[data-mode=keys] #acts { position: absolute; right: 26px; bottom: 24px; display: flex; gap: 14px; align-items: end; } [data-mode=keys] #acts button { position: relative; --s: 62px; } [data-mode=keys] #acts .attack { --s: 62px; font-size: 13px; }
+@media (max-height: 350px) { [data-mode=touch] #acts { transform: scale(.86); transform-origin: right bottom; } }
+@media (orientation: portrait) { #me { width: 46vw; } #foe { top: 74px; width: 84vw; } #combo { top: 146px; } [data-mode=touch] #acts { bottom: 26px; } #stick { left: 26px; bottom: 60px; } }
+@media (max-width: 380px) { [data-mode=touch] #acts { transform: scale(.88); transform-origin: right bottom; } }
+
+/* 표지와 알림판 */
+.page { position: fixed; inset: 0; display: none; overflow-y: auto; }
+[data-state=title] #title, [data-state=loading] #title, [data-state=pause] #paused, [data-state=win] #end, [data-state=lose] #end, [data-state=error] #error { display: grid; }
+#title { align-content: center; padding: 20px max(5vw, 20px); background: linear-gradient(90deg, rgba(244, 230, 200, .95), rgba(244, 230, 200, .86) 42%, transparent 66%); }
+#title > div { width: min(430px, 100%); }
+h1 { margin: 0; font: 400 clamp(60px, 11vw, 124px)/.95 var(--title); } h2 { margin: 0; font: 400 clamp(34px, 6vw, 52px)/1.1 var(--title); }
+#end h2 { font-size: clamp(28px, 5vw, 40px); }
+#title p { margin: 12px 0 16px; max-width: 25em; } .sub { font: 400 19px/1.2 var(--title); color: var(--red); margin: 0 0 6px !important; }
+.levels { display: flex; gap: 8px; margin-bottom: 14px; } .levels button { flex: 1; height: 46px; border: 2px solid var(--ink); background: rgba(255, 250, 235, .6); font-weight: 700; } .levels [aria-pressed=true] { background: var(--ink); color: var(--paper); }
+.go { display: block; width: 100%; height: 58px; background: var(--red); color: #fff6e4; font: 400 25px/1 var(--title); } .go:hover { background: #8d1f13; } .go:disabled { background: #8b7a62; }
+.how { display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; margin: 14px 0 0; font-size: 15px; } .how dt { font-weight: 700; } .how dd { margin: 0; }
+[data-mode=touch] .forKeys, [data-mode=keys] .forTouch { display: none; } .credit { font-size: 13px; margin: 12px 0 0 !important; }
+#paused, #end, #error { place-items: center; padding: 16px; background: rgba(30, 20, 12, .5); }
+.sheet { width: min(420px, 100%); padding: 26px 26px 24px; background: var(--paper); box-shadow: 0 0 0 3px var(--ink), 0 18px 50px rgba(20, 10, 2, .5); display: grid; gap: 12px; } .sheet p { margin: 0; } .sheet .plain { height: 46px; border: 2px solid var(--ink); font-weight: 700; }
+#endStats { display: flex; gap: 8px; margin: 0; } #endStats div { flex: 1; border-top: 2px solid var(--ink); padding-top: 6px; } #endStats dt { font-size: 14px; } #endStats dd { margin: 0; font: 400 23px/1.2 var(--title); } [data-state=win] #endTitle { color: var(--red); }
+@media (max-height: 430px) { #title { padding-block: 10px; } h1 { font-size: 58px; } #title p { margin: 6px 0 10px; } .levels { margin-bottom: 9px; } .levels button { height: 44px; } .go { height: 48px; } .how { margin-top: 9px; font-size: 14px; gap: 0 10px; } .credit { display: none; } .sheet { padding: 16px 20px; gap: 9px; } }
+@media (orientation: portrait) { #title { align-content: end; background: linear-gradient(transparent 22%, rgba(244, 230, 200, .9) 52%); } #title > div { width: 100%; } }
+@media (prefers-reduced-motion: reduce) { #say.on, #hurt.on { animation: none; } }
+</style>
+</head>
+<body>
+<canvas id="field"></canvas>
+<div id="hurt"></div>
+<div id="hud">
+  <div id="me"><div class="bar" id="hp"><s></s><i></i></div><div class="bar" id="qi"><i></i></div><div id="dashes"><i></i><i></i><i></i></div></div>
+  <div id="foe"><b>천하대장군 돌장승</b><div class="bar" id="bhp"><s></s><i></i></div><div class="bar" id="poise"><i></i></div></div>
+  <div id="combo"></div><div id="numbers"></div><div id="say" role="status"></div>
+  <div id="stick"><i></i></div>
+  <div id="acts">
+    <button class="drink" data-act="drink" aria-label="호리병: 체력 회복"><svg viewBox="0 0 24 24"><path d="M12 3v3M10 6h4M12 6c-4 0-4 5-1.500 6C6 13 6 21 12 21s6-8 1.500-9C16 11 16 6 12 6"/></svg><span id="gourds">3</span><kbd>F</kbd></button>
+    <button class="palm" data-act="palm" aria-label="장풍"><svg viewBox="0 0 24 24"><path d="M7 13V7M10 12V4.500M13 12V4.500M16 13V6.500M7 13c-2-2-4-1-3 .5L8 19c2 2 8 2 8-3v-3"/><path d="M19 8c2 3 2 6 0 9"/></svg>장풍<em></em><kbd>Q</kbd></button>
+    <button class="bolt" data-act="bolt" aria-label="낙뢰"><svg viewBox="0 0 24 24"><path d="M13.500 2 6 13.500h5L9.500 22 18 10h-5.500z"/></svg>낙뢰<em></em><kbd>E</kbd></button>
+    <button class="array" data-act="array" aria-label="검진"><svg viewBox="0 0 24 24"><path d="M12 2v17M9.500 16h5M5 6v12M3.500 15.500h3M19 6v12M17.500 15.500h3"/></svg>검진<em></em><kbd>R</kbd></button>
+    <button class="jump" data-act="jump" aria-label="도약"><svg viewBox="0 0 24 24"><path d="M12 20V5M6 11l6-6 6 6"/></svg>도약<kbd>칸</kbd></button>
+    <button class="dash" data-act="dash" aria-label="경공"><svg viewBox="0 0 24 24"><path d="M3 8h9M2 13h8M4 18h7M13 6l6 6-6 6"/></svg>경공<kbd>⇧</kbd></button>
+    <button class="guard" data-act="guard" aria-label="호신강기"><svg viewBox="0 0 24 24"><path d="M12 3c3 2 5 2.500 8 2.500 0 8-2 12.500-8 15.500-6-3-8-7.500-8-15.500C7 5.500 9 5 12 3z"/></svg>호신<kbd>C</kbd></button>
+    <button class="attack" data-act="attack" aria-label="검기"><svg viewBox="0 0 24 24"><path d="M20 4 9 15M7 13l4 4M8.500 15.500 4 20M20 4l-1 5M20 4l-5 1"/></svg>검기<kbd>J</kbd></button>
+  </div>
+  <div id="sys"><button id="pauseBtn" data-act="pause" aria-label="멈춤"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button></div>
+</div>
+
+<section class="page" id="title"><div>
+  <p class="sub">심인 호라이즌 외전</p>
+  <h1>돌장승</h1>
+  <p>무너진 산문 너머, 천 년을 잠들었던 천하대장군이 눈을 떴다. 검 한 자루로 다시 재워야 한다.</p>
+  <div class="levels" role="group" aria-label="경지"><button data-level="easy">유람</button><button data-level="normal">강호</button><button data-level="hard">고수</button></div>
+  <button class="go" id="start">싸우러 가기</button>
+  <dl class="how forTouch"><dt>왼쪽</dt><dd>누른 자리에서 밀어 걷기</dd><dt>오른쪽</dt><dd>빈 곳을 끌어 둘러보기</dd><dt>호신</dt><dd>금빛이 번쩍일 때 눌러 받아치기</dd></dl>
+  <dl class="how forKeys"><dt>W A S D</dt><dd>걷기, 마우스로 둘러보기</dd><dt>왼쪽 클릭</dt><dd>검기, 누르고 있으면 이어 베기</dd><dt>오른쪽 클릭</dt><dd>호신: 금빛이 번쩍일 때 받아치기</dd><dt>P</dt><dd>멈춤, T는 시점 고정 바꾸기</dd></dl>
+  <p class="credit">patch의 〈Small Magic〉에 바치는 오마주로 새로 만든 게임입니다.</p>
+</div></section>
+<section class="page" id="paused"><div class="sheet"><h2>숨 고르기</h2><p>붉은 원은 내려칠 자리입니다. 경공으로 빠져나오거나, 금빛이 번쩍일 때 호신으로 받아치세요. 번지는 고리는 뛰어넘습니다.</p><button class="go" id="resume">이어서 싸우기</button><button class="plain" id="mute">소리 끄기</button><button class="plain toTitle">처음 화면으로</button></div></section>
+<section class="page" id="end"><div class="sheet"><h2 id="endTitle"></h2><p id="endLine"></p><dl id="endStats"></dl><button class="go" id="again">다시 싸우기</button><button class="plain toTitle">처음 화면으로</button></div></section>
+<section class="page" id="error"><div class="sheet"><h2>장승을 세우지 못했습니다</h2><p>이 브라우저에서 3D(WebGL)를 쓸 수 없습니다. 크롬이나 사파리 최신판에서 다시 열어 주세요.</p></div></section>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
