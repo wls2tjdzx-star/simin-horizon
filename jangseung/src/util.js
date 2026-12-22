@@ -25,15 +25,28 @@ export function noise(x, y = 0, z = 0) {
   return lerp(lerp(lerp(c(0, 0, 0), c(1, 0, 0), u), lerp(c(0, 1, 0), c(1, 1, 0), u), v), lerp(lerp(c(0, 0, 1), c(1, 0, 1), u), lerp(c(0, 1, 1), c(1, 1, 1), u), v), w);
 }
 
-/** 싸움터는 평평하고, 그 바깥은 언덕으로 솟는다. 아래 GLSL과 같은 식이어야 한다. */
+// 패인 자리: 싸움터를 덮는 작은 그림 한 장. 빨강은 높이(-2..2m), 초록은 풀이 벗겨진 정도.
+const DN = 128, DS = 140, px = new Uint8Array(DN * DN * 4);
+export const dents = new THREE.DataTexture(px, DN, DN, THREE.RGBAFormat); dents.minFilter = dents.magFilter = THREE.LinearFilter;
+export const clearDents = () => { for (let i = 0; i < px.length; i += 4) { px[i] = 128; px[i + 1] = 0; px[i + 3] = 255; } dents.needsUpdate = true; }; clearDents();
+const sample = (x, z, c) => { const u = clamp((x / DS + 0.5) * DN - 0.5, 0, DN - 1.001), v = clamp((z / DS + 0.5) * DN - 0.5, 0, DN - 1.001), i = Math.floor(u), j = Math.floor(v), at = (a, b) => px[((j + b) * DN + i + a) * 4 + c]; return lerp(lerp(at(0, 0), at(1, 0), u - i), lerp(at(0, 1), at(1, 1), u - i), v - j); };
+export const bareAt = (x, z) => sample(x, z, 1) / 255;
+/** 땅을 판다: r 반지름, d 깊이. 가장자리는 조금 솟는다. */
+export function stamp(x, z, r, d) {
+  const step = DS / DN, reach = r * 1.5; for (let j = 0; j < DN; j++) { const wz = (j + 0.5) * step - DS / 2; if (Math.abs(wz - z) > reach) continue; for (let i = 0; i < DN; i++) { const wx = (i + 0.5) * step - DS / 2, q = Math.hypot(wx - x, wz - z) / r; if (q > 1.5) continue; const k = (j * DN + i) * 4, h = (px[k] - 128) / 64, cut = q < 1 ? -d * (1 - q * q) : d * 0.3 * Math.sin((q - 1) * 2 * Math.PI); px[k] = Math.round(clamp(h + cut, -1.7, 0.6) * 64 + 128); px[k + 1] = Math.max(px[k + 1], Math.round(255 * smooth(1.35, 0.9, q))); } } dents.needsUpdate = true;
+}
+
+/** 싸움터는 평평하고(패인 자리만 빼고), 그 바깥은 언덕으로 솟는다. 아래 GLSL과 같은 식이어야 한다. */
 export function groundAt(x, z) {
   const r = Math.hypot(x, z), out = smooth(60, 90, r);
-  return out * (1.6 * Math.sin(x * 0.07 + 1.3) * Math.cos(z * 0.06) + 1.2) + 0.006 * clamp(r - 66, 0, 26) ** 2;
+  return out * (1.6 * Math.sin(x * 0.07 + 1.3) * Math.cos(z * 0.06) + 1.2) + 0.006 * clamp(r - 66, 0, 26) ** 2 + (r < 70 ? (sample(x, z, 0) - 128) / 64 : 0);
 }
 export const GROUND_GLSL = `
+  uniform sampler2D uDent;
+  vec4 dentAt(vec2 p) { return texture2D(uDent, p / ${DS.toFixed(1)} + 0.5); }
   float groundAt(vec2 p) {
     float r = length(p), o = smoothstep(60.0, 90.0, r), e = clamp(r - 66.0, 0.0, 26.0);
-    return o * (1.6 * sin(p.x * 0.07 + 1.3) * cos(p.y * 0.06) + 1.2) + 0.006 * e * e;
+    return o * (1.6 * sin(p.x * 0.07 + 1.3) * cos(p.y * 0.06) + 1.2) + 0.006 * e * e + (r < 70.0 ? (dentAt(p).r * 255.0 - 128.0) / 64.0 : 0.0);
   }`;
 
 // ---- 그림체: 세 단계로 끊은 빛과 먹선 ----
@@ -108,11 +121,11 @@ export class Ribbon {
     this.mesh = new THREE.Mesh(g, toon(color, { side: THREE.DoubleSide })); this.mesh.frustumCulled = false; scene.add(this.mesh); this.fresh = true;
   }
   update(root, side, wind, dt) {
-    const { p, o, n, len } = this, d = new THREE.Vector3();
+    const { p, o, n, len } = this, d = new THREE.Vector3(), floor = groundAt(root.x, root.z) + 0.03;
     if (this.fresh || p[0].distanceToSquared(root) > 9) { p.forEach((v, i) => { v.copy(root); v.y -= i * len; o[i].copy(v); }); this.fresh = false; }
     p[0].copy(root);
     for (let i = 1; i < n; i++) { d.copy(p[i]).sub(o[i]).multiplyScalar(0.9); o[i].copy(p[i]); p[i].add(d); p[i].y -= 9 * dt * dt * 1.6; p[i].addScaledVector(wind, dt * dt * (6 + 5 * Math.sin(performance.now() * 0.004 + i))); }
-    for (let k = 0; k < 2; k++) for (let i = 1; i < n; i++) { d.copy(p[i]).sub(p[i - 1]); const l = d.length() || 1; p[i].copy(p[i - 1]).addScaledVector(d, len / l); if (p[i].y < 0.03) p[i].y = 0.03; }
+    for (let k = 0; k < 2; k++) for (let i = 1; i < n; i++) { d.copy(p[i]).sub(p[i - 1]); const l = d.length() || 1; p[i].copy(p[i - 1]).addScaledVector(d, len / l); if (p[i].y < floor) p[i].y = floor; }
     for (let i = 0; i < n; i++) { const w = this.width * (1 - 0.25 * i / n); this.pos.setXYZ(i * 2, p[i].x - side.x * w, p[i].y, p[i].z - side.z * w); this.pos.setXYZ(i * 2 + 1, p[i].x + side.x * w, p[i].y, p[i].z + side.z * w); }
     this.pos.needsUpdate = true;
   }

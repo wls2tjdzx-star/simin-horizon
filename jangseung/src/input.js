@@ -23,16 +23,18 @@ export function createInput(field, act) {
   const lift = (e) => { const f = fingers.get(e.pointerId); if (!f) return; fingers.delete(e.pointerId); if (f.kind === 'stick') home(); if (f.kind === 'mouse' || f.kind === 'fire') I.firing = false; f.el?.classList.remove('down'); };
   addEventListener('pointerup', lift); addEventListener('pointercancel', lift);
   for (const el of document.querySelectorAll('[data-act]')) {
-    el.addEventListener('pointerdown', (e) => { if (!I.live) return; e.preventDefault(); e.stopPropagation(); if (e.pointerType === 'touch') mode(true); el.releasePointerCapture?.(e.pointerId); el.classList.add('down'); const a = el.dataset.act; fingers.set(e.pointerId, { kind: a === 'attack' ? 'fire' : 'press', el, x: e.clientX, y: e.clientY }); if (a === 'attack') I.firing = true; act(a); });
+    el.addEventListener('pointerdown', (e) => { if (!I.live) return; e.preventDefault(); e.stopPropagation(); if (e.pointerType === 'touch') mode(true); el.releasePointerCapture?.(e.pointerId); el.classList.add('down'); const a = el.dataset.act; fingers.set(e.pointerId, { kind: a === 'attack' ? 'fire' : 'press', a, el, x: e.clientX, y: e.clientY }); if (a === 'attack') I.firing = true; act(a); });
     el.addEventListener('keydown', (e) => { if (e.code === 'Enter') act(el.dataset.act); });
   }
   addEventListener('contextmenu', (e) => { if (I.live) e.preventDefault(); }); for (const t of ['touchstart', 'touchmove']) document.addEventListener(t, (e) => { if (I.live && e.target.closest?.('#field, #hud')) e.preventDefault(); }, { passive: false });
-  const K = { Space: 'jump', ShiftLeft: 'dash', ShiftRight: 'dash', KeyQ: 'palm', KeyE: 'bolt', KeyR: 'array', KeyF: 'drink', KeyC: 'guard', KeyK: 'guard', KeyJ: 'attack', KeyT: 'lock' };
+  const K = { Space: 'jump', ShiftLeft: 'dash', ShiftRight: 'dash', KeyQ: 'palm', KeyE: 'bolt', KeyR: 'array', KeyF: 'drink', KeyC: 'guard', KeyK: 'guard', KeyJ: 'attack', KeyT: 'lock', KeyG: 'fly' };
   addEventListener('keydown', (e) => { if (e.code === 'KeyP' || e.code === 'Escape') { if (!e.repeat) act('pause'); return; } if (!I.live) return; if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault(); keys.add(e.code); if (e.repeat) return; mode(false); if (K[e.code]) { if (K[e.code] === 'attack') I.firing = true; act(K[e.code]); } });
   addEventListener('keyup', (e) => { keys.delete(e.code); if (e.code === 'KeyJ') I.firing = false; });
   document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement !== field && I.live && I.locked) act('pause'); I.locked = document.pointerLockElement === field; });
   I.drop = () => { keys.clear(); fingers.forEach((f) => f.el?.classList.remove('down')); fingers.clear(); I.firing = false; home(); };
   addEventListener('blur', I.drop);
+  /** 비행 중 오르내림: 누르고 있는 동안 1, -1. */
+  I.lift = () => { const f = (a) => [...fingers.values()].some((q) => q.a === a); return (keys.has('Space') || f('jump') ? 1 : 0) - (keys.has('KeyX') || keys.has('KeyZ') || f('sink') ? 1 : 0); };
   I.read = () => { const k = (...a) => a.some((c) => keys.has(c)), x = (k('KeyD', 'ArrowRight') ? 1 : 0) - (k('KeyA', 'ArrowLeft') ? 1 : 0), y = (k('KeyW', 'ArrowUp') ? 1 : 0) - (k('KeyS', 'ArrowDown') ? 1 : 0); if (x || y) { const l = Math.hypot(x, y); return { x: x / l, y: y / l }; } return move; };
   return I;
 }

@@ -11,6 +11,7 @@ export function createBoss(scene, on, glow) {
   // 몸기둥
   S(new THREE.CylinderGeometry(3.6, 4.3, 14, 22, 9), { at: [0, 6.6, 0], amp: 0.32, seed: 3 });
   S(new THREE.CylinderGeometry(5.2, 5.9, 1.6, 18, 2), { at: [0, 0.6, 0], amp: 0.45, seed: 8 });
+  shape(new THREE.CylinderGeometry(4.9, 4.6, 3, 14), dark, body, { at: [0, -1.4, 0] }); // (땅이 패여도 밑동이 뜨지 않게 묻힌 부분)
   // 머리
   S(new THREE.SphereGeometry(4.6, 26, 18).scale(1, 1.05, 0.92), { at: [0, 17.2, 0], amp: 0.28, seed: 5 });
   S(new THREE.CapsuleGeometry(0.8, 2.3, 4, 10).rotateZ(1.35), { at: [-2.05, 19.6, -3.55], rot: [0.1, 0.35, 0], amp: 0.18, moss: 0.35 }); S(new THREE.CapsuleGeometry(0.8, 2.3, 4, 10).rotateZ(-1.35), { at: [2.05, 19.6, -3.55], rot: [0.1, -0.35, 0], amp: 0.18, seed: 4, moss: 0.35 });
@@ -96,7 +97,7 @@ export function createBoss(scene, on, glow) {
       len: () => 1.05 * quick() + 1.7, go(hero) {
         const h = hands[Math.random() < 0.5 ? 0 : 1], w = 1.05 * quick(), R = clamp(tmp.copy(hero.pos).sub(b.pos).setY(0).length(), 9, 22); let hit = false, before = null; h.held = true; on.fan(b.pos, b.yaw, R + 4, w);
         b.act.push({ from: 0, to: w, run: (t) => { h.to.set(h.s * (R * 0.85), 2 + 3 * (1 - t / w), 5); h.rotTo.set(0, h.s * -1.2, h.s * 0.3); h.curlTo = 0; h.fast = 7; if (t > w - 0.32 && !before) { before = true; on.glint(h.g.getWorldPosition(tmp2)); } } });
-        b.act.push({ from: w, to: w + 0.62, run: (t) => { const k = (t - w) / 0.62, a = h.s * lerp(1.9, -1.9, k); h.to.set(Math.sin(a) * R, 0.95, -Math.cos(a) * R); h.rotTo.set(0, -a, h.s * 0.12); h.fast = 60; on.dust(h.g.getWorldPosition(tmp2), 2); const H = local(hero.pos, tmp), ha = Math.atan2(H.x, -H.z), d = Math.hypot(H.x, H.z); if (!hit && Math.abs(wrap(ha - a)) < 0.24 && d < R + 4.5 && H.y < 1.4) { hit = true; if (on.touch(24, h.g.getWorldPosition(tmp2), { push: 17 }) === 'parry') { h.held = false; b.act.length = 0; b.cut = b.t + 0.9; } } } }); later(w, () => on.sound('sweep'));
+        b.act.push({ from: w, to: w + 0.62, run: (t) => { const k = (t - w) / 0.62, a = h.s * lerp(1.9, -1.9, k); h.to.set(Math.sin(a) * R, 0.95, -Math.cos(a) * R); h.rotTo.set(0, -a, h.s * 0.12); h.fast = 60; on.dust(h.g.getWorldPosition(tmp2), 2); on.smash(tmp2.x, tmp2.z, 3, 5); const H = local(hero.pos, tmp), ha = Math.atan2(H.x, -H.z), d = Math.hypot(H.x, H.z); if (!hit && Math.abs(wrap(ha - a)) < 0.24 && d < R + 4.5 && hero.alt < 1.4) { hit = true; if (on.touch(24, h.g.getWorldPosition(tmp2), { push: 17 }) === 'parry') { h.held = false; b.act.length = 0; b.cut = b.t + 0.9; } } } }); later(w, () => on.sound('sweep'));
       },
     },
     rain: {
@@ -110,18 +111,38 @@ export function createBoss(scene, on, glow) {
         const mark = on.mark(hero.pos.x, hero.pos.z, 9.5, 2.05), x0 = b.pos.x, z0 = b.pos.z; let mx = x0, mz = z0;
         b.act.push({ from: 0, to: 0.6, run: (t) => { b.squash = 0.2 * smooth(0, 0.5, t); } }); later(0.6, () => { on.sound('leap'); on.dust(b.pos, 16); on.shake(0.5); });
         b.act.push({ from: 0, to: 1.6, run: () => { mark.x = damp(mark.x, hero.pos.x, 5, b.dt); mark.z = damp(mark.z, hero.pos.z, 5, b.dt); } });
-        b.act.push({ from: 0.6, to: 2.05, run: (t) => { const k = (t - 0.6) / 1.45; b.squash = -0.1; mx = lerp(x0, mark.x, smooth(0, 0.85, k)); mz = lerp(z0, mark.z, smooth(0, 0.85, k)); b.pos.set(mx, 136 * k * (1 - k), mz); } });
-        later(2.05, () => { b.pos.set(mark.x, 0, mark.z); b.squash = 0.3; on.free(mark); on.impact(b.pos, 9.5, 36, { wave: true, big: true }); });
+        b.act.push({ from: 0.6, to: 2.05, run: (t) => { const k = (t - 0.6) / 1.45; b.squash = -0.1; mx = lerp(x0, mark.x, smooth(0, 0.85, k)); mz = lerp(z0, mark.z, smooth(0, 0.85, k)); b.pos.set(mx, 136 * k * (1 - k), mz); if (hero.alt > 4 && Math.hypot(hero.pos.x - mx, hero.pos.z - mz) < 6.8 && hero.pos.y > b.pos.y - 1 && hero.pos.y < b.pos.y + 25) on.touch(28, b.pos, { push: 16 }); } });
+        later(2.05, () => { b.pos.set(mark.x, 0, mark.z); b.squash = 0.3; on.free(mark); on.impact(b.pos, 9.5, 36, { wave: true, big: true }); on.raise(b.pos.x, b.pos.z, 9.5, b.phase === 2 ? 8 : 6); });
       },
     },
     glare: {
       len: () => 4.1, go(hero) {
         const s0 = Math.random() < 0.5 ? -1 : 1; let tick = 0; b.eyes = 1; on.sound('charge');
         b.act.push({ from: 1.05, to: 3.1, run: (t) => {
-          const k = (t - 1.05) / 2.05, H = local(hero.pos, tmp), d = clamp(Math.hypot(H.x, H.z), 9, 40); b.aimR = damp(b.aimR ?? d, d, 2.2, b.dt); const a = s0 * lerp(0.75, -0.75, k); P.set(Math.sin(a) * b.aimR, 0, -Math.cos(a) * b.aimR); root.localToWorld(P); P.y = 0.1;
-          for (const r of rays) { body.localToWorld(tmp2.set(r.userData.s * 1.95, 17.85, -5)); r.position.copy(tmp2); tmp.copy(P).sub(tmp2); r.scale.set(1 + 0.25 * Math.sin(t * 60), tmp.length(), 1 + 0.25 * Math.sin(t * 60)); r.quaternion.setFromUnitVectors(up, tmp.normalize()); r.visible = true; } on.burn(P); tick -= b.dt;
-          if (tick <= 0 && Math.hypot(P.x - hero.pos.x, P.z - hero.pos.z) < 2 && hero.pos.y < 2.6) { tick = 0.4; on.touch(13, P, { parry: false, push: 6 }); }
-        } }); later(1.05, () => on.sound('beam')); later(3.12, () => { rays.forEach((r) => { r.visible = false; }); b.aimR = undefined; });
+          const k = (t - 1.05) / 2.05, H = local(hero.pos, tmp), d = clamp(Math.hypot(H.x, H.z), 9, 40); b.aimR = damp(b.aimR ?? d, d, 2.2, b.dt); const a = s0 * lerp(0.75, -0.75, k); P.set(Math.sin(a) * b.aimR, 0, -Math.cos(a) * b.aimR); root.localToWorld(P); b.aimY = damp(b.aimY ?? 0.1, hero.alt > 3 ? hero.pos.y + 0.8 : 0.1, 3, b.dt); P.y = b.aimY;
+          for (const r of rays) { body.localToWorld(tmp2.set(r.userData.s * 1.95, 17.85, -5)); r.position.copy(tmp2); tmp.copy(P).sub(tmp2); r.scale.set(1 + 0.25 * Math.sin(t * 60), tmp.length() * (P.y > 1.5 ? 3 : 1), 1 + 0.25 * Math.sin(t * 60)); r.quaternion.setFromUnitVectors(up, tmp.normalize()); r.visible = true; } if (P.y < 1.5) on.burn(P); tick -= b.dt;
+          if (tick <= 0 && Math.hypot(P.x - hero.pos.x, P.z - hero.pos.z) < 2 && Math.abs(P.y - hero.pos.y) < 2.6) { tick = 0.4; on.touch(13, P, { parry: false, push: 6 }); }
+        } }); later(1.05, () => on.sound('beam')); later(3.12, () => { rays.forEach((r) => { r.visible = false; }); b.aimR = b.aimY = undefined; });
+      },
+    },
+    // 손뼉치기: 하늘에 뜬 상대를 두 손으로 덮친다
+    clap: {
+      len: () => 1.05 * quick() + 1.2, go(hero) {
+        const w = 1.05 * quick(), c = tmp.copy(hero.pos).clone(); let set = false;
+        for (const h of hands) { h.held = true; b.act.push({ from: 0, to: w, run: (t) => { const k = t / w; if (k < 0.72) { if (h.s > 0) c.lerp(P.copy(hero.pos).addScaledVector(hero.vel, 0.12), 1 - Math.exp(-10 * b.dt)); } else if (!set) { set = true; on.glint(P.copy(c)); on.warn(c); } local(P.set(c.x, c.y + 0.6, c.z), h.to); h.to.x += h.s * 9; h.rotTo.set(0, 0, h.s * 1.5); h.curlTo = 0; h.fast = 10; } }); b.act.push({ from: w, to: w + 0.4, run: () => { local(P.set(c.x, c.y + 0.6, c.z), h.to); h.to.x += h.s * 1.1; h.fast = 34; } }); }
+        later(w + 0.11, () => { on.clap(c); if (hero.chest.distanceTo(P.set(c.x, c.y + 1.2, c.z)) < 4.4) on.touch(26, c, { push: 15 }); });
+      },
+    },
+    // 바위 던지기: 땅을 뜯어 던진다. 받아치면 되돌아간다
+    hurl: {
+      len: () => (b.phase === 2 ? 3.4 : 2.1) / (b.pace ?? 1) + 0.5, go(hero) {
+        const n = b.phase === 2 ? 3 : 1, gap = 0.75 / (b.pace ?? 1); for (let i = 0; i < n; i++) {
+          const h = hands[i % 2], t0 = i * gap, wind = 1.3 / (b.pace ?? 1); let rk = null; h.held = true;
+          b.act.push({ from: t0, to: t0 + 0.42, run: () => { h.held = true; h.to.set(h.s * 9, 0.2, -4); h.rotTo.set(0, 0, 0); h.curlTo = 0.6; h.fast = 13; } });
+          later(t0 + 0.4, () => { const p = h.g.getWorldPosition(new THREE.Vector3()); on.dig(p); rk = on.lift(() => h.g.localToWorld(tmp2.set(0, h.curl > 0.3 ? -1.2 : 0, -2.6))); });
+          b.act.push({ from: t0 + 0.42, to: t0 + wind, run: (t) => { const k = (t - t0 - 0.42) / (wind - 0.42); h.to.set(h.s * lerp(9, 7, k), lerp(1, 19, smooth(0, 0.7, k)), lerp(-4, 3, k)); h.rotTo.set(0.9 * k, 0, 0); h.curlTo = 0.5; h.fast = 9; } }); later(t0 + wind - 0.3, () => on.glint(h.g.getWorldPosition(tmp2)));
+          b.act.push({ from: t0 + wind, to: t0 + wind + 0.3, run: () => { h.to.set(h.s * 5, 10, -9); h.rotTo.set(-0.9, 0, 0); h.curlTo = 0; h.fast = 22; } }); later(t0 + wind + 0.03, () => { if (rk) on.hurl(rk, hero); });
+        }
       },
     },
     hop: { len: () => 0.95, go(hero) { const d = tmp.copy(hero.pos).sub(b.pos).setY(0), l = d.length(), s = Math.min(9, l - 11), x = b.pos.x, z = b.pos.z, dx = d.x / l, dz = d.z / l; b.act.push({ from: 0.15, to: 0.62, run: (t) => { const k = (t - 0.15) / 0.47; b.pos.set(x + dx * s * k, 7 * k * (1 - k), z + dz * s * k); b.squash = -0.05; } }); later(0.63, () => { b.pos.y = 0; b.squash = 0.13; on.thump(b.pos); }); } },
@@ -132,8 +153,9 @@ export function createBoss(scene, on, glow) {
   function choose(hero) {
     if (b.force) return b.force; // (검사할 때 공격을 정해 준다)
     const d = Math.hypot(hero.pos.x - b.pos.x, hero.pos.z - b.pos.z);
-    if (d > 27 && b.last !== 'leap' && b.phase === 2 && Math.random() < 0.5) return 'leap'; if (d > 21 && b.last !== 'hop') return Math.random() < 0.25 ? 'rain' : 'hop';
-    const set = b.phase === 1 ? [['slam', 4], ['sweep', d < 23 ? 3 : 0], ['rain', 1.6], ['crush', b.count > 3 ? 1.4 : 0]] : [['pair', 3], ['sweep', d < 23 ? 2.6 : 0], ['rain', 1.4], ['leap', 1.8], ['glare', 1.8], ['crush', 1.6]];
+    if (hero.alt > 4.5) { const sky = [['clap', d < 34 ? 3 : 0], ['hurl', 3], ['glare', b.phase === 2 ? 2.4 : 0.9], ['leap', b.phase === 2 ? 1.6 : 0]].filter((m) => m[0] !== b.last); let q = Math.random() * sky.reduce((a, m) => a + m[1], 0); for (const [n, w] of sky) if ((q -= w) <= 0) return n; }
+    if (d > 27 && b.last !== 'leap' && b.phase === 2 && Math.random() < 0.5) return 'leap'; if (d > 21 && b.last !== 'hop') return Math.random() < 0.4 ? (Math.random() < 0.5 ? 'rain' : 'hurl') : 'hop';
+    const set = b.phase === 1 ? [['slam', 4], ['sweep', d < 23 ? 3 : 0], ['rain', 1.6], ['crush', b.count > 3 ? 1.4 : 0], ['hurl', 1.3]] : [['pair', 3], ['sweep', d < 23 ? 2.6 : 0], ['rain', 1.4], ['leap', 1.8], ['glare', 1.8], ['crush', 1.6], ['hurl', 1.3]];
     const pool = set.filter((m) => m[0] !== b.last); let r = Math.random() * pool.reduce((a, m) => a + m[1], 0); for (const [n, w] of pool) if ((r -= w) <= 0) return n; return 'slam';
   }
 
@@ -153,7 +175,7 @@ export function createBoss(scene, on, glow) {
       hands.forEach((h) => { rest(h); h.to.y += Math.sin(t * 1.7 + h.s) * 0.6; }); face(2.6); b.poise = Math.max(0, b.poise - 2.5 * dt);
       if (!hero.dead && b.t > b.next) { const m = choose(hero); b.last = m; b.count++; go('move'); b.move = m; b.act.length = 0; b.cut = 0; MOVES[m].go(hero); b.len = MOVES[m].len(); }
     } else if (b.state === 'move') {
-      if (['glare', 'leap'].includes(b.move) ? b.t < 1 : b.move === 'sweep' ? b.t < 0.6 : b.t < 0.8) face(2.4);
+      if (['glare', 'leap', 'hurl'].includes(b.move) ? b.t < (b.move === 'hurl' ? 9 : 1) : b.move === 'sweep' ? b.t < 0.6 : b.t < 0.8) face(2.4);
       for (const a of [...b.act]) if (b.t >= a.from && b.t < a.to) a.run(b.t);
       for (const k of [...b.tasks]) if (b.t >= k.at) { b.tasks.splice(b.tasks.indexOf(k), 1); k.f(); if (b.state !== 'move') break; }
       if (b.state === 'move' && b.t > (b.cut || b.len)) { b.eyes = 0; b.pos.y = 0; clear(); go('idle'); b.next = b.last === 'hop' ? 0.1 : (b.phase === 2 ? 0.45 : 0.85) / (b.pace ?? 1); }
