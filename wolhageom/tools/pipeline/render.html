@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+</head><body style="margin:0;background:#000">
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+
+const renderer = new THREE.WebGLRenderer({antialias:false, alpha:true, preserveDrawingBuffer:true});
+renderer.setPixelRatio(1);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.body.appendChild(renderer.domElement);
+const loader = new GLTFLoader();
+const cache = {};
+async function load(url){ if(!cache[url]) cache[url]=await loader.loadAsync(url); return cache[url]; }
+
+function toonize(root, opts){
+  const steps = opts.steps||3;
+  const data = new Uint8Array(steps); for(let i=0;i<steps;i++) data[i]=Math.round(255*(i+ (opts.bias??0.35))/(steps));
+  const grad = new THREE.DataTexture(data, steps, 1, THREE.RedFormat); grad.minFilter=grad.magFilter=THREE.NearestFilter; grad.needsUpdate=true;
+  root.traverse(o=>{
+    if(!o.isMesh) return;
+    const mats = Array.isArray(o.material)?o.material:[o.material];
+    const nm = mats.map(m=>{
+      const t = new THREE.MeshToonMaterial({color:m.color?m.color.clone():new THREE.Color(1,1,1), vertexColors:!!(o.geometry&&o.geometry.attributes.color), map:m.map||null, gradientMap:grad, transparent:m.transparent, alphaTest:m.alphaTest||0, side:THREE.DoubleSide});
+      if(m.emissive && (m.emissive.r+m.emissive.g+m.emissive.b)>0){ t.emissive=m.emissive.clone(); t.emissiveMap=m.emissiveMap||null; t.emissiveIntensity=m.emissiveIntensity??1; }
+      if(t.map){ t.map.magFilter=THREE.NearestFilter; }
+      return t;
+    });
+    o.material = Array.isArray(o.material)?nm:nm[0];
+  });
+}
+
+// opts: {url, w, h, yaw, pitch, fit:'height', pad, light:'moon'|'warm'|'day', toon, clip, time, ortho:true}
+window.renderModel = async function(opts){
+  const gltf = await load(opts.url);
+  const root = opts.skinned ? SkeletonUtils.clone(gltf.scene) : gltf.scene.clone(true);
+  if(opts.toon!==false) toonize(root, opts);
+  const scene = new THREE.Scene();
+  const pivot = new THREE.Group(); pivot.add(root); scene.add(pivot);
+  root.rotation.y = (opts.yaw||0)*Math.PI/180;
+  let mixer=null;
+  if(opts.clip!=null && gltf.animations.length){
+    mixer = new THREE.AnimationMixer(root);
+    const clip = typeof opts.clip==='number'? gltf.animations[opts.clip] : gltf.animations.find(a=>a.name===opts.clip);
+    const act = mixer.clipAction(clip); act.play(); mixer.setTime(opts.time||0);
+  }
+  root.updateMatrixWorld(true);
+  const box = opts.box ? new THREE.Box3(new THREE.Vector3(...opts.box[0]), new THREE.Vector3(...opts.box[1])) : new THREE.Box3().setFromObject(root);
+  const size = box.getSize(new THREE.Vector3()), ctr = box.getCenter(new THREE.Vector3());
+  let W=opts.w, H=opts.h;
+  const pitch0=(opts.pitch||0)*Math.PI/180;
+  if(opts.ppm && !opts.w){ W=Math.ceil(size.x*opts.ppm)+4; H=Math.ceil((size.y*Math.cos(pitch0)+size.z*Math.sin(pitch0))*opts.ppm)+4; }
+  renderer.setSize(W,H,false);
+  const pitch=(opts.pitch||0)*Math.PI/180;
+  const pad = opts.pad??1.04;
+  const halfH = (size.y*pad)/2, halfW = halfH*W/H;
+  const halfW2 = Math.max(halfW, Math.max(size.x,size.z)*pad/2), halfH2 = halfW2*H/W;
+  let hh = opts.fit==='width'? halfH2 : halfH, hw = opts.fit==='width'? halfW2 : halfW;
+  if(opts.ppm){ hw=W/2/opts.ppm; hh=H/2/opts.ppm; }
+  const cam = new THREE.OrthographicCamera(-hw, hw, hh, -hh, 0.01, 1000);
+  const dist = Math.max(size.x,size.y,size.z)*4+10;
+  cam.position.set(ctr.x, ctr.y + Math.sin(pitch)*dist, ctr.z + Math.cos(pitch)*dist);
+  cam.lookAt(ctr);
+  if(opts.anchor==='bottom'){ const dy = hh - size.y*pad/2; cam.position.y += dy; cam.lookAt(ctr.x, ctr.y+dy, ctr.z); }
+  const L = opts.light||'moon';
+  if(L==='moon'){
+    scene.add(new THREE.HemisphereLight(0x8fa8ff, 0x1a1030, 1.1));
+    const d=new THREE.DirectionalLight(0xcfe0ff, 2.2); d.position.set(-4,8,6); scene.add(d);
+    const r=new THREE.DirectionalLight(0xff9a50, 1.2); r.position.set(6,2,-3); scene.add(r);
+  } else if(L==='warm'){
+    scene.add(new THREE.HemisphereLight(0xffd0a0, 0x301018, 1.0));
+    const d=new THREE.DirectionalLight(0xffe2b0, 2.4); d.position.set(4,7,6); scene.add(d);
+    const r=new THREE.DirectionalLight(0x70a0ff, 1.0); r.position.set(-6,3,-4); scene.add(r);
+  } else {
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x404050, 1.4));
+    const d=new THREE.DirectionalLight(0xffffff, 2.0); d.position.set(3,8,6); scene.add(d);
+  }
+  renderer.setClearColor(0x000000, 0);
+  renderer.render(scene, cam);
+  return renderer.domElement.toDataURL('image/png');
+};
+window.listClips = async function(url){ const g=await load(url); return g.animations.map(a=>({name:a.name, dur:a.duration})); };
+window.ready = true;
+</script></body></html>

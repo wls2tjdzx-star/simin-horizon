@@ -1,0 +1,2 @@
+{ "name": "wolhageom-pipeline", "private": true, "description": "3D 모델 → 도트 스프라이트 렌더 도구 (게임 실행에는 필요 없음)",
+  "dependencies": { "three": "0.170.0", "playwright": "*" } }
