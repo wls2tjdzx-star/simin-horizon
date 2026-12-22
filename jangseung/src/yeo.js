@@ -87,6 +87,8 @@ export function createYeo(scene, on, glow) {
     /** 가까이 붙은 꼬마 장승. 겨냥이 먼저 간다. */
     prey(p, r = 7) { let best = null, d = r; for (const k of kids) if (k.on && k.t > 0.4) { const e = k.g.position.distanceTo(p); if (e < d) { d = e; best = k.g.position; } } return best; },
     get kids() { return kids.filter((k) => k.on).length; },
+    /** 하던 것을 멈추고 숨을 고른다. (지역을 넘어 쫓아갈 때) */
+    halt() { clear(); wipe(); Object.assign(b, { poise: 0, next: 1e9, tilt: 0, lean: 0, squash: 0, far: false, wake: 1 }); b.act.length = 0; b.pos.y = 0; go('idle'); },
     start() { go('wake'); b.pos.y = DEEP; on.wake(); }, update,
   };
   const go = (s) => { b.state = s; b.t = 0; };

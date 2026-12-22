@@ -1,16 +1,18 @@
-// 싸움터: 억새밭과 무너진 산문, 그 뒤로 〈일월오봉도〉처럼 붉은 해와 흰 달이 함께 뜬 다섯 봉우리.
+// 세 지역이 함께 쓰는 세계: 산으로 둘러싸인 들, 그 뒤로 〈일월오봉도〉처럼 붉은 해와 흰 달이 함께 뜬 다섯 봉우리.
 import * as THREE from '../vendor/three.module.min.js';
-import { seeded, noise, groundAt, GROUND_GLSL, smooth, toon, dents, clearDents, bareAt, stamp, ARENA, POND } from './util.js';
+import { seeded, noise, groundAt, GROUND_GLSL, smooth, toon, dents, clearDents, bareAt, stamp, ARENA, POND, CLOUD_GLSL, uLand, setLand, lerp, damp, waterAt } from './util.js';
+import { LANDS } from './lands.js';
+import { createWater } from './water.js';
 
 const HAZE = '#e9d3ad';
 export const MARKS = 6;
 
 export function createWorld(scene, Q) {
-  const r = seeded(7), uTime = { value: 0 }, uFocus = { value: new THREE.Vector3() }, uHaze = { value: new THREE.Color(HAZE) }, uRage = { value: 0 };
+  const r = seeded(7), uTime = { value: 0 }, uFocus = { value: new THREE.Vector3() }, uHaze = { value: new THREE.Color(HAZE) }, uRage = { value: 0 }, uFog = { value: new THREE.Vector2(34, 260) }, uDeep = { value: 0 }, uStorm = { value: new THREE.Vector3(1.02, 0.62, 0.55) }, dry = new THREE.Color(HAZE), wetC = new THREE.Color();
   scene.fog = new THREE.Fog(HAZE, 34, 260); scene.background = new THREE.Color(HAZE);
 
   // ---- 빛 ----
-  scene.add(new THREE.HemisphereLight('#dfe9f2', '#9a7a4c', 1.5));
+  const hemi = new THREE.HemisphereLight('#dfe9f2', '#9a7a4c', 1.5); scene.add(hemi);
   const sun = new THREE.DirectionalLight('#ffe6bd', 2.6), from = new THREE.Vector3(26, 38, 30);
   if (Q.shadow) {
     sun.castShadow = true; sun.shadow.mapSize.set(Q.shadow, Q.shadow); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.06;
@@ -20,22 +22,22 @@ export function createWorld(scene, Q) {
 
   // ---- 하늘 ----
   const sky = new THREE.Mesh(new THREE.SphereGeometry(560, 32, 20), new THREE.ShaderMaterial({
-    side: THREE.BackSide, depthWrite: false, uniforms: { uTime, uHaze, uRage, top: { value: new THREE.Color('#33617a') }, mid: { value: new THREE.Color('#9fb9ae') } },
+    side: THREE.BackSide, depthWrite: false, uniforms: { uTime, uHaze, uRage, uDeep, uStorm, top: { value: new THREE.Color('#33617a') }, mid: { value: new THREE.Color('#9fb9ae') } },
     vertexShader: 'varying vec3 d; void main() { d = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: `
-      varying vec3 d; uniform float uTime, uRage; uniform vec3 uHaze, top, mid;
+      varying vec3 d; uniform float uTime, uRage, uDeep; uniform vec3 uHaze, uStorm, top, mid;
       float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
       float cloud(float a, float y) { vec2 p = vec2(a * 3.2, y * 15.0); return n(p + vec2(uTime * 0.012, 0.0)) * 0.62 + n(p * 2.3 - vec2(uTime * 0.02, 3.0)) * 0.38; }
       void main() {
         vec3 v = normalize(d); float y = max(v.y, 0.0);
         vec3 c = mix(uHaze, mid, smoothstep(0.02, 0.34, y)); c = mix(c, top, smoothstep(0.26, 0.9, y));
-        c = mix(c, c * vec3(1.02, 0.62, 0.55), uRage * 0.75);
+        c = mix(c, c * uStorm, uRage * 0.75);
         float s = distance(v, normalize(vec3(-0.62, 0.50, -0.9))), m = distance(v, normalize(vec3(0.62, 0.50, -0.9)));
         c = mix(c, vec3(1.0, 0.62, 0.36), 0.42 * smoothstep(0.42, 0.05, s)); c = mix(c, vec3(0.72, 0.075, 0.035), smoothstep(0.094, 0.090, s));
         c = mix(c, vec3(1.0, 0.97, 0.88), 0.3 * smoothstep(0.3, 0.05, m)); c = mix(c, vec3(0.97, 0.94, 0.84), smoothstep(0.079, 0.075, m));
         float a = atan(v.x, -v.z), q = cloud(a, y); if (a > 2.3) q = mix(q, cloud(a - 6.28318, y), smoothstep(2.3, 3.14159, a)); // (남쪽에서 이음새가 보이지 않게)
-        float k = smoothstep(0.55, 0.60, q) * smoothstep(0.03, 0.14, y) * smoothstep(0.72, 0.4, y); c = mix(c, mix(vec3(0.98, 0.91, 0.77), vec3(0.9, 0.5, 0.36), uRage * 0.6), k * 0.62);
+        float k = smoothstep(0.55, 0.60, q) * smoothstep(0.03, 0.14, y) * smoothstep(0.72, 0.4, y); c = mix(c, mix(vec3(0.98, 0.91, 0.77), vec3(0.9, 0.82, 0.68) * uStorm, uRage * 0.6), k * 0.62); c = mix(c, uHaze, uDeep);
         gl_FragColor = vec4(c, 1.0);
         #include <colorspace_fragment>
       }`,
@@ -45,9 +47,9 @@ export function createWorld(scene, Q) {
   // ---- 봉우리: 멀수록 옅은 네 겹 ----
   const peak = (a, at, w, tall) => tall * Math.exp(-(((a - at) / w) ** 2) * 1.2) * (1 - 0.12 * Math.abs(Math.sin((a - at) * 60)));
   const layers = [
-    { R: 430, col: '#7fa3a0', base: 26, five: 1 }, { R: 330, col: '#4f7f80', base: 30 }, { R: 268, col: '#3d6660', base: 24 }, { R: 212, col: '#4a5b3e', base: 17 },
+    { R: 430, col: '#7fa3a0', base: 26, five: 1 }, { R: 330, col: '#4f7f80', base: 30 }, { R: 270, col: '#3d6660', base: 27 },
   ];
-  layers.forEach((L, li) => {
+  const ranges = []; layers.forEach((L, li) => {
     const N = 300, pos = [], hgt = [], idx = [];
     for (let i = 0; i <= N; i++) {
       const a = (i / N) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), off = Math.atan2(c, -s); // off: 북쪽(-z)에서 벗어난 각
@@ -58,42 +60,32 @@ export function createWorld(scene, Q) {
     }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('up', new THREE.Float32BufferAttribute(hgt, 1)); g.setIndex(idx);
     const m = new THREE.Mesh(g, new THREE.ShaderMaterial({
-      side: THREE.DoubleSide, uniforms: { col: { value: new THREE.Color(L.col) }, uHaze, uRage },
+      side: THREE.DoubleSide, uniforms: { col: { value: new THREE.Color(L.col) }, uHaze, uRage, uStorm },
       vertexShader: 'attribute float up; varying float u, y; varying vec3 w; void main() { u = up; y = position.y; w = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: `varying float u, y; varying vec3 w; uniform vec3 col, uHaze; uniform float uRage;
+      fragmentShader: `varying float u, y; varying vec3 w; uniform vec3 col, uHaze, uStorm; uniform float uRage;
         void main() { float a = atan(w.x, w.z); float fold = 0.5 + 0.5 * sin(a * 190.0 + sin(y * 0.09) * 2.6 + u * 5.0);
-          vec3 c = col * (0.86 + 0.22 * step(0.55, fold)) * (1.0 + 0.35 * smoothstep(0.93, 1.0, u)); vec3 hz = mix(uHaze, uHaze * vec3(1.0, 0.68, 0.6), uRage * 0.7);
+          vec3 c = col * (0.86 + 0.22 * step(0.55, fold)) * (1.0 + 0.35 * smoothstep(0.93, 1.0, u)); vec3 hz = mix(uHaze, uHaze * uStorm, uRage * 0.7);
           c = mix(hz, c, smoothstep(0.08, 0.85, u) * ${(0.62 + li * 0.1).toFixed(2)}); gl_FragColor = vec4(c, 1.0);
           #include <colorspace_fragment>
         }`,
     }));
-    m.renderOrder = -9 + li; scene.add(m);
+    m.renderOrder = -9 + li; ranges.push(m); scene.add(m);
   });
 
   // ---- 땅 ----
   // (싸움터는 네모 칸으로 나눈다: 패인 칸만 다시 짓고, 안 보이는 칸은 그리지 않는다. 바깥은 성긴 한 장)
   const c = new THREE.Color(), c1 = new THREE.Color('#7c7b3e'), c2 = new THREE.Color('#b39a76'), c3 = new THREE.Color('#5e4630'), c4 = new THREE.Color('#6f7f3d'), nn = new THREE.Vector3(), HALF = 128, TILE = 32, CELL = Q.rich ? 25 : 20, STEP = TILE / CELL;
-  const path = (x, z) => smooth(5, 1.5, Math.abs(x - 3 * Math.sin(z * 0.09)) + (z < 10 ? 9 : 0)), bare = (x, z) => Math.max(path(x, z), smooth(19, 9, Math.hypot(x, z) + 7 * noise(x * 0.18, z * 0.18)));
-  const till = (g, i) => { const p = g.attributes.position, x = p.getX(i), z = p.getZ(i), y = groundAt(x, z); p.setY(i, y); nn.set(groundAt(x - 0.9, z) - groundAt(x + 0.9, z), 1.8, groundAt(x, z - 0.9) - groundAt(x, z + 0.9)).normalize(); g.attributes.normal.setXYZ(i, nn.x, nn.y, nn.z); c.set('#a98c4c').lerp(c1, noise(x * 0.05, z * 0.05)).lerp(c4, smooth(0.5, 2, y) * 0.7).lerp(c2, bare(x, z) * 0.85).lerp(c3, bareAt(x, z) * 0.75).multiplyScalar(0.9 + 0.2 * noise(x * 0.6, z * 0.6)); g.attributes.color.setXYZ(i, c.r, c.g, c.b); };
-  const soil = toon('#ffffff', { vertexColors: true }), sheet = (xs, zs, skip) => {
+  const path = (x, z) => smooth(5, 1.5, Math.abs(x - 3 * Math.sin(z * 0.09)) + (z < 10 ? 9 : 0)), bare = (x, z) => Math.max(path(x, z), smooth(19, 9, Math.hypot(x, z) + 7 * noise(x * 0.18, z * 0.18))), steep = new THREE.Color('#8b8171'), silt = new THREE.Color('#8f8a68');
+  const till = (g, i) => { const p = g.attributes.position, x = p.getX(i), z = p.getZ(i), y = groundAt(x, z); p.setY(i, y); nn.set(groundAt(x - 0.9, z) - groundAt(x + 0.9, z), 1.8, groundAt(x, z - 0.9) - groundAt(x, z + 0.9)).normalize(); g.attributes.normal.setXYZ(i, nn.x, nn.y, nn.z); c.copy(c0).lerp(c1, noise(x * 0.05, z * 0.05)).lerp(c4, smooth(0.5, 2, y) * 0.7).lerp(steep, smooth(0.80, 0.62, nn.y) * 0.85).lerp(silt, smooth(-0.6, -2.5, y) * 0.8).lerp(c2, bare(x, z) * 0.85).lerp(c3, bareAt(x, z) * 0.75).multiplyScalar(0.9 + 0.2 * noise(x * 0.6, z * 0.6)); g.attributes.color.setXYZ(i, c.r, c.g, c.b); };
+  const c0 = new THREE.Color('#a98c4c'), sheets = [], soil = toon('#ffffff', { vertexColors: true }); soil.userData.ground = true; const sheet = (xs, zs, skip) => {
     const pos = [], idx = [], W = xs.length; for (const z of zs) for (const x of xs) pos.push(x, 0, z); for (let b = 0; b < zs.length - 1; b++) for (let a = 0; a < W - 1; a++) { if (skip?.(xs[a], xs[a + 1], zs[b], zs[b + 1])) continue; const k = b * W + a; idx.push(k, k + W, k + 1, k + 1, k + W, k + W + 1); }
-    const g = new THREE.BufferGeometry(); for (const n of ['position', 'normal', 'color']) g.setAttribute(n, new THREE.BufferAttribute(n === 'position' ? new Float32Array(pos) : new Float32Array(pos.length), 3)); g.setIndex(idx); for (let i = 0; i < pos.length / 3; i++) till(g, i); g.computeBoundingSphere(); g.boundingSphere.radius += 4; const m = new THREE.Mesh(g, soil); m.receiveShadow = true; scene.add(m); return g;
+    const g = new THREE.BufferGeometry(); for (const n of ['position', 'normal', 'color']) g.setAttribute(n, new THREE.BufferAttribute(n === 'position' ? new Float32Array(pos) : new Float32Array(pos.length), 3)); g.setIndex(idx); for (let i = 0; i < pos.length / 3; i++) till(g, i); g.computeBoundingSphere(); g.boundingSphere.radius += 4; const m = new THREE.Mesh(g, soil); m.receiveShadow = true; scene.add(m); sheets.push(g); return g;
   };
   const span = (a) => Array.from({ length: CELL + 1 }, (_, i) => a + i * STEP), tiles = []; for (let z = -HALF; z < HALF; z += TILE) for (let x = -HALF; x < HALF; x += TILE) tiles.push({ x, z, g: sheet(span(x), span(z)), hurt: false });
-  { const far = [136, 146, 158, 172, 190, 212, 238], inner = Array.from({ length: (HALF * 2) / TILE * CELL + 1 }, (_, i) => -HALF + i * STEP), axis = [...far.map((v) => -v).reverse(), ...inner, ...far]; sheet(axis, axis, (a, b, d, e) => a >= -HALF - 0.01 && b <= HALF + 0.01 && d >= -HALF - 0.01 && e <= HALF + 0.01); }
-
-  // ---- 연못과 연꽃 ----
-  {
-    const w = new THREE.Mesh(new THREE.CircleGeometry(POND.r * 1.08, 48).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, uniforms: { uTime, uHaze, uRage }, vertexShader: 'varying vec3 w; varying float d; void main() { vec4 q = modelMatrix * vec4(position, 1.0); w = q.xyz; vec4 m = viewMatrix * q; d = -m.z; gl_Position = projectionMatrix * m; }', fragmentShader: `varying vec3 w; varying float d; uniform float uTime, uRage; uniform vec3 uHaze;
-      void main() { vec3 v = normalize(cameraPosition - w); float f = pow(1.0 - clamp(v.y, 0.0, 1.0), 2.0), s = sin(w.x * 0.9 + uTime * 0.8 + sin(w.z * 0.7 + uTime * 0.5) * 1.6) * sin(w.z * 1.1 - uTime * 0.6 + sin(w.x * 0.5) * 2.0);
-        vec3 c = mix(vec3(0.05, 0.17, 0.17), mix(vec3(0.62, 0.66, 0.55), vec3(0.72, 0.42, 0.34), uRage), f * 0.85); c = mix(c, vec3(0.93, 0.88, 0.74), smoothstep(0.78, 0.84, s) * 0.55); gl_FragColor = vec4(mix(c, uHaze, smoothstep(34.0, 260.0, d)), 0.86);
-        #include <colorspace_fragment>
-      }` })); w.position.set(POND.x, POND.water, POND.z); w.renderOrder = 1; scene.add(w);
-    const n = Q.rich ? 60 : 34, pads = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 14, 0.25, 5.8).rotateX(-Math.PI / 2), toon('#4d7a45', { side: THREE.DoubleSide }), n), buds = new THREE.InstancedMesh(new THREE.ConeGeometry(0.34, 0.7, 7, 1, true).rotateX(Math.PI), toon('#e88aa0', { side: THREE.DoubleSide }), n), o = new THREE.Object3D(); let b = 0;
-    for (let i = 0; i < n; i++) { const a = r() * 6.283, R = POND.r * (0.35 + 0.5 * r()), s = 0.6 + r() * 0.9; o.position.set(POND.x + Math.cos(a) * R, POND.water + 0.05 + r() * 0.03, POND.z + Math.sin(a) * R); o.rotation.set(0, r() * 6, 0); o.scale.setScalar(s); o.updateMatrix(); pads.setMatrixAt(i, o.matrix); if (r() < 0.45) { o.position.y += 0.5; o.scale.setScalar(0.8 + r() * 0.6); o.updateMatrix(); buds.setMatrixAt(b++, o.matrix); } } buds.count = b; scene.add(pads, buds);
-  }
+  { const far = [132, 136, 140, 144, 148, 152, 156, 160, 164, 168, 173, 180, 190, 204, 222, 246], inner = Array.from({ length: (HALF * 2) / TILE * CELL + 1 }, (_, i) => -HALF + i * STEP), axis = [...far.map((v) => -v).reverse(), ...inner, ...far]; sheet(axis, axis, (a, b, d, e) => a >= -HALF - 0.01 && b <= HALF + 0.01 && d >= -HALF - 0.01 && e <= HALF + 0.01); }
 
   // ---- 억새: 보는 사람을 따라 이어지는 한 뙈기. 예고된 자리는 붉게 눕는다 ----
+  const uTip = { value: new THREE.Color() }, uTip2 = { value: new THREE.Color() }, uPlume = { value: new THREE.Color() }, uLow = { value: new THREE.Color() }, uSize = { value: 1 };
   const marks = Array.from({ length: MARKS }, () => new THREE.Vector4(0, 0, 0, 0)), uMarks = { value: marks }, uCam = { value: new THREE.Vector3() }, uGust = { value: new THREE.Vector4(0, 0, -1, 0) };
   {
     const gp = [], up = [], kind = [], S = Q.field;
@@ -108,9 +100,9 @@ export function createWorld(scene, Q) {
     const spots = new Float32Array(Q.grass * 4); for (let i = 0; i < Q.grass; i++) spots.set([r() * S, r() * S, r() * 6.28, r()], i * 4);
     g.setAttribute('spot', new THREE.InstancedBufferAttribute(spots, 4)); g.instanceCount = Q.grass;
     const m = new THREE.Mesh(g, new THREE.ShaderMaterial({
-      side: THREE.DoubleSide, uniforms: { uTime, uFocus, uHaze, uMarks, uCam, uGust, uDent: { value: dents }, S: { value: S } },
+      side: THREE.DoubleSide, uniforms: { uTime, uFocus, uHaze, uMarks, uCam, uGust, uFog, uTip, uTip2, uPlume, uLow, uSize, uSky: uLand.uSky, uSeed: uLand.uSeed, uDent: { value: dents }, S: { value: S } },
       vertexShader: `
-        attribute vec4 spot; attribute float up, kind; uniform float uTime, S; uniform vec3 uFocus, uCam; uniform vec4 uMarks[${MARKS}], uGust; varying vec3 vc; varying float vd;
+        attribute vec4 spot; attribute float up, kind; uniform float uTime, S; uniform vec3 uFocus, uCam, uTip, uTip2, uPlume, uLow; uniform float uSize; ${CLOUD_GLSL} uniform vec4 uMarks[${MARKS}], uGust; varying vec3 vc; varying float vd;
         float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
         float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
         ${GROUND_GLSL}
@@ -119,7 +111,7 @@ export function createWorld(scene, Q) {
           float path = smoothstep(5.0, 1.5, abs(at.x - 3.0 * sin(at.y * 0.09)) + (at.y < 10.0 ? 9.0 : 0.0));
           float bare = max(path, smoothstep(24.0, 12.0, r + 9.0 * n(at * 0.18)));
           float size = (0.62 + 0.75 * n(at * 0.07 + 4.0) + 0.3 * spot.w) * (1.0 - bare) * smoothstep(S * 0.5, S * 0.4, d) * smoothstep(1.6, 3.6, distance(at, uCam.xz));
-          size *= mix(0.72, 1.25, smoothstep(26.0, 58.0, r)) * mix(1.0, 0.78, smoothstep(62.0, 80.0, r));
+          size *= mix(0.72, 1.25, smoothstep(26.0, 58.0, r)) * mix(1.0, 0.78, smoothstep(62.0, 80.0, r)) * uSize * smoothstep(150.0, 130.0, r + 14.0 * n(at * 0.1)) * step(dentAt(at).a, 0.02);
           float red = 0.0; for (int i = 0; i < ${MARKS}; i++) if (uMarks[i].z > 0.0) red = max(red, uMarks[i].w * smoothstep(uMarks[i].z + 0.4, uMarks[i].z - 0.4, distance(at, uMarks[i].xy)));
           size *= (1.0 - 0.45 * red) * (1.0 - 0.95 * dentAt(at).g);
           float c = cos(spot.z), s = sin(spot.z); vec3 p = vec3(position.x * c - position.z * s, position.y, position.x * s + position.z * c) * size;
@@ -128,12 +120,12 @@ export function createWorld(scene, Q) {
           vec2 g = at - uGust.xy; bend += normalize(g + 0.001) * uGust.w * smoothstep(3.2, 0.0, abs(length(g) - uGust.z));
           p.xz += bend * up * up * size; p.y -= dot(bend, bend) * 0.28 * up * up * size;
           vec3 w = vec3(at.x, groundAt(at), at.y) + p; vec4 mv = viewMatrix * vec4(w, 1.0); vd = -mv.z;
-          vec3 low = vec3(0.17, 0.15, 0.045), tip = mix(vec3(0.62, 0.42, 0.13), vec3(0.42, 0.38, 0.11), n(at * 0.06)); vc = mix(low, tip, up) * (0.86 + 0.28 * spot.w);
-          vc = mix(vc, vec3(0.80, 0.66, 0.45) * (0.72 + 0.5 * wave), kind); vc += vec3(0.16, 0.11, 0.05) * smoothstep(0.55, 0.85, wave) * up;
-          vc = mix(vc, vec3(0.85, 0.09, 0.03) * (0.35 + 0.9 * up), red * 0.85);
+          vec3 low = uLow, tip = mix(uTip, uTip2, n(at * 0.06)); vc = mix(low, tip, up) * (0.86 + 0.28 * spot.w);
+          vc = mix(vc, uPlume * (0.72 + 0.5 * wave), kind); vc += vec3(0.16, 0.11, 0.05) * smoothstep(0.55, 0.85, wave) * up;
+          vc *= mix(vec3(1.0), vec3(0.70, 0.74, 0.84), cloudAt(at) * (1.0 - uSky.y)); vc = mix(vc, vec3(0.85, 0.09, 0.03) * (0.35 + 0.9 * up), red * 0.85);
           gl_Position = projectionMatrix * mv;
         }`,
-      fragmentShader: `uniform vec3 uHaze; varying vec3 vc; varying float vd; void main() { gl_FragColor = vec4(mix(vc, uHaze, smoothstep(34.0, 260.0, vd)), 1.0);
+      fragmentShader: `uniform vec3 uHaze; uniform vec2 uFog; varying vec3 vc; varying float vd; void main() { gl_FragColor = vec4(mix(vc, uHaze, smoothstep(uFog.x, uFog.y, vd)), 1.0);
         #include <colorspace_fragment>
         }`,
     }));
@@ -145,16 +137,26 @@ export function createWorld(scene, Q) {
   const soft = new THREE.CanvasTexture(cv), mists = [];
   for (let i = 0; i < Q.mist; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: soft, color: '#f4e4c6', transparent: true, opacity: 0.3, depthWrite: false })); const a = (i / Q.mist) * 6.28; s.userData = { a, R: 46 + r() * 96 }; s.scale.set(46 + r() * 26, 9 + r() * 7, 1); mists.push(s); scene.add(s); }
 
+  const water = createWater(scene, Q, { uTime, uHaze, uRage, uFog, soft });
+  /** 다른 지역으로 갈아입는다: 땅을 새로 빚고 빛깔을 바꾼다. */
+  const theme = (id) => {
+    setLand(id); const L = LANDS[id], k = L.look; dry.set(k.haze); wetC.set(k.deep); sky.material.uniforms.top.value.set(k.top); sky.material.uniforms.mid.value.set(k.mid); sun.color.set(k.sun); sun.intensity = k.sunK; hemi.color.set(k.sky); hemi.groundColor.set(k.earth); c0.set(k.soil[0]); c1.set(k.soil[1]); c4.set(k.soil[2]); c2.set(k.path);
+    uTip.value.set(k.tipA); uTip2.value.set(k.tipB); uPlume.value.set(k.plume); uLow.value.set(k.low); uSize.value = k.size; ranges.forEach((m, i) => m.material.uniforms.col.value.set(k.peaks[i])); mists.forEach((m) => m.material.color.set(k.mist)); uStorm.value.set(...(id === 'yong' ? [0.42, 0.5, 0.66] : [1.02, 0.62, 0.55]));
+    for (const g of sheets) { for (let i = 0, n = g.attributes.position.count; i < n; i++) till(g, i); for (const n of ['position', 'normal', 'color']) g.attributes[n].needsUpdate = true; g.computeBoundingSphere(); g.boundingSphere.radius += 4; } for (const T of tiles) T.hurt = false; water.place(L);
+  };
   const mend = (T, x, z, R) => { const p = T.g.attributes.position; for (let i = 0; i < p.count; i++) if (Math.abs(p.getX(i) - x) <= R && Math.abs(p.getZ(i) - z) <= R) till(T.g, i); for (const n of ['position', 'normal', 'color']) T.g.attributes[n].needsUpdate = true; };
+  const tmpC = new THREE.Color(), stormC = new THREE.Color();
   return {
-    marks, soft, uRage,
+    marks, soft, uRage, water, get deep() { return uDeep.value; }, theme,
     /** 땅이 패인다. */
     dent(x, z, r, d) { if (Math.hypot(x, z) > ARENA + 2) return; stamp(x, z, r, d); const R = r * 1.5 + 2; for (const T of tiles) if (x + R > T.x && x - R < T.x + TILE && z + R > T.z && z - R < T.z + TILE) { mend(T, x, z, R); T.hurt = true; } },
     heal() { clearDents(); for (const T of tiles) if (T.hurt) { mend(T, 0, 0, 999); T.hurt = false; } },
     /** 땅을 훑고 지나가는 바람 고리. */
     gust: { at: 99, x: 0, z: 0, power: 0 },
     update(t, dt, focus, cam, foe = focus) {
-      uTime.value = t; uFocus.value.copy(focus); uCam.value.copy(cam); sky.position.set(cam.x, 0, cam.z);
+      uTime.value = t; uFocus.value.copy(focus); uCam.value.copy(cam); sky.position.set(cam.x, 0, cam.z); uLand.uSky.value.set(t, uDeep.value, 0, 0);
+      // 물속: 가까운 것만 푸르게 보인다
+      { const in_ = cam.y < waterAt(cam.x, cam.z) - 0.02 ? 1 : 0; uDeep.value = in_ ? Math.max(0.6, damp(uDeep.value, 1, 9, dt)) : 0; const k = uDeep.value; uHaze.value.copy(dry).lerp(tmpC.copy(dry).multiply(stormC.setRGB(uStorm.value.x, uStorm.value.y, uStorm.value.z)), uRage.value * 0.45); if (k) uHaze.value.lerp(wetC, k); uFog.value.set(lerp(34, 2, k), lerp(260, 50, k)); scene.fog.color.copy(uHaze.value); scene.fog.near = uFog.value.x; scene.fog.far = uFog.value.y; for (const m of ranges) { m.visible = !in_; m.position.set(cam.x * 0.35, 0, cam.z * 0.35); } for (const m of mists) m.visible = !in_; }
       const g = this.gust; g.at += dt * 26; g.power = Math.max(0, g.power - dt * 0.9); uGust.value.set(g.x, g.z, g.at, g.power);
       { const dx = foe.x - focus.x, dz = foe.z - focus.z, k = Math.min(0.4, 13 / (Math.hypot(dx, dz) || 1)); sun.target.position.set(focus.x + dx * k, 0, focus.z + dz * k); } sun.position.copy(sun.target.position).add(from);
       for (const m of mists) { const a = m.userData.a + t * 0.006; m.position.set(Math.cos(a) * m.userData.R, 3.5 + Math.sin(t * 0.2 + a * 3), Math.sin(a) * m.userData.R); }
