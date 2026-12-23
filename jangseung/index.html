@@ -45,7 +45,8 @@ button:focus-visible { outline: 3px solid var(--red); outline-offset: 3px; }
 #air { height: 8px; width: 70%; visibility: hidden; } #air i { background: linear-gradient(#e9fffb, #7fd8cc); }
 #mates { position: absolute; left: max(16px, env(safe-area-inset-left)); top: 132px; display: grid; gap: 6px; } #mates div { display: none; gap: 2px; width: 132px; } #mates b { font: 400 16px/1.1 var(--title); color: #fff6dc; text-shadow: 0 1px 2px #14181c, 0 0 6px #14181c; } #mates .bar { display: block; height: 8px; } #mates .bar i { background: linear-gradient(#8fd08a, #3f8a4c); }
 #ways span { position: absolute; top: 25%; transform: translateX(-50%); white-space: nowrap; padding: 5px 11px; background: rgba(24, 20, 18, .62); font: 400 18px/1.2 var(--title); visibility: hidden; }
-[data-roam="1"] #foe { visibility: hidden; }
+[data-roam="1"] #foe { visibility: hidden; } #foe.mob { width: min(280px, 28vw); } #foe.mob b { font-size: 16px; } #foe.mob .bar { height: 8px; } #foe.mob #poise { height: 5px !important; }
+#ways .lead { top: calc(25% + 38px); color: var(--gold); } #trail { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); padding: 4px 12px; background: rgba(24, 20, 18, .62); font: 400 19px/1.2 var(--title); color: var(--gold); visibility: hidden; white-space: nowrap; }
 #veil { position: fixed; inset: 0; z-index: 5; display: grid; place-content: center; justify-items: center; gap: 8px; text-align: center; padding: 20px; pointer-events: none; background: #14171b; color: var(--paper); opacity: 0; transition: opacity .6s; } #veil.on { opacity: 1; } #veil b { font: 400 clamp(46px, 10vw, 92px)/1 var(--title); } #veil span { font-size: 18px; max-width: 22em; }
 #pick { position: absolute; z-index: 3; display: grid; grid-template-columns: repeat(6, 1fr); gap: 7px; width: min(760px, calc(100vw - 16px)); pointer-events: auto; text-shadow: none; }
 #pick button { position: relative; flex: 1; display: grid; justify-items: center; align-content: start; gap: 4px; padding: 10px 8px 9px; color: var(--ink); background: var(--paper); box-shadow: 0 0 0 2.5px var(--ink), 0 6px 16px rgba(20, 12, 4, .5); touch-action: none; line-height: 1.3; } #pick button * { pointer-events: none; }
@@ -111,7 +112,7 @@ h1 { margin: 0; font: 400 clamp(60px, 11vw, 124px)/.95 var(--title); } h2 { marg
   <div id="me"><div class="bar" id="hp"><s></s><i></i></div><div class="bar" id="qi"><i></i></div><div class="bar" id="air"><i></i></div><div id="dashes"><i></i><i></i><i></i></div></div>
   <div id="foe"><b>천하대장군 돌장승</b><div class="bar" id="bhp"><s></s><i></i></div><div class="bar" id="poise"><i></i></div></div>
   <div id="mates"><div><b></b><span class="bar"><i></i></span></div><div><b></b><span class="bar"><i></i></span></div><div><b></b><span class="bar"><i></i></span></div></div>
-  <div id="ways"><span></span><span></span></div><div id="combo"></div><div id="ult"><b></b><span></span></div><div id="numbers"></div><div id="say" role="status"></div>
+  <div id="ways"><span></span><span></span><span class="lead"></span></div><div id="trail"></div><div id="combo"></div><div id="ult"><b></b><span></span></div><div id="numbers"></div><div id="say" role="status"></div>
   <div id="stick"><i></i></div>
   <div id="acts">
     <button class="drink" data-act="drink" aria-label="호리병: 체력 회복"><svg viewBox="0 0 24 24"><path d="M12 3v3M10 6h4M12 6c-4 0-4 5-1.500 6C6 13 6 21 12 21s6-8 1.500-9C16 11 16 6 12 6"/></svg><span id="gourds">3</span><kbd>F</kbd></button>

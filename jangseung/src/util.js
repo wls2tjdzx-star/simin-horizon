@@ -76,7 +76,11 @@ export const CLOUD_GLSL = 'uniform vec4 uSky; float cloudAt(vec2 p) { float t = 
 const SHADE = `
   { float cl = cloudAt(vWp.xz) * (1.0 - uSky.y); outgoingLight *= mix(vec3(1.0), vec3(0.70, 0.74, 0.84), cl);
   #ifdef FLAT_GROUND
-    if (length(vWp.xz) > 122.0) { vec3 fn = normalize(cross(dFdx(vWp), dFdy(vWp))); float st = smoothstep(0.80, 0.55, abs(fn.y)), y = vWp.y + 2.2 * sin(vWp.x * 0.05 + 1.0) + 1.8 * sin(vWp.z * 0.06), a = sin(y * 0.95 + sin(y * 0.31) * 2.0), b = sin((vWp.x + vWp.z) * 0.42 + sin(vWp.y * 0.2) * 1.6 + sin((vWp.x - vWp.z) * 0.16) * 2.0); outgoingLight *= 1.0 - st * (0.26 * smoothstep(0.25, 0.4, a) + 0.20 * smoothstep(0.55, 0.7, b)); }
+    float far = length(vWp.xz), fade = smoothstep(260.0, 90.0, length(vViewPosition)); { float g = gn(vWp.xz * 0.55) * 0.6 + gn(vWp.xz * 2.1) * 0.4; outgoingLight *= 1.0 + (g - 0.5) * 0.3 * fade; }
+    if (far > 122.0) { vec3 fn = normalize(cross(dFdx(vWp), dFdy(vWp))); float st = smoothstep(0.82, 0.58, abs(fn.y)); if (st > 0.0) {
+      // 켜켜이 쌓인 지층과 세로로 터진 틈
+      float al = abs(fn.x) > abs(fn.z) ? vWp.z : vWp.x, y = vWp.y + 1.7 * sin(vWp.x * 0.05 + 1.0) + 1.4 * sin(vWp.z * 0.06) + 2.4 * gn(vWp.xz * 0.16) + 0.5 * gn(vec2(al * 0.9, vWp.y * 0.3)), v = y / 4.6 + 0.55 * sin(y * 0.23), row = floor(v), fy = fract(v), tone = gh(vec2(row, 5.0)), blot = gn(vec2(al * 0.11, vWp.y * 0.13) + row * 3.7), grit = gn(vec2(al * 1.7, vWp.y * 0.8)) * 0.6 + gn(vec2(al * 4.1, vWp.y * 2.3)) * 0.4;
+      float cr = abs(gn(vec2(al * 0.24 + row * 1.9, vWp.y * 0.05 + row)) - 0.5) + 0.05 * grit, fine = abs(gn(vec2(al * 0.7 + 9.0, vWp.y * 0.16)) - 0.5), seam = max(smoothstep(0.09, 0.0, fy) * smoothstep(0.25, 0.5, blot), max(smoothstep(0.045, 0.012, cr), 0.45 * smoothstep(0.03, 0.0, fine) * fade)), ledge = smoothstep(0.78, 0.99, fy); vec3 k = mix(vec3(0.82, 0.80, 0.84), vec3(1.12, 1.05, 0.95), 0.55 * tone + 0.45 * blot) * (0.88 + 0.24 * grit); k *= 1.0 - 0.45 * seam; k *= 1.0 + 0.2 * ledge * (1.0 - seam); k *= mix(1.0, 0.82, smoothstep(0.32, 0.09, fy)); outgoingLight *= mix(vec3(1.0), k, st); } }
   #else
     float rim = pow(1.0 - saturate(dot(normalize(vNormal) * (gl_FrontFacing ? 1.0 : -1.0), normalize(vViewPosition))), 3.2); outgoingLight += uRim * rim * 0.34 * (1.0 - cl * 0.6) * (0.35 + 0.65 * saturate(outgoingLight.g * 2.0));
   #endif
@@ -86,7 +90,7 @@ export const toon = (color, o = {}) => {
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, { uSky: uLand.uSky, uRim: uLand.uRim, uPool: uLand.uPool });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;').replace('#include <project_vertex>', '#include <project_vertex>\n{ vec4 wp = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\nwp = instanceMatrix * wp;\n#endif\nvWp = (modelMatrix * wp).xyz; }');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${m.userData.ground ? '#define FLAT_GROUND' : ''}\nvarying vec3 vWp; uniform vec3 uRim; uniform vec4 uPool; ${CLOUD_GLSL}`).replace('#include <opaque_fragment>', `${SHADE}\n#include <opaque_fragment>`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${m.userData.ground ? '#define FLAT_GROUND\nfloat gh(vec2 p) { p = fract(p * vec2(0.1031, 0.1130)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x * 7.13); }\nfloat gn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(gh(i), gh(i + vec2(1.0, 0.0)), f.x), mix(gh(i + vec2(0.0, 1.0)), gh(i + vec2(1.0, 1.0)), f.x), f.y); }' : ''}\nvarying vec3 vWp; uniform vec3 uRim; uniform vec4 uPool; ${CLOUD_GLSL}`).replace('#include <opaque_fragment>', `${SHADE}\n#include <opaque_fragment>`);
   }; m.customProgramCacheKey = () => (m.userData.ground ? 'toonG' : 'toon'); return m;
 };
 

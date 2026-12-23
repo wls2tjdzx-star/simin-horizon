@@ -3,6 +3,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { clamp, damp, wrap, yawTo, rnd, groundAt, waterAt, toon, outline } from './util.js';
 import { createHero } from './hero.js';
 import { LANDS } from './lands.js';
+import { PLAN } from './wilds.js';
 
 /** job: 하는 일. smith 벼려 준다, cook 먹여 준다, ally 함께 싸운다, sage 가르친다, diver 숨을 틔운다, folk 이야기만 한다. */
 const P = (job, name, look, lines) => ({ job, name, look, lines });
@@ -55,11 +56,11 @@ export const FOLK = {
 };
 const TINT = new THREE.Color();
 /** 여러 덩어리를 색칠해 한 덩어리로 굳힌다. */
-function fuse(list) {
+export function fuse(list) {
   const pos = [], nor = [], col = []; for (const [geo, color, at = [0, 0, 0], rot = [0, 0, 0]] of list) { const g = geo.index ? geo.toNonIndexed() : geo; g.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(...at), new THREE.Quaternion().setFromEuler(new THREE.Euler(...rot)), new THREE.Vector3(1, 1, 1))); TINT.set(color); pos.push(...g.attributes.position.array); nor.push(...g.attributes.normal.array); for (let i = 0; i < g.attributes.position.count; i++) col.push(TINT.r, TINT.g, TINT.b); }
   const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); o.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); o.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); return o;
 }
-const cyl = (a, b, h, n = 10) => new THREE.CylinderGeometry(a, b, h, n), ball = (r, x = 1, y = 1, z = 1) => new THREE.SphereGeometry(r, 12, 9).scale(x, y, z), box = (...s) => new THREE.BoxGeometry(...s);
+export const cyl = (a, b, h, n = 10) => new THREE.CylinderGeometry(a, b, h, n), ball = (r, x = 1, y = 1, z = 1) => new THREE.SphereGeometry(r, 12, 9).scale(x, y, z), box = (...s) => new THREE.BoxGeometry(...s);
 
 function person(p, mat, bang) {
   const L = p.look, skin = '#e6b48e', dark = '#241f22', skirt = L.hair === 'bun' || L.hair === 'scarf', body = [
@@ -84,14 +85,16 @@ export function createFolk(scene, on) {
   const towns = {}, away = new THREE.Vector3(1e5, -99, 1e5), still = { x: 0, y: 0 }; let here = '', ally = null, rest = 0, spent = new Set();
   /** 물도 벽도 아닌 가까운 빈 자리. */
   const clear = (x, z) => { const list = on.ruins().list.filter((q) => Math.hypot(q.x - x, q.z - z) < 24); for (let r = 0; r < 14; r += 1) for (let a = 0; a < 6.28; a += r ? 0.7 : 7) { const px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r, y = groundAt(px, pz); if (waterAt(px, pz) > y + 0.1 || Math.abs(groundAt(px + 1, pz) - y) > 0.6 || Math.abs(groundAt(px, pz + 1) - y) > 0.6 || list.some((q) => Math.hypot(q.x - px, q.z - pz) < q.r + 1.7)) continue; return [px, pz]; } return [x, z]; };
-  const found = (id) => {
-    const L = LANDS[id], [sx, sz] = L.start, S = L.sights, at = { cook: [sx - 7, sz + 8], smith: [sx + 7.5, sz + 7], ally: [sx + 5.5, sz - 2], sage: [S.mesa[0] + 2, S.mesa[1] + 3], diver: [S.isle2[0] + 3, S.isle2[1] + 3] }; let k = 0, taken = [];
+  const base = {}; const found = (id) => {
+    const L = LANDS[id], [sx, sz] = PLAN[id].sites[base[id] ?? 0], S = L.sights, at = { cook: [sx - 7, sz + 8], smith: [sx + 7.5, sz + 7], ally: [sx + 5.5, sz - 2], sage: [S.mesa[0] + 2, S.mesa[1] + 3], diver: [S.isle2[0] + 3, S.isle2[1] + 3] }; let k = 0, taken = [];
     return FOLK[id].map((p) => { const [x0, z0] = at[p.job] ?? [sx + (k ? 11 : -11), sz + 14 + k++ * 2]; let [x, z] = clear(x0, z0); if (taken.some((q) => Math.hypot(q[0] - x, q[1] - z) < 2.6)) [x, z] = clear(x + 3.4, z + 2); taken.push([x, z]); const n = { ...p, land: id, home: { x, z }, x, z, y: 0, yaw: yawTo(p.job === 'sage' || p.job === 'diver' ? -x : sx - x, p.job === 'sage' || p.job === 'diver' ? -z : sz - 4 - z), t: rnd(9), go: null, fear: 0 }; n.rest = n.yaw; if (p.job === 'ally') { n.h = createHero(scene, { land() {}, dead() {}, fell() {}, alight() {}, slash: (i) => on.swing(n.h, i, 0.42) }, p.look); n.h.wield(p.look.arm); n.h.bang = new THREE.Sprite(bang); n.h.bang.position.y = 2.6; n.h.bang.scale.set(0.42, 0.62, 1); n.h.root.add(n.h.bang); n.h.pos.set(x, groundAt(x, z), z); n.h.yaw = n.yaw; } else { Object.assign(n, person(p, mat, bang)); scene.add(n.g); } return n; });
   };
   const see = (n, v) => { if (n.seen === v) return; n.seen = v; if (n.h) n.h.show(v); else n.g.visible = v; };
   const F = {
     get ally() { return ally; }, get list() { return towns[here] ?? []; }, spent,
-    settle(id) { if (here === id) return; for (const n of towns[here] ?? []) if (n !== ally) see(n, false); here = id; towns[id] ??= found(id); for (const n of towns[id]) if (n !== ally) { n.seen = null; see(n, false); if (n.h) { n.h.reset(); n.h.pos.set(n.home.x, groundAt(n.home.x, n.home.z), n.home.z); n.h.yaw = n.rest; } } },
+    /** 이번 판에 마을 사람들이 모여 사는 곳을 옮긴다. */
+    move(id, i) { base[id] = i; const list = towns[id]; if (!list) return; const [sx, sz] = PLAN[id].sites[i], [ox, oz] = list.at ?? PLAN[id].sites[0]; list.at = [sx, sz]; for (const n of list) { if (n.job === 'sage' || n.job === 'diver') continue; const [x, z] = clear(n.home.x - ox + sx, n.home.z - oz + sz); n.home.x = n.x = x; n.home.z = n.z = z; n.go = null; if (n.h && n !== ally) { n.h.reset(); n.h.pos.set(x, groundAt(x, z), z); } } },
+    settle(id) { if (here === id) return; for (const n of towns[here] ?? []) if (n !== ally) see(n, false); here = id; if (!towns[id]) { towns[id] = found(id); towns[id].at = PLAN[id].sites[base[id] ?? 0]; } for (const n of towns[id]) if (n !== ally) { n.seen = null; see(n, false); if (n.h) { n.h.reset(); n.h.pos.set(n.home.x, groundAt(n.home.x, n.home.z), n.home.z); n.h.yaw = n.rest; } } },
     /** 새 판: 받은 것도 따라오던 이도 처음으로. */
     fresh() { spent.clear(); if (ally) F.leave(); },
     leave() { const n = ally; ally = null; if (!n) return; n.h.reset(); n.h.pos.set(n.home.x, groundAt(n.home.x, n.home.z), n.home.z); n.h.yaw = n.rest; n.seen = null; see(n, false); },
