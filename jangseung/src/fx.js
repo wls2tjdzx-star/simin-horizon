@@ -75,7 +75,7 @@ export function createFx(scene, world, Q) {
   return {
     glow, uH, lift, hurl, sparks, dust, debris, mark, free, wave, shoot, bolt, array, flash, emit, drop, bubble,
     tint(cols) { for (let i = 0; i < LN; i++) leaves.setColorAt(i, C.set(cols[i % 3])); leaves.instanceColor.needsUpdate = true; },
-    unmark(who) { pool.forEach((q) => { if (q.on && (!who || q.M.who === who) && !fallers.some((f) => f.on && f.M === q.M)) free(q.M); }); if (!who || who === 'yeo') { fan = null; fanM.visible = false; } if (!who || who === 'cheon') flung.forEach((f) => { if (f.on && f.hold) { f.on = false; f.m.visible = false; debris(f.m.position, 6, 6, 0.6); } }); },
+    unmark(who) { pool.forEach((q) => { if (q.on && (!who || q.M.who === who) && !fallers.some((f) => f.on && f.M === q.M)) free(q.M); }); if (!who || who !== 'yong') { fan = null; fanM.visible = false; } if (!who || who === 'cheon') flung.forEach((f) => { if (f.on && f.hold) { f.on = false; f.m.visible = false; debris(f.m.position, 6, 6, 0.6); } }); },
     fan(p, yaw, r, time) { fan = { t: 0, time }; fanM.position.set(p.x, 0.13, p.z); fanM.rotation.y = yaw; fanM.scale.setScalar(r); fanM.visible = true; },
     glint(p) { star.position.copy(p); starT = 0.36; star.visible = true; },
     clear() { this.unmark(); fallers.forEach((f) => { if (f.on) free(f.M); f.on = false; f.m.visible = false; }); flung.forEach((f) => { f.on = false; f.m.visible = false; }); shots.splice(0).forEach((s) => s.m.userData.free()); waves.forEach((w) => { w.on = false; w.m.visible = false; }); blades.forEach((b) => { b.on = false; b.m.visible = false; }); },

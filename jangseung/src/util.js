@@ -11,6 +11,8 @@ export const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 /** 앞은 -z 이다. (dx, dz)를 바라보는 각. */
 export const yawTo = (dx, dz) => Math.atan2(-dx, -dz);
 export const pick = (a) => a[Math.floor(Math.random() * a.length)];
+/** 이 안에서 던지는 주사위는 씨앗이 같으면 똑같이 나온다. 여럿이 함께 싸울 때 모두가 같은 공격을 보게 한다. */
+export const dice = (seed, f) => { const keep = Math.random; Math.random = seeded(seed); try { return f(); } finally { Math.random = keep; } };
 export const rnd = (a = 1, b = 0) => b + Math.random() * (a - b);
 
 /** 늘 같은 순서로 나오는 난수: 풍경이 매번 같게. */
@@ -166,4 +168,19 @@ export class Ribbon {
     for (let i = 0; i < n; i++) { const w = this.width * (1 - 0.25 * i / n); this.pos.setXYZ(i * 2, p[i].x - side.x * w, p[i].y, p[i].z - side.z * w); this.pos.setXYZ(i * 2 + 1, p[i].x + side.x * w, p[i].y, p[i].z + side.z * w); }
     this.pos.needsUpdate = true;
   }
+}
+
+/** 보스가 공격을 시작하는 일과, 남의 화면에 있는 보스를 따라 하는 일. 모든 보스가 함께 쓴다.
+ *  o: { s 상태, m 공격, sd 씨앗, x, y, z, w 방향, ph 국면, hp, po } */
+export function puppetry(b, { on, go, clear, moves }) {
+  const launch = (m, hero, seed = Math.floor(Math.random() * 1e9)) => dice(seed, () => { if (b.thin && Math.random() < 0.4) b.spin *= -1; b.seed = seed; b.last = m; b.count++; if (!b.thin) b.pos.y = 0; go('move'); b.move = m; b.act.length = 0; b.cut = 0; moves[m].go(hero); b.len = moves[m].len(); });
+  b.obey = (o, hero) => {
+    if (o.s === 'die') { if (b.alive) { b.hp = 0; b.alive = false; clear(); go('die'); on.fell(); } return; } if (!b.alive) return;
+    const place = () => { const far = Math.hypot(o.x - b.pos.x, o.z - b.pos.z); if (!b.thin || far > 24) b.pos.set(o.x, b.thin ? o.y : b.pos.y, o.z); b.yaw = o.w; b.wake = 1; };
+    if (o.s === 'move') { if (!Object.hasOwn(moves, o.m)) return; clear(); place(); b.phase = o.ph; launch(o.m, hero, o.sd); }
+    else if (o.s === 'turn') { if (b.state === 'turn') return; clear(); place(); b.phase = 2; go('turn'); on.rage(); }
+    else if (o.s === 'down') { if (b.state === 'down') return; clear(); place(); b.phase = o.ph; go('down'); on.broken(); }
+    else if (o.s === 'wake') { if (b.state === 'sleep') b.start(); }
+    else if (o.s === 'idle') { b.phase = o.ph; if (['sleep', 'down', 'turn'].includes(b.state)) { clear(); place(); go('idle'); b.next = 1; } }
+  }; return launch;
 }

@@ -1,4 +1,4 @@
-// 세 지역이 함께 쓰는 세계: 산으로 둘러싸인 들, 그 뒤로 〈일월오봉도〉처럼 붉은 해와 흰 달이 함께 뜬 다섯 봉우리.
+// 다섯 지역이 함께 쓰는 세계: 산으로 둘러싸인 들, 그 뒤로 〈일월오봉도〉처럼 붉은 해와 흰 달이 함께 뜬 다섯 봉우리.
 import * as THREE from '../vendor/three.module.min.js';
 import { seeded, noise, groundAt, GROUND_GLSL, smooth, toon, dents, clearDents, bareAt, stamp, ARENA, POND, CLOUD_GLSL, uLand, setLand, lerp, damp, waterAt } from './util.js';
 import { LANDS } from './lands.js';
@@ -141,7 +141,7 @@ export function createWorld(scene, Q) {
   /** 다른 지역으로 갈아입는다: 땅을 새로 빚고 빛깔을 바꾼다. */
   const theme = (id) => {
     setLand(id); const L = LANDS[id], k = L.look; dry.set(k.haze); wetC.set(k.deep); sky.material.uniforms.top.value.set(k.top); sky.material.uniforms.mid.value.set(k.mid); sun.color.set(k.sun); sun.intensity = k.sunK; hemi.color.set(k.sky); hemi.groundColor.set(k.earth); c0.set(k.soil[0]); c1.set(k.soil[1]); c4.set(k.soil[2]); c2.set(k.path);
-    uTip.value.set(k.tipA); uTip2.value.set(k.tipB); uPlume.value.set(k.plume); uLow.value.set(k.low); uSize.value = k.size; ranges.forEach((m, i) => m.material.uniforms.col.value.set(k.peaks[i])); mists.forEach((m) => m.material.color.set(k.mist)); uStorm.value.set(...(id === 'yong' ? [0.42, 0.5, 0.66] : [1.02, 0.62, 0.55]));
+    uTip.value.set(k.tipA); uTip2.value.set(k.tipB); uPlume.value.set(k.plume); uLow.value.set(k.low); uSize.value = k.size; ranges.forEach((m, i) => m.material.uniforms.col.value.set(k.peaks[i])); mists.forEach((m) => m.material.color.set(k.mist)); uStorm.value.set(...(id === 'yong' ? [0.42, 0.5, 0.66] : id === 'gu' ? [0.55, 0.85, 1.15] : [1.02, 0.62, 0.55]));
     for (const g of sheets) { for (let i = 0, n = g.attributes.position.count; i < n; i++) till(g, i); for (const n of ['position', 'normal', 'color']) g.attributes[n].needsUpdate = true; g.computeBoundingSphere(); g.boundingSphere.radius += 4; } for (const T of tiles) T.hurt = false; water.place(L);
   };
   const mend = (T, x, z, R) => { const p = T.g.attributes.position; for (let i = 0; i < p.count; i++) if (Math.abs(p.getX(i) - x) <= R && Math.abs(p.getZ(i) - z) <= R) till(T.g, i); for (const n of ['position', 'normal', 'color']) T.g.attributes[n].needsUpdate = true; };

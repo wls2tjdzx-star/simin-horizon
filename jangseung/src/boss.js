@@ -1,6 +1,6 @@
 // 돌장승: 스물네 미터짜리 돌기둥. 다리가 없어 쿵쿵 뛰고, 두 손은 바윗덩이로 이어져 떠 있다. 앞은 -z.
 import * as THREE from '../vendor/three.module.min.js';
-import { clamp, lerp, damp, wrap, yawTo, smooth, rnd, toon, shape, stone } from './util.js';
+import { clamp, lerp, damp, wrap, yawTo, smooth, rnd, toon, shape, stone, puppetry } from './util.js';
 
 export const BOSS = { hp: 9000, poise: 100, name: '천하대장군' };
 
@@ -66,7 +66,7 @@ export function createBoss(scene, on, glow) {
     get down() { return b.state === 'down'; },
     hurt(dmg, poise) {
       if (!b.alive || b.state === 'sleep' || b.state === 'wake' || b.state === 'turn') return 0;
-      const d = dmg * (b.down ? 2.2 : 1); b.hp = Math.max(0, b.hp - d); b.flash = 1;
+      const d = dmg * (b.down ? 2.2 : 1); b.flash = 1; if (b.puppet) { b.puppet(dmg, poise); return d; } b.hp = Math.max(0, b.hp - d);
       if (b.hp <= 0) { b.alive = false; go('die'); clear(); on.fell(); return d; }
       if (!b.down) { b.poise = Math.min(BOSS.poise, b.poise + poise); if (b.poise >= BOSS.poise && b.state !== 'leap') { clear(); go('down'); on.broken(); } }
       if (b.phase === 1 && b.hp < BOSS.hp * 0.5 && !b.down && b.state !== 'leap') { b.phase = 2; clear(); go('turn'); on.rage(); }
@@ -74,7 +74,7 @@ export function createBoss(scene, on, glow) {
     },
     start() { go('wake'); on.wake(); }, update,
   };
-  const go = (s) => { b.state = s; b.t = 0; b.k = 0; };
+  const go = (s) => { b.state = s; b.t = 0; b.k = 0; b.beat = (b.beat ?? 0) + 1; };
   const clear = () => { b.tasks.length = 0; on.unmark(); rays.forEach((r) => { r.visible = false; }); };
   const later = (s, f) => b.tasks.push({ at: s, f });
   const rest = (h) => { h.to.set(h.s * 7.6, 5.2, -1.5); h.rotTo.set(0.15, h.s * -0.25, h.s * -0.25); h.curlTo = 0.35; h.fast = 4; h.held = false; };
@@ -99,7 +99,7 @@ export function createBoss(scene, on, glow) {
       len: () => 1.05 * quick() + 1.7, go(hero) {
         const h = hands[Math.random() < 0.5 ? 0 : 1], w = 1.05 * quick(), R = clamp(tmp.copy(hero.pos).sub(b.pos).setY(0).length(), 9, 22); let hit = false, before = null; h.held = true; on.fan(b.pos, b.yaw, R + 4, w);
         b.act.push({ from: 0, to: w, run: (t) => { h.to.set(h.s * (R * 0.85), 2 + 3 * (1 - t / w), 5); h.rotTo.set(0, h.s * -1.2, h.s * 0.3); h.curlTo = 0; h.fast = 7; if (t > w - 0.32 && !before) { before = true; on.glint(h.g.getWorldPosition(tmp2)); } } });
-        b.act.push({ from: w, to: w + 0.62, run: (t) => { const k = (t - w) / 0.62, a = h.s * lerp(1.9, -1.9, k); h.to.set(Math.sin(a) * R, 0.95, -Math.cos(a) * R); h.rotTo.set(0, -a, h.s * 0.12); h.fast = 60; on.dust(h.g.getWorldPosition(tmp2), 2); on.smash(tmp2.x, tmp2.z, 3, 5); const H = local(hero.pos, tmp), ha = Math.atan2(H.x, -H.z), d = Math.hypot(H.x, H.z); if (!hit && Math.abs(wrap(ha - a)) < 0.24 && d < R + 4.5 && hero.alt < 1.4) { hit = true; if (on.touch(24, h.g.getWorldPosition(tmp2), { push: 17 }) === 'parry') { h.held = false; b.act.length = 0; b.cut = b.t + 0.9; } } } }); later(w, () => on.sound('sweep'));
+        b.act.push({ from: w, to: w + 0.62, run: (t) => { const k = (t - w) / 0.62, a = h.s * lerp(1.9, -1.9, k); h.to.set(Math.sin(a) * R, 0.95, -Math.cos(a) * R); h.rotTo.set(0, -a, h.s * 0.12); h.fast = 60; on.dust(h.g.getWorldPosition(tmp2), 2); on.smash(tmp2.x, tmp2.z, 3, 5); const me = b.me, H = local(me.pos, tmp), ha = Math.atan2(H.x, -H.z), d = Math.hypot(H.x, H.z); if (!hit && Math.abs(wrap(ha - a)) < 0.24 && d < R + 4.5 && me.alt < 1.4) { hit = true; if (on.touch(24, h.g.getWorldPosition(tmp2), { push: 17 }) === 'parry') { h.held = false; b.act.length = 0; b.cut = b.t + 0.9; } } } }); later(w, () => on.sound('sweep'));
       },
     },
     rain: {
@@ -113,7 +113,7 @@ export function createBoss(scene, on, glow) {
         const mark = on.mark(hero.pos.x, hero.pos.z, 9.5, 2.05), x0 = b.pos.x, z0 = b.pos.z; let mx = x0, mz = z0;
         b.act.push({ from: 0, to: 0.6, run: (t) => { b.squash = 0.2 * smooth(0, 0.5, t); } }); later(0.6, () => { on.sound('leap'); on.dust(b.pos, 16); on.shake(0.5); });
         b.act.push({ from: 0, to: 1.6, run: () => { mark.x = damp(mark.x, hero.pos.x, 5, b.dt); mark.z = damp(mark.z, hero.pos.z, 5, b.dt); } });
-        b.act.push({ from: 0.6, to: 2.05, run: (t) => { const k = (t - 0.6) / 1.45; b.squash = -0.1; mx = lerp(x0, mark.x, smooth(0, 0.85, k)); mz = lerp(z0, mark.z, smooth(0, 0.85, k)); b.pos.set(mx, 136 * k * (1 - k), mz); if (hero.alt > 4 && Math.hypot(hero.pos.x - mx, hero.pos.z - mz) < 6.8 && hero.pos.y > b.pos.y - 1 && hero.pos.y < b.pos.y + 25) on.touch(28, b.pos, { push: 16 }); } });
+        b.act.push({ from: 0.6, to: 2.05, run: (t) => { const k = (t - 0.6) / 1.45; b.squash = -0.1; mx = lerp(x0, mark.x, smooth(0, 0.85, k)); mz = lerp(z0, mark.z, smooth(0, 0.85, k)); b.pos.set(mx, 136 * k * (1 - k), mz); const me = b.me; if (me.alt > 4 && Math.hypot(me.pos.x - mx, me.pos.z - mz) < 6.8 && me.pos.y > b.pos.y - 1 && me.pos.y < b.pos.y + 25) on.touch(28, b.pos, { push: 16 }); } });
         later(2.05, () => { b.pos.set(mark.x, 0, mark.z); b.squash = 0.3; on.free(mark); on.impact(b.pos, 9.5, 36, { wave: true, big: true }); on.raise(b.pos.x, b.pos.z, 9.5, b.phase === 2 ? 8 : 6); });
       },
     },
@@ -123,7 +123,7 @@ export function createBoss(scene, on, glow) {
         b.act.push({ from: 1.05, to: 3.1, run: (t) => {
           const k = (t - 1.05) / 2.05, H = local(hero.pos, tmp), d = clamp(Math.hypot(H.x, H.z), 9, 40); b.aimR = damp(b.aimR ?? d, d, 2.2, b.dt); const a = s0 * lerp(0.75, -0.75, k); P.set(Math.sin(a) * b.aimR, 0, -Math.cos(a) * b.aimR); root.localToWorld(P); b.aimY = damp(b.aimY ?? 0.1, hero.alt > 3 ? hero.pos.y + 0.8 : 0.1, 3, b.dt); P.y = b.aimY;
           for (const r of rays) { body.localToWorld(tmp2.set(r.userData.s * 1.95, 17.85, -5)); r.position.copy(tmp2); tmp.copy(P).sub(tmp2); r.scale.set(1 + 0.25 * Math.sin(t * 60), tmp.length() * (P.y > 1.5 ? 3 : 1), 1 + 0.25 * Math.sin(t * 60)); r.quaternion.setFromUnitVectors(up, tmp.normalize()); r.visible = true; } if (P.y < 1.5) on.burn(P); tick -= b.dt;
-          if (tick <= 0 && Math.hypot(P.x - hero.pos.x, P.z - hero.pos.z) < 2 && Math.abs(P.y - hero.pos.y) < 2.6) { tick = 0.4; on.touch(13, P, { parry: false, push: 6 }); }
+          if (tick <= 0 && Math.hypot(P.x - b.me.pos.x, P.z - b.me.pos.z) < 2 && Math.abs(P.y - b.me.pos.y) < 2.6) { tick = 0.4; on.touch(13, P, { parry: false, push: 6 }); }
         } }); later(1.05, () => on.sound('beam')); later(3.12, () => { rays.forEach((r) => { r.visible = false; }); b.aimR = b.aimY = undefined; });
       },
     },
@@ -132,7 +132,7 @@ export function createBoss(scene, on, glow) {
       len: () => 1.05 * quick() + 1.2, go(hero) {
         const w = 1.05 * quick(), c = tmp.copy(hero.pos).clone(); let set = false;
         for (const h of hands) { h.held = true; b.act.push({ from: 0, to: w, run: (t) => { const k = t / w; if (k < 0.72) { if (h.s > 0) c.lerp(P.copy(hero.pos).addScaledVector(hero.vel, 0.12), 1 - Math.exp(-10 * b.dt)); } else if (!set) { set = true; on.glint(P.copy(c)); on.warn(c); } local(P.set(c.x, c.y + 0.6, c.z), h.to); h.to.x += h.s * 9; h.rotTo.set(0, 0, h.s * 1.5); h.curlTo = 0; h.fast = 10; } }); b.act.push({ from: w, to: w + 0.4, run: () => { local(P.set(c.x, c.y + 0.6, c.z), h.to); h.to.x += h.s * 1.1; h.fast = 34; } }); }
-        later(w + 0.11, () => { on.clap(c); if (hero.chest.distanceTo(P.set(c.x, c.y + 1.2, c.z)) < 4.4) on.touch(26, c, { push: 15 }); });
+        later(w + 0.11, () => { on.clap(c); if (b.me.chest.distanceTo(P.set(c.x, c.y + 1.2, c.z)) < 4.4) on.touch(26, c, { push: 15 }); });
       },
     },
     // 바위 던지기: 땅을 뜯어 던진다. 받아치면 되돌아간다
@@ -152,6 +152,7 @@ export function createBoss(scene, on, glow) {
   // (두 손을 모아 내리찍기: 표적은 하나, 손은 둘)
   const slamBoth = (hero) => { const w = slam(hero, hands[1], 0, true), one = b.act.slice(-2); one.forEach((a) => b.act.push({ from: a.from, to: a.to, run: () => { const o = hands[1], h = hands[0]; h.held = true; h.to.copy(o.to); h.to.x -= 4.2; h.rotTo.copy(o.rotTo); h.curlTo = o.curlTo; h.fast = o.fast; } })); return w; };
 
+  const launch = puppetry(b, { on, go, clear, moves: MOVES });
   function choose(hero) {
     if (b.force) return b.force; // (검사할 때 공격을 정해 준다)
     const d = Math.hypot(hero.pos.x - b.pos.x, hero.pos.z - b.pos.z);
@@ -161,9 +162,9 @@ export function createBoss(scene, on, glow) {
     const pool = set.filter((m) => m[0] !== b.last); let r = Math.random() * pool.reduce((a, m) => a + m[1], 0); for (const [n, w] of pool) if ((r -= w) <= 0) return n; return 'slam';
   }
 
-  b.act = [];
-  function update(dt, hero, t) {
-    b.dt = dt; b.t += dt; b.flash = Math.max(0, b.flash - dt * 6); const awake = !['sleep', 'die'].includes(b.state);
+  b.act = b.act ?? [];
+  function update(dt, hero, t, me = hero) {
+    b.dt = dt; b.me = me; b.t += dt; b.flash = Math.max(0, b.flash - dt * 6); const awake = !['sleep', 'die'].includes(b.state);
     const face = (rate) => { b.yaw += wrap(yawTo(hero.pos.x - b.pos.x, hero.pos.z - b.pos.z) - b.yaw) * (1 - Math.exp(-rate * dt)); };
     b.squash = damp(b.squash, 0, 7, dt);
     if (b.state === 'sleep') { hands.forEach((h) => { h.to.set(h.s * 6.4, 1, 1.5); h.rotTo.set(0, h.s * -0.3, 0); h.curlTo = 0.9; h.fast = 5; }); }
@@ -172,10 +173,10 @@ export function createBoss(scene, on, glow) {
     } else if (b.state === 'turn') {
       hands.forEach((h) => { h.to.set(h.s * 8.5, 15 + Math.sin(b.t * 20) * 0.4, -2); h.rotTo.set(1, 0, h.s * 0.4); h.curlTo = 1; h.fast = 6; }); b.pos.y = damp(b.pos.y, 0, 10, dt); if (b.t > 0.9 && b.t - dt <= 0.9) { on.sound('roar'); on.shake(1.2); on.wind(b.pos, 2.2); on.thump(b.pos); } if (b.t > 2.4) { go('idle'); b.next = 0.3; }
     } else if (b.state === 'down') {
-      b.pos.y = damp(b.pos.y, 0, 12, dt); hands.forEach((h) => { h.to.set(h.s * 6.5, 0.9, -8.5); h.rotTo.set(0, h.s * 0.2, 0); h.curlTo = 0; h.fast = 7; }); b.poise = Math.max(0, BOSS.poise * (1 - b.t / 5.5)); if (b.t > 5.5) { b.poise = 0; go('idle'); b.next = 0.7; if (b.phase === 1 && b.hp < BOSS.hp * 0.5) { b.phase = 2; go('turn'); on.rage(); } }
+      b.pos.y = damp(b.pos.y, 0, 12, dt); hands.forEach((h) => { h.to.set(h.s * 6.5, 0.9, -8.5); h.rotTo.set(0, h.s * 0.2, 0); h.curlTo = 0; h.fast = 7; }); b.poise = Math.max(0, BOSS.poise * (1 - b.t / 5.5)); if (b.t > 5.5) { b.poise = 0; go('idle'); b.next = 0.7; if (b.phase === 1 && b.hp < BOSS.hp * 0.5 && !b.puppet) { b.phase = 2; go('turn'); on.rage(); } }
     } else if (b.state === 'idle') {
       hands.forEach((h) => { rest(h); h.to.y += Math.sin(t * 1.7 + h.s) * 0.6; }); face(2.6); b.poise = Math.max(0, b.poise - 2.5 * dt);
-      if (!hero.dead && b.t > b.next) { const m = choose(hero); b.last = m; b.count++; go('move'); b.move = m; b.act.length = 0; b.cut = 0; MOVES[m].go(hero); b.len = MOVES[m].len(); }
+      if (!b.puppet && !hero.dead && b.t > b.next) launch(choose(hero), hero);
     } else if (b.state === 'move') {
       if (['glare', 'leap', 'hurl'].includes(b.move) ? b.t < (b.move === 'hurl' ? 9 : 1) : b.move === 'sweep' ? b.t < 0.6 : b.t < 0.8) face(2.4);
       for (const a of [...b.act]) if (b.t >= a.from && b.t < a.to) a.run(b.t);

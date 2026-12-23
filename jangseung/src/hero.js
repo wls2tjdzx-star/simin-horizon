@@ -2,12 +2,12 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { ARENA, CROSS, POND, waterAt, clamp, lerp, damp, wrap, yawTo, smooth, toon, shape, Ribbon, groundAt } from './util.js';
 
-export const HERO = { hp: 100, qi: 100, dashes: 3, gourds: 3, speed: 9.5, edge: CROSS + 8, breath: 26, parry: 0.34, guard: 0.95, sky: 70, soar: 20 };
+export const HERO = { hp: 100, qi: 100, dashes: 3, gourds: 5, speed: 9.5, edge: CROSS + 8, breath: 26, parry: 0.42, guard: 0.95, sky: 70, soar: 20 };
 
-export function createHero(scene, on) {
+export function createHero(scene, on, dye = {}) {
   const root = new THREE.Group(), body = new THREE.Group(), torso = new THREE.Group(), head = new THREE.Group(); scene.add(root); root.add(body); body.add(torso); torso.add(head);
   body.position.y = 0.95; torso.position.y = 0.08; head.position.y = 0.68;
-  const cloth = toon('#eef0ea', { side: THREE.DoubleSide }), blue = toon('#2f5f86'), skin = toon('#e6b48e'), hair = toon('#1c1a1e'), black = toon('#22242b', { side: THREE.DoubleSide }), red = toon('#b3322a'), steel = toon('#dfe9ee', { emissive: '#4d6a78' }), gold = toon('#c99a3a'), L = 0.014;
+  const cloth = toon(dye.cloth ?? '#eef0ea', { side: THREE.DoubleSide }), blue = toon(dye.trim ?? '#2f5f86'), skin = toon('#e6b48e'), hair = toon('#1c1a1e'), black = toon('#22242b', { side: THREE.DoubleSide }), red = toon('#b3322a'), steel = toon('#dfe9ee', { emissive: '#4d6a78' }), gold = toon('#c99a3a'), L = 0.014;
 
   // 몸통과 옷깃
   shape(new THREE.CylinderGeometry(0.2, 0.17, 0.5, 14).scale(1.12, 1, 0.8), cloth, torso, { at: [0, 0.27, 0], line: L });
@@ -75,7 +75,7 @@ export function createHero(scene, on) {
     get parrying() { return h.guardT >= 0 && h.guardT < HERO.parry; }, get guarding() { return h.guardT >= 0; },
     busy() { return h.dead || h.stun > 0; },
     face(to) { h.yaw = yawTo(to.x - h.pos.x, to.z - h.pos.z); },
-    pose(name, t) { h.cast = name; h.castT = t; },
+    pose(name, t) { h.cast = name; h.castT = t; h.poses = (h.poses ?? 0) + 1; },
     /** 맞았을 때: 'miss' 피함, 'parry' 받아침, 'block' 막음, 'hit' 맞음. */
     strike(dmg, from, { parry = true, push = 9 } = {}) {
       if (h.dead) return 'miss'; if (h.dashT > 0 || h.safe > 0) return h.dashT > 0 ? 'dodge' : 'miss';
@@ -84,10 +84,19 @@ export function createHero(scene, on) {
       if (!block) { h.stun = 0.38; h.hurtT = 0.4; h.cutT = 0; h.castT = 0; h.ground = false; if (h.fly) { h.fly = false; on.fell(); } h.vel.y = 4.5; }
       if (h.hp <= 0) { h.dead = true; h.fly = false; h.guardT = -1; on.dead(); } return block ? 'block' : 'hit';
     },
+    /** 함께 싸우는 이의 모습: 전해 온 대로 움직인다. 비트: 땅 1, 비행 2, 헤엄 4, 잠수 8, 쓰러짐 16, 경공 32, 호신 64, 맞음 128 */
+    get flags() { return (h.ground ? 1 : 0) | (h.fly ? 2 : 0) | (h.swim ? 4 : 0) | (h.under ? 8 : 0) | (h.dead ? 16 : 0) | (h.dashT > 0 ? 32 : 0) | (h.guarding ? 64 : 0) | (h.hurtT > 0 ? 128 : 0); },
+    mirror(dt, s, late, t) {
+      const f = s.flags, k = Math.min(late, 0.3); tmp.set(s.x + s.vx * k, s.y + (f & 1 ? 0 : s.vy * k), s.z + s.vz * k); if (h.pos.distanceToSquared(tmp) > 200) h.pos.copy(tmp); else h.pos.lerp(tmp, 1 - Math.exp(-14 * dt)); h.vel.set(s.vx, s.vy, s.vz); h.yaw += wrap(s.yaw - h.yaw) * (1 - Math.exp(-16 * dt));
+      h.ground = Boolean(f & 1); h.fly = Boolean(f & 2); h.swim = Boolean(f & 4); h.under = Boolean(f & 8); h.dead = Boolean(f & 16); h.dashT = f & 32 ? 0.1 : 0; h.guardT = f & 64 ? 0.5 : -1; h.hurtT = f & 128 ? 0.1 : 0; h.hp = s.hp; h.cutT -= dt; h.castT -= dt; const now = { cut: false, pose: '' };
+      if (h.cuts !== s.cuts) { now.cut = h.cuts !== undefined; h.cuts = s.cuts; h.cut = s.cut; h.cutLen = h.cut === 2 ? 0.44 : 0.32; h.cutT = now.cut ? h.cutLen : 0; } if (h.poses !== s.poses) { if (h.poses !== undefined && Object.hasOwn(P, s.pose)) { now.pose = s.pose; h.cast = s.pose; h.castT = 0.5; } h.poses = s.poses; }
+      const gy = groundAt(h.pos.x, h.pos.z); if (h.ground) h.pos.y = damp(h.pos.y, gy, 20, dt); h.alt = h.swim ? Math.max(5, h.pos.y - gy) : Math.max(0, h.pos.y - gy); h.chest.copy(h.pos); h.chest.y += 1.25; animate(dt, t); return now;
+    },
+    show(v) { root.visible = trail.visible = v; for (const r of [...sashes, ...strings]) { r.mesh.visible = v; r.fresh = true; } },
     /** move: 화면 기준 { x, y }, camYaw: 보는 방향, foe: 상대의 자리. */
     update(dt, move, camYaw, foe, t, lift = 0) {
       for (const k in h.cd) h.cd[k] = Math.max(0, h.cd[k] - dt);
-      h.safe -= dt; h.stun -= dt; h.castT -= dt; h.hurtT -= dt; h.dashT -= dt; h.qi = Math.min(HERO.qi, h.qi + 5.5 * dt * (h.dead || h.fly || h.under ? 0 : 1)); if (h.dashes < HERO.dashes) h.dashes = Math.min(HERO.dashes, h.dashes + dt / 1.25);
+      h.safe -= dt; h.stun -= dt; h.castT -= dt; h.hurtT -= dt; h.dashT -= dt; h.qi = Math.min(HERO.qi, h.qi + 8 * dt * (h.dead || h.fly || h.under ? 0 : 1)); if (h.dashes < HERO.dashes) h.dashes = Math.min(HERO.dashes, h.dashes + dt / 1.25);
       if (h.guardT >= 0) { h.guardT += dt; if (h.guardT > HERO.guard) h.guardT = -1; }
       const m = Math.min(1, Math.hypot(move.x, move.y)), sn = Math.sin(camYaw), cs = Math.cos(camYaw), dx = move.x * cs + move.y * -sn, dz = -move.x * sn - move.y * cs;
       // (화면 위로 미는 것이 보는 쪽으로 가는 것)
@@ -112,7 +121,7 @@ export function createHero(scene, on) {
     },
     attack(foe) {
       if (h.busy() || h.castT > 0 || h.dashT > 0) return false; if (h.cutT > 0) { h.queued = 0.25; return false; }
-      h.chain = h.sinceCut < 0.75 ? (h.chain + 1) % 3 : 0; h.cut = h.chain; h.cutLen = h.cut === 2 ? 0.44 : 0.32; h.cutT = h.cutLen; h.cutDone = false; h.sinceCut = 0; h.queued = 0; h.guardT = -1; h.face(foe); h.vel.x -= Math.sin(h.yaw) * 5; h.vel.z -= Math.cos(h.yaw) * 5; return true;
+      h.chain = h.sinceCut < 0.75 ? (h.chain + 1) % 3 : 0; h.cut = h.chain; h.cutLen = h.cut === 2 ? 0.44 : 0.32; h.cutT = h.cutLen; h.cutDone = false; h.cuts = (h.cuts ?? 0) + 1; h.sinceCut = 0; h.queued = 0; h.guardT = -1; h.face(foe); h.vel.x -= Math.sin(h.yaw) * 5; h.vel.z -= Math.cos(h.yaw) * 5; return true;
     },
     soar() { if (h.busy()) return false; h.fly = !h.fly; h.ground = false; h.guardT = -1; h.vel.y = h.fly ? 9 : 0; if (h.fly) h.pos.y += 0.8; return true; },
     jump() { if (h.swim && h.under) return false; if (h.swim) { if (h.busy()) return false; h.vel.y = 13; h.pos.y += 0.4; h.jumps = 1; h.swim = false; on.splash?.(h.pos, POND.water); return true; } if (h.fly || h.busy() || h.jumps >= 2 || h.dashT > 0) return false; h.vel.y = h.jumps ? 10.5 : 11.5; h.jumps++; h.ground = false; h.pos.y += 0.06; h.guardT = -1; return true; },
@@ -121,7 +130,7 @@ export function createHero(scene, on) {
       const d = h.wish ?? { x: Math.sin(camYaw), z: Math.cos(camYaw) }, l = Math.hypot(d.x, d.z) || 1; h.vel.set((d.x / l) * 29, h.swim ? h.vel.y : Math.max(0, h.ground ? 0 : 1.5), (d.z / l) * 29); h.yaw = yawTo(d.x, d.z); return true;
     },
     guard(foe) { if (h.busy() || h.cd.guard > 0 || h.dashT > 0) return false; h.guardT = 0; h.cutT = 0; h.castT = 0; h.cd.guard = 1.25; h.face(foe); return true; },
-    drink() { if (h.busy() || h.gourds < 1 || h.castT > 0 || h.hp >= HERO.hp) return false; h.gourds--; h.hp = Math.min(HERO.hp, h.hp + 45); h.pose('drink', 0.6); return true; },
+    drink() { if (h.busy() || h.gourds < 1 || h.castT > 0 || h.hp >= HERO.hp) return false; h.gourds--; h.safe = Math.max(h.safe, 0.7); h.hp = Math.min(HERO.hp, h.hp + 45); h.pose('drink', 0.6); return true; },
   };
 
   function animate(dt, t) {

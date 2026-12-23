@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>돌장승</title>
-<meta name="claude:search" content="한국 무협풍 3D 보스 액션 게임. 갓 쓴 젊은 무인이 억새밭에서 산만 한 상대들, 돌장승 천하대장군과 땅속을 누비는 지하여장군, 용소의 이무기와 싸운다. 산을 넘어 세 지역을 오가고 물속으로 잠수한다. 검기, 장풍, 낙뢰, 검진을 쓰고 경공으로 피하고 호신강기로 받아치며, 검을 타고 하늘을 난다. 석탑, 돌담, 정자, 소나무가 부서지고 땅이 패인다. 휴대폰 터치와 PC를 모두 지원하는 거대 보스전(boss fight, wuxia action game).">
+<meta name="claude:search" content="한국 무협풍 3D 보스 액션 게임. 갓 쓴 젊은 무인이 억새밭에서 산만 한 상대들, 돌장승 천하대장군과 땅속을 누비는 지하여장군, 용소의 이무기, 쇠 먹는 불가사리, 꼬리 아홉 달린 구미호와 싸운다. 친구와 함께 싸울 수 있고(멀티플레이, co-op), 산을 넘어 다섯 지역을 오가고 물속으로 잠수한다. 검기, 장풍, 낙뢰, 검진을 쓰고 경공으로 피하고 호신강기로 받아치며, 검을 타고 하늘을 난다. 석탑, 돌담, 정자, 소나무가 부서지고 땅이 패인다. 휴대폰 터치와 PC를 모두 지원하는 거대 보스전(boss fight, wuxia action game).">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Song+Myung&family=Gowun+Batang:wght@400;700&display=swap">
@@ -40,6 +40,7 @@ button:focus-visible { outline: 3px solid var(--red); outline-offset: 3px; }
 #hurt { position: fixed; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(closest-side, transparent 55%, rgba(150, 20, 8, .75)); background-size: 130% 130%; background-position: center; } #hurt.on { animation: hurt .5s; } @keyframes hurt { from { opacity: 1; } }
 
 #air { height: 8px; width: 70%; visibility: hidden; } #air i { background: linear-gradient(#e9fffb, #7fd8cc); }
+#mates { position: absolute; left: max(16px, env(safe-area-inset-left)); top: 132px; display: grid; gap: 6px; } #mates div { display: none; gap: 2px; width: 132px; } #mates b { font: 400 16px/1.1 var(--title); color: #fff6dc; text-shadow: 0 1px 2px #14181c, 0 0 6px #14181c; } #mates .bar { display: block; height: 8px; } #mates .bar i { background: linear-gradient(#8fd08a, #3f8a4c); }
 #ways span { position: absolute; top: 25%; transform: translateX(-50%); white-space: nowrap; padding: 5px 11px; background: rgba(24, 20, 18, .62); font: 400 18px/1.2 var(--title); visibility: hidden; }
 [data-roam="1"] #foe { visibility: hidden; }
 #veil { position: fixed; inset: 0; z-index: 5; display: grid; place-content: center; justify-items: center; gap: 8px; text-align: center; padding: 20px; pointer-events: none; background: #14171b; color: var(--paper); opacity: 0; transition: opacity .6s; } #veil.on { opacity: 1; } #veil b { font: 400 clamp(46px, 10vw, 92px)/1 var(--title); } #veil span { font-size: 18px; max-width: 22em; }
@@ -72,7 +73,7 @@ button:focus-visible { outline: 3px solid var(--red); outline-offset: 3px; }
 [data-mode=keys] #stick { display: none; }
 [data-mode=keys] #acts { position: absolute; right: 26px; bottom: 24px; display: flex; gap: 14px; align-items: end; } [data-mode=keys] #acts button { position: relative; --s: 62px; } [data-mode=keys] #acts .attack { --s: 62px; font-size: 13px; }
 @media (max-height: 350px) { [data-mode=touch] #acts { transform: scale(.86); transform-origin: right bottom; } }
-@media (orientation: portrait) { #me { width: 46vw; } #foe { top: 74px; width: 84vw; } #combo { top: 146px; } [data-mode=touch] #acts { bottom: 26px; } #stick { left: 26px; bottom: 60px; } }
+@media (orientation: portrait) { #mates { top: 178px; } #me { width: 46vw; } #foe { top: 74px; width: 84vw; } #combo { top: 146px; } [data-mode=touch] #acts { bottom: 26px; } #stick { left: 26px; bottom: 60px; } }
 @media (max-width: 380px) { [data-mode=touch] #acts { transform: scale(.88); transform-origin: right bottom; } }
 
 /* 표지와 알림판 */
@@ -83,7 +84,7 @@ button:focus-visible { outline: 3px solid var(--red); outline-offset: 3px; }
 h1 { margin: 0; font: 400 clamp(60px, 11vw, 124px)/.95 var(--title); } h2 { margin: 0; font: 400 clamp(34px, 6vw, 52px)/1.1 var(--title); }
 #end h2 { font-size: clamp(28px, 5vw, 40px); }
 #title p { margin: 12px 0 16px; max-width: 25em; } .sub { font: 400 19px/1.2 var(--title); color: var(--red); margin: 0 0 6px !important; }
-[hidden] { display: none !important; } .foes { margin-top: 10px; } .levels { display: flex; gap: 8px; margin-bottom: 14px; } .levels button { flex: 1; height: 46px; border: 2px solid var(--ink); background: rgba(255, 250, 235, .6); font-weight: 700; } .levels [aria-pressed=true] { background: var(--ink); color: var(--paper); }
+[hidden] { display: none !important; } .foes { margin-top: 10px; flex-wrap: wrap; } .foes button { flex: 1 1 78px; padding: 0 2px; font-size: 14px; white-space: nowrap; } .starts { display: flex; gap: 8px; } .starts .go { flex: 1; } #party { background: var(--ink); } #party:hover { background: #33404a; } #title #partyLine { margin: 6px 0 0; font-size: 14px; } #partyLine:empty { display: none; } .levels { display: flex; gap: 8px; margin-bottom: 14px; } .levels button { flex: 1; height: 46px; border: 2px solid var(--ink); background: rgba(255, 250, 235, .6); font-weight: 700; } .levels [aria-pressed=true] { background: var(--ink); color: var(--paper); }
 .go { display: block; width: 100%; height: 58px; background: var(--red); color: #fff6e4; font: 400 25px/1 var(--title); } .go:hover { background: #8d1f13; } .go:disabled { background: #8b7a62; }
 .how { display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; margin: 14px 0 0; font-size: 15px; } .how dt { font-weight: 700; } .how dd { margin: 0; }
 [data-mode=touch] .forKeys, [data-mode=keys] .forTouch { display: none; } .credit { font-size: 13px; margin: 12px 0 0 !important; }
@@ -101,6 +102,7 @@ h1 { margin: 0; font: 400 clamp(60px, 11vw, 124px)/.95 var(--title); } h2 { marg
 <div id="hud">
   <div id="me"><div class="bar" id="hp"><s></s><i></i></div><div class="bar" id="qi"><i></i></div><div class="bar" id="air"><i></i></div><div id="dashes"><i></i><i></i><i></i></div></div>
   <div id="foe"><b>천하대장군 돌장승</b><div class="bar" id="bhp"><s></s><i></i></div><div class="bar" id="poise"><i></i></div></div>
+  <div id="mates"><div><b></b><span class="bar"><i></i></span></div><div><b></b><span class="bar"><i></i></span></div><div><b></b><span class="bar"><i></i></span></div></div>
   <div id="ways"><span></span><span></span></div><div id="combo"></div><div id="numbers"></div><div id="say" role="status"></div>
   <div id="stick"><i></i></div>
   <div id="acts">
@@ -123,15 +125,15 @@ h1 { margin: 0; font: 400 clamp(60px, 11vw, 124px)/.95 var(--title); } h2 { marg
 <section class="page" id="title"><div>
   <p class="sub">심인 호라이즌 외전</p>
   <h1>돌장승</h1>
-  <div class="levels foes" role="group" aria-label="겨룰 상대"><button data-foe="cheon">천하대장군</button><button data-foe="yeo">지하여장군</button><button data-foe="yong">이무기</button></div>
+  <div class="levels foes" role="group" aria-label="겨룰 상대"><button data-foe="cheon">천하대장군</button><button data-foe="yeo">지하여장군</button><button data-foe="yong">이무기</button><button data-foe="bul">불가사리</button><button data-foe="gu">구미호</button></div>
   <p id="story"></p>
   <div class="levels" role="group" aria-label="경지"><button data-level="easy">유람</button><button data-level="normal">강호</button><button data-level="hard">고수</button></div>
-  <button class="go" id="start">싸우러 가기</button>
+  <div class="starts"><button class="go" id="start">싸우러 가기</button><button class="go" id="party" hidden>함께 싸우기</button></div><p id="partyLine"></p>
   <dl class="how forTouch"><dt>왼쪽</dt><dd>누른 자리에서 밀어 걷기</dd><dt>오른쪽</dt><dd>빈 곳을 끌어 둘러보기</dd><dt>호신</dt><dd>금빛이 번쩍일 때 눌러 받아치기</dd><dt>무공</dt><dd>장풍, 낙뢰, 검진을 꾹 누르면 종류 고르기</dd><dt>비행</dt><dd>검을 타고 날기, 물에서는 잠수로 내려가기</dd></dl>
   <dl class="how forKeys"><dt>W A S D</dt><dd>걷기, 마우스로 둘러보기</dd><dt>왼쪽 클릭</dt><dd>검기, 누르고 있으면 이어 베기</dd><dt>오른쪽 클릭</dt><dd>호신: 금빛이 번쩍일 때 받아치기</dd><dt>G</dt><dd>검 타고 날기, 스페이스 상승, X 하강</dd><dt>Q E R</dt><dd>무공, 꾹 누르면 종류 고르기 (1~6)</dd><dt>P / T</dt><dd>멈춤 / 겨냥 고정 바꾸기</dd></dl>
   <p class="credit">patch의 〈Small Magic〉에 바치는 오마주로 새로 만든 게임입니다.</p>
 </div></section>
-<section class="page" id="paused"><div class="sheet"><h2>숨 고르기</h2><p>붉은 원은 내려칠 자리입니다. 경공으로 빠져나오거나, 금빛이 번쩍일 때 호신으로 받아치세요. 번지는 고리는 뛰어넘습니다. 땅으로 꺼진 여장군은 벨 수 없으니 솟을 자리를 벗어나세요. 무공 단추를 꾹 누르면 다른 무공으로 바꿉니다. 산을 넘으면 옆 지역의 상대가 기다립니다. 장독을 깨면 체력이 조금 돌아옵니다. 위쪽 단추를 ‘자유’로 바꾸면 보는 쪽을 벱니다.</p><button class="go" id="resume">이어서 싸우기</button><button class="plain" id="mute">소리 끄기</button><button class="plain toTitle">처음 화면으로</button></div></section>
+<section class="page" id="paused"><div class="sheet"><h2>숨 고르기</h2><p>붉은 원은 내려칠 자리입니다. 경공으로 빠져나오거나, 금빛이 번쩍일 때 호신으로 받아치세요. 번지는 고리는 뛰어넘습니다. 땅으로 꺼진 여장군은 벨 수 없으니 솟을 자리를 벗어나세요. 무공 단추를 꾹 누르면 다른 무공으로 바꿉니다. 산을 넘으면 옆 지역의 상대가 기다립니다. 쓰러져도 유람에서는 두 번, 강호에서는 한 번 다시 일어섭니다. 장독을 깨면 체력이 조금 돌아옵니다. 위쪽 단추를 ‘자유’로 바꾸면 보는 쪽을 벱니다.</p><button class="go" id="resume">이어서 싸우기</button><button class="plain" id="mute">소리 끄기</button><button class="plain toTitle">처음 화면으로</button></div></section>
 <section class="page" id="end"><div class="sheet"><h2 id="endTitle"></h2><p id="endLine"></p><dl id="endStats"></dl><button class="go" id="next" hidden></button><button class="plain" id="roam" hidden>걸어서 둘러보기</button><button class="go" id="again">다시 싸우기</button><button class="plain toTitle">처음 화면으로</button></div></section>
 <section class="page" id="error"><div class="sheet"><h2>장승을 세우지 못했습니다</h2><p>이 브라우저에서 3D(WebGL)를 쓸 수 없습니다. 크롬이나 사파리 최신판에서 다시 열어 주세요.</p></div></section>
 <script type="module" src="./src/main.js"></script>

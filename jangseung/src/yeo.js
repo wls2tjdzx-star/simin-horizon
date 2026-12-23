@@ -1,6 +1,6 @@
 // 지하여장군: 땅속에 뿌리를 내린 나무 여장승. 손 대신 뿌리로 싸우고, 땅으로 꺼졌다가 발밑에서 솟는다. 앞은 -z.
 import * as THREE from '../vendor/three.module.min.js';
-import { ARENA, clamp, lerp, damp, wrap, yawTo, smooth, rnd, toon, shape, stone, groundAt } from './util.js';
+import { ARENA, clamp, lerp, damp, wrap, yawTo, smooth, rnd, toon, shape, stone, groundAt, puppetry } from './util.js';
 
 const HP = 9500, POISE = 100, DEEP = -30;
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), fwd = (a, r, out) => out.set(-Math.sin(a) * r, 0, -Math.cos(a) * r);
@@ -76,7 +76,7 @@ export function createYeo(scene, on, glow) {
     aim(out) { return out.set(b.pos.x, Math.max(b.pos.y, 0) + 9.5, b.pos.z); }, head(out) { return body.localToWorld(out.set(0, 18, -4)); },
     hurt(dmg, poise) {
       if (!b.alive || b.pos.y < -4 || ['sleep', 'wake', 'turn'].includes(b.state)) return 0;
-      const d = dmg * (b.down ? 2.2 : 1); b.hp = Math.max(0, b.hp - d); b.flash = 1;
+      const d = dmg * (b.down ? 2.2 : 1); b.flash = 1; if (b.puppet) { b.puppet(dmg, poise); return d; } b.hp = Math.max(0, b.hp - d);
       if (b.hp <= 0) { b.alive = false; clear(); wipe(); go('die'); on.fell(); return d; }
       if (!b.down) { b.poise = Math.min(POISE, b.poise + poise); if (b.poise >= POISE) { clear(); go('down'); on.broken(); } }
       if (b.phase === 1 && b.hp < HP * 0.5 && !b.down) { b.phase = 2; clear(); go('turn'); on.rage(); }
@@ -89,7 +89,7 @@ export function createYeo(scene, on, glow) {
     get kids() { return kids.filter((k) => k.on).length; },
     start() { go('wake'); b.pos.y = DEEP; on.wake(); }, update,
   };
-  const go = (s) => { b.state = s; b.t = 0; };
+  const go = (s) => { b.state = s; b.t = 0; b.beat = (b.beat ?? 0) + 1; };
   const wipe = () => { for (const p of pins) { p.on = false; p.g.visible = false; } for (const k of kids) { k.on = false; k.g.visible = false; } for (const s of spikes) { s.t = 9; s.g.visible = false; } mound.visible = false; };
   const clear = () => { b.tasks.length = 0; b.act.length = 0; b.far = false; mound.visible = false; on.unmark(); for (const p of pins) if (p.on && p.hold) { p.on = false; p.g.visible = false; } R.forEach((r) => { r.held = false; r.gTo = 0; }); };
   const later = (at, f) => b.tasks.push({ at, f }), during = (from, to, run) => b.act.push({ from, to, run }), quick = () => (b.phase === 2 ? 0.86 : 1) / (b.pace ?? 1);
@@ -101,14 +101,14 @@ export function createYeo(scene, on, glow) {
     // 뿌리 창: 땅속으로 달려와 줄줄이 솟는다
     spear: { len: () => 0.85 * quick() + 1.9, go(hero) {
       const a0 = yawTo(hero.pos.x - b.pos.x, hero.pos.z - b.pos.z), two = b.phase === 2, n = two ? 5 : 7, wind = 0.85 * quick(), d = Math.hypot(hero.pos.x - b.pos.x, hero.pos.z - b.pos.z), step = Math.max(3.3, (d + 4 - 8) / (n - 1)); later(wind - 0.3, () => on.glint(b.head(V()))); on.sound('charge');
-      for (const [li, off] of (two ? [0, -0.42, 0.42] : [0]).entries()) { let hit = false; for (let i = 0; i < n; i++) { fwd(a0 + off, 8 + i * step, P).add(b.pos); const x = P.x, z = P.z, at = wind + i * 0.09 + li * 0.05; if (Math.hypot(x, z) > ARENA) continue; let m = null; later(i * 0.05, () => { m = on.mark(x, z, 2.4, at - i * 0.05); }); later(at, () => { if (m) on.free(m); jab(x, z); on.stab(x, z); if (!hit && Math.hypot(hero.pos.x - x, hero.pos.z - z) < 2.7 && hero.alt < 3.6) { hit = true; on.touch(18, P.set(x, 0, z), { push: 9 }); } }); } }
+      for (const [li, off] of (two ? [0, -0.42, 0.42] : [0]).entries()) { let hit = false; for (let i = 0; i < n; i++) { fwd(a0 + off, 8 + i * step, P).add(b.pos); const x = P.x, z = P.z, at = wind + i * 0.09 + li * 0.05; if (Math.hypot(x, z) > ARENA) continue; let m = null; later(i * 0.05, () => { m = on.mark(x, z, 2.4, at - i * 0.05); }); later(at, () => { if (m) on.free(m); jab(x, z); on.stab(x, z); if (!hit && Math.hypot(b.me.pos.x - x, b.me.pos.z - z) < 2.7 && b.me.alt < 3.6) { hit = true; on.touch(18, P.set(x, 0, z), { push: 9 }); } }); } }
       for (const s of [0, 1]) { const r = R[s]; fwd(b.yaw + (s ? -0.6 : 0.6), 7, P).add(b.pos); const x = P.x, z = P.z; during(0, wind, (t) => { plant(r, x, z); r.liftTo = 9; r.to.set(x, 11 + t * 2, z); }); during(wind, wind + 0.7, () => { r.to.set(x, -3, z); r.fast = 16; r.liftTo = 2; }); }
     } },
     // 채찍: 굵은 뿌리가 땅을 훑는다. 뛰어넘는다
     whip: { len: () => 1.05 * quick() + (b.phase === 2 ? 2.35 : 1.3), go(hero) {
       const w = 1.05 * quick(), L = clamp(Math.hypot(hero.pos.x - b.pos.x, hero.pos.z - b.pos.z), 10, 24) + 3, r = R[2], s = Math.random() < 0.5 ? -1 : 1; on.fan(b.pos, b.yaw, L, w);
       const pass = (t0, dir) => { let hit = false; later(t0 - 0.3, () => on.glint(r.tip.clone())); later(t0, () => on.sound('sweep')); during(t0, t0 + 0.6, (t) => { const a = b.yaw + dir * lerp(1.95, -1.95, (t - t0) / 0.6); fwd(a, 4.4, P).add(b.pos); r.base.set(P.x, 0.4, P.z); fwd(a, L, P).add(b.pos); r.to.set(P.x, groundAt(P.x, P.z) + 0.7, P.z); r.tip.copy(r.to); r.fast = 80; r.lift = r.liftTo = 0.4; r.thick = 1.15; on.dust(P, 2); for (let q = 9; q < L; q += 5) { fwd(a, q, Q).add(b.pos); on.smash(Q.x, Q.z, 1.5, 3); }
-        const ha = yawTo(hero.pos.x - b.pos.x, hero.pos.z - b.pos.z), d = Math.hypot(hero.pos.x - b.pos.x, hero.pos.z - b.pos.z); if (!hit && Math.abs(wrap(ha - a)) < 0.2 && d < L + 1.2 && hero.alt < 1.4) { hit = true; if (on.touch(22, r.tip, { push: 15 }) === 'parry') b.cut = b.t + 0.9; } }); };
+        const me = b.me, ha = yawTo(me.pos.x - b.pos.x, me.pos.z - b.pos.z), d = Math.hypot(me.pos.x - b.pos.x, me.pos.z - b.pos.z); if (!hit && Math.abs(wrap(ha - a)) < 0.2 && d < L + 1.2 && me.alt < 1.4) { hit = true; if (on.touch(22, r.tip, { push: 15 }) === 'parry') b.cut = b.t + 0.9; } }); };
       during(0, w, (t) => { fwd(b.yaw + s * 1.95, 4.4, P).add(b.pos); plant(r, P.x, P.z, 1); r.thick = 1.15; fwd(b.yaw + s * 1.95, L * 0.8, P).add(b.pos); r.to.set(P.x, 3 + 5 * (1 - t / w), P.z); r.liftTo = 6; r.fast = 8; }); pass(w, s); if (b.phase === 2) pass(w + 1.05, -s);
     } },
     // 잠행: 땅속으로 꺼져 쫓아와 발밑에서 솟는다
@@ -138,7 +138,7 @@ export function createYeo(scene, on, glow) {
     snatch: { len: () => 1.15 * quick() + 1.2, go(hero) {
       const w = 1.15 * quick(), c = hero.pos.clone(); let set = false; during(0, w, (t) => { if (t < w * 0.72) c.lerp(P.copy(hero.pos).addScaledVector(hero.vel, 0.12), 1 - Math.exp(-10 * b.dt)); else if (!set) { set = true; on.glint(c.clone()); on.warn(c.clone()); } });
       const x0 = c.x, z0 = c.z; for (let i = 0; i < 5; i++) { const r = R[i], a = (i / 5) * 6.283 + 0.4, x = x0 + Math.cos(a) * 9, z = z0 + Math.sin(a) * 9; during(0, w, () => { plant(r, x, z); r.thick = 1.1; r.liftTo = c.y * 0.8 + 3; r.to.set(c.x + Math.cos(a) * 7, c.y + 3, c.z + Math.sin(a) * 7); r.fast = 9; }); during(w, w + 0.45, () => { r.to.set(c.x + Math.cos(a) * 0.7, c.y + 0.8, c.z + Math.sin(a) * 0.7); r.fast = 34; }); }
-      later(w + 0.11, () => { on.clap(c.clone()); if (hero.chest.distanceTo(P.set(c.x, c.y + 1.2, c.z)) < 4.4) on.touch(25, c, { push: 14 }); });
+      later(w + 0.11, () => { on.clap(c.clone()); if (b.me.chest.distanceTo(P.set(c.x, c.y + 1.2, c.z)) < 4.4) on.touch(25, c, { push: 14 }); });
     } },
   };
   const beats = () => (b.phase === 2 ? 5 : 3), gap = () => (b.phase === 2 ? 0.9 : 1) / Math.min(1.08, b.pace ?? 1), chase = () => 1.6 * quick(), diveLen = () => 0.75 + chase() + 0.8 + 0.75, burrowLen = () => diveLen() * (b.phase === 2 ? 2 : 1) + 0.9;
@@ -148,18 +148,19 @@ export function createYeo(scene, on, glow) {
     during(t0 + 0.75, up, (t) => { b.pos.y = DEEP; mound.visible = true; if (t < lockAt) { const dx = hero.pos.x - b.pos.x, dz = hero.pos.z - b.pos.z, d = Math.hypot(dx, dz) || 1, v = Math.min(d, Math.max(b.phase === 2 ? 21 : 17, d * 1.3) * b.dt); b.pos.x += (dx / d) * v; b.pos.z += (dz / d) * v; const k = Math.hypot(b.pos.x, b.pos.z); if (k > ARENA - 8) { b.pos.x *= (ARENA - 8) / k; b.pos.z *= (ARENA - 8) / k; } } mound.position.set(b.pos.x, groundAt(b.pos.x, b.pos.z) - 0.3 + Math.sin(t * 34) * 0.12, b.pos.z); mound.rotation.y = t * 3; const e = smooth(t0 + 0.75, t0 + 1.05, t) * (1 + 0.4 * smooth(lockAt, up, t)); mound.scale.set(e, e * 0.75, e); trail -= b.dt; if (trail < 0) { trail = 0.13; on.trail(b.pos.x, b.pos.z); } });
     later(lockAt, () => { m = on.mark(b.pos.x, b.pos.z, 8.2, 0.8); on.sound('charge'); b.far = true; }); later(up - 0.32, () => on.glint(P.set(b.pos.x, 3, b.pos.z).clone()));
     later(up, () => { if (m) on.free(m); mound.visible = false; on.sound('leap'); on.impact(b.pos.clone().setY(0), 8.2, 32, { big: true }); for (let i = 0; i < 7; i++) { const a = (i / 7) * 6.283; jab(b.pos.x + Math.cos(a) * 8.4, b.pos.z + Math.sin(a) * 8.4, 0.9); } });
-    during(up, up + 0.75, (t) => { const k = (t - up) / 0.75; b.pos.y = k < 0.4 ? lerp(DEEP, 4, smooth(0, 0.4, k)) : lerp(4, 0, smooth(0.4, 0.85, k)); if (!hit && k < 0.6 && hero.alt > 4 && Math.hypot(hero.pos.x - b.pos.x, hero.pos.z - b.pos.z) < 6.6 && hero.pos.y < b.pos.y + 25.5) { hit = true; on.touch(28, b.pos, { push: 16 }); } });
+    during(up, up + 0.75, (t) => { const k = (t - up) / 0.75; b.pos.y = k < 0.4 ? lerp(DEEP, 4, smooth(0, 0.4, k)) : lerp(4, 0, smooth(0.4, 0.85, k)); if (!hit && k < 0.6 && b.me.alt > 4 && Math.hypot(b.me.pos.x - b.pos.x, b.me.pos.z - b.pos.z) < 6.6 && b.me.pos.y < b.pos.y + 25.5) { hit = true; on.touch(28, b.pos, { push: 16 }); } });
     later(up + 0.64, () => { b.pos.y = 0; b.squash = 0.16; on.thump(b.pos); if (lastOne) b.far = false; });
   }
 
+  const launch = puppetry(b, { on, go, clear, moves: MOVES });
   function choose(hero) {
     if (b.force) return b.force; const d = Math.hypot(hero.pos.x - b.pos.x, hero.pos.z - b.pos.z), p2 = b.phase === 2, kid = b.kids ? 0 : 1;
     let set = hero.alt > 4.5 ? [['snatch', 3], ['pins', 3], ['burrow', 1.8]] : d > 27 ? [['burrow', 4], ['pins', 1.5], ['spear', 1]] : [['spear', 3], ['whip', d < 25 ? 2.6 : 0], ['burrow', p2 ? 2.2 : 1.7], ['swallow', b.count > 2 ? 1.7 : 0], ['pound', b.count > 1 ? 1.7 : 0], ['pins', 1.5], ['brood', b.count > 3 ? (p2 ? 1.8 : 1.2) * kid : 0]];
     set = set.filter((m) => m[0] !== b.last); let q = Math.random() * set.reduce((a, m) => a + m[1], 0); for (const [n, w] of set) if ((q -= w) <= 0) return n; return set[0][0];
   }
 
-  function update(dt, hero, t) {
-    b.dt = dt; b.t += dt; b.flash = Math.max(0, b.flash - dt * 6); b.squash = damp(b.squash, 0, 7, dt); const was = (s) => b.t >= s && b.t - dt < s;
+  function update(dt, hero, t, me = hero) {
+    b.dt = dt; b.me = me; b.t += dt; b.flash = Math.max(0, b.flash - dt * 6); b.squash = damp(b.squash, 0, 7, dt); const was = (s) => b.t >= s && b.t - dt < s;
     const face = (rate) => { b.yaw += wrap(yawTo(hero.pos.x - b.pos.x, hero.pos.z - b.pos.z) - b.yaw) * (1 - Math.exp(-rate * dt)); };
     for (const r of R) if (!r.held) { r.gTo = 0; r.thick = damp(r.thick, 0.95, 4, dt); r.fast = 5; }
     const sway = (high = 0) => { const n = b.phase === 2 ? 6 : 4; for (let i = 0; i < n; i++) { const r = R[i]; if (r.held) continue; const a = b.yaw + Math.PI + ((i + 0.5) / n - 0.5) * 4.6; fwd(a, 6.6, P).add(b.pos); if (r.g < 0.12) { r.base.set(P.x, -0.8, P.z); r.tip.set(P.x, 0, P.z); } r.gTo = 1; r.liftTo = 6 + high * 0.5; fwd(a, 9.5 + Math.sin(t * 1.4 + i), Q).add(b.pos); r.to.set(Q.x, 6 + high + Math.sin(t * 1.7 + i * 1.7) * 1.6, Q.z); r.base.x = damp(r.base.x, P.x, 5, dt); r.base.z = damp(r.base.z, P.z, 5, dt); } };
@@ -168,10 +169,10 @@ export function createYeo(scene, on, glow) {
     } else if (b.state === 'turn') {
       b.pos.y = damp(b.pos.y, 0, 10, dt); sway(8 + Math.sin(b.t * 18)); if (was(0.9)) { on.sound('roar'); on.shake(1.2); on.wind(b.pos, 2.2); on.thump(b.pos); } if (b.t > 2.4) { go('idle'); b.next = 0.3; }
     } else if (b.state === 'down') {
-      b.pos.y = damp(b.pos.y, 0, 12, dt); b.poise = Math.max(0, POISE * (1 - b.t / 5.5)); if (b.t > 5.5) { b.poise = 0; go('idle'); b.next = 0.7; if (b.phase === 1 && b.hp < HP * 0.5) { b.phase = 2; go('turn'); on.rage(); } }
+      b.pos.y = damp(b.pos.y, 0, 12, dt); b.poise = Math.max(0, POISE * (1 - b.t / 5.5)); if (b.t > 5.5) { b.poise = 0; go('idle'); b.next = 0.7; if (b.phase === 1 && b.hp < HP * 0.5 && !b.puppet) { b.phase = 2; go('turn'); on.rage(); } }
     } else if (b.state === 'idle') {
       b.pos.y = damp(b.pos.y, 0, 12, dt); sway(); face(2.8); b.poise = Math.max(0, b.poise - 2.5 * dt);
-      if (!hero.dead && b.t > b.next) { const m = choose(hero); b.last = m; b.count++; b.pos.y = 0; go('move'); b.move = m; b.act.length = 0; b.cut = 0; MOVES[m].go(hero); b.len = MOVES[m].len(); }
+      if (!b.puppet && !hero.dead && b.t > b.next) launch(choose(hero), hero);
     } else if (b.state === 'move') {
       if (['pins', 'burrow', 'pound', 'snatch'].includes(b.move) || b.t < 0.5) face(b.move === 'pound' ? 1.2 : 2.6);
       if (['pins', 'brood', 'spear', 'whip'].includes(b.move)) sway(); else if (b.move === 'pound') sway(-3);
@@ -188,13 +189,13 @@ export function createYeo(scene, on, glow) {
     for (const p of pins) if (p.on) {
       p.t += dt; const q = p.g.position; if (p.hold) { const c = Math.cos(b.yaw), n = Math.sin(b.yaw), x = Math.sin(p.a) * 9, y = 21 + Math.cos(p.a) * 6.5; P.set(b.pos.x + x * c - n * 3, b.pos.y + y, b.pos.z - x * n - c * 3); q.lerp(P, 1 - Math.exp(-7 * dt)); p.g.lookAt(P.copy(q).multiplyScalar(2).sub(hero.chest)); continue; }
       q.addScaledVector(p.v, dt); p.g.lookAt(P.copy(q).sub(p.v)); on.gleam(q); let gone = p.t > 3;
-      if (p.back) { if (on.counter(q, 95, 6)) gone = true; } else if (q.distanceTo(hero.chest) < 1.7) { const res = on.touch(10, P.copy(q).sub(p.v), { push: 4 }); if (res === 'parry') { p.back = true; p.t = 0; p.v.copy(b.aim(P)).sub(q).normalize().multiplyScalar(66); } else if (res === 'hit' || res === 'block') gone = true; } if (!p.back && q.y < groundAt(q.x, q.z) + 0.2) { on.tick(q); on.smash(q.x, q.z, 0.8, 1); gone = true; } if (gone) { p.on = false; p.g.visible = false; }
+      if (p.back) { if (on.counter(q, 95, 6)) gone = true; } else if (q.distanceTo(me.chest) < 1.7) { const res = on.touch(10, P.copy(q).sub(p.v), { push: 4 }); if (res === 'parry') { p.back = true; p.t = 0; p.v.copy(b.aim(P)).sub(q).normalize().multiplyScalar(66); } else if (res === 'hit' || res === 'block') gone = true; } if (!p.back && q.y < groundAt(q.x, q.z) + 0.2) { on.tick(q); on.smash(q.x, q.z, 0.8, 1); gone = true; } if (gone) { p.on = false; p.g.visible = false; }
     }
     // 꼬마 장승: 폴짝폴짝 뛰어와 박치기한다
     for (const k of kids) if (k.on) {
-      const q = k.g.position; k.t += dt; if (k.t < 0.4) { q.y = lerp(-2.5, groundAt(q.x, q.z), smooth(0, 0.4, k.t)); continue; } k.g.rotation.y = yawTo(hero.pos.x - q.x, hero.pos.z - q.z); k.wait -= dt;
-      if (k.wait > 0) { q.y = groundAt(q.x, q.z); k.hop = 0; continue; } if (!k.hop) { const dx = hero.pos.x - q.x, dz = hero.pos.z - q.z, d = Math.hypot(dx, dz) || 1, s = Math.min(d, 6.2) / 0.55; k.v.set((dx / d) * s, 0, (dz / d) * s); k.bit = false; } k.hop += dt; const u = Math.min(1, k.hop / 0.55); q.x += k.v.x * dt; q.z += k.v.z * dt; q.y = groundAt(q.x, q.z) + 8 * u * (1 - u); k.g.rotation.x = -0.5 * Math.sin(u * Math.PI);
-      if (!k.bit && u > 0.35 && Math.hypot(hero.pos.x - q.x, hero.pos.z - q.z) < 1.5 && Math.abs(hero.pos.y - q.y) < 2) { k.bit = true; if (on.touch(9, q, { push: 6 }) === 'parry') { k.on = false; k.g.visible = false; on.popped(q); continue; } } if (u >= 1) { k.wait = rnd(0.75, 0.4); k.hop = 0; k.g.rotation.x = 0; on.tick(q); } if (k.t > k.life) { k.on = false; k.g.visible = false; on.stab(q.x, q.z); }
+      const q = k.g.position; k.t += dt; if (k.t < 0.4) { q.y = lerp(-2.5, groundAt(q.x, q.z), smooth(0, 0.4, k.t)); continue; } k.g.rotation.y = yawTo(me.pos.x - q.x, me.pos.z - q.z); k.wait -= dt;
+      if (k.wait > 0) { q.y = groundAt(q.x, q.z); k.hop = 0; continue; } if (!k.hop) { const dx = me.pos.x - q.x, dz = me.pos.z - q.z, d = Math.hypot(dx, dz) || 1, s = Math.min(d, 6.2) / 0.55; k.v.set((dx / d) * s, 0, (dz / d) * s); k.bit = false; } k.hop += dt; const u = Math.min(1, k.hop / 0.55); q.x += k.v.x * dt; q.z += k.v.z * dt; q.y = groundAt(q.x, q.z) + 8 * u * (1 - u); k.g.rotation.x = -0.5 * Math.sin(u * Math.PI);
+      if (!k.bit && u > 0.35 && Math.hypot(me.pos.x - q.x, me.pos.z - q.z) < 1.5 && Math.abs(me.pos.y - q.y) < 2) { k.bit = true; if (on.touch(9, q, { push: 6 }) === 'parry') { k.on = false; k.g.visible = false; on.popped(q); continue; } } if (u >= 1) { k.wait = rnd(0.75, 0.4); k.hop = 0; k.g.rotation.x = 0; on.tick(q); } if (k.t > k.life) { k.on = false; k.g.visible = false; on.stab(q.x, q.z); }
     }
     // 몸과 빛
     const st = b.state, awake = st !== 'sleep' && st !== 'die'; b.tilt = damp(b.tilt, st === 'down' ? -0.4 : st === 'die' ? -0.12 : st === 'wake' && b.t > 1.6 ? 0.12 : st === 'move' && b.move === 'pound' ? -0.07 + 0.05 * Math.sin(b.t * 6.28) : 0, st === 'down' ? 8 : 5, dt); b.lean = damp(b.lean, st === 'sleep' ? -0.04 : Math.sin(t * 1.5) * 0.035 * (awake ? 1 : 0), 4, dt);
