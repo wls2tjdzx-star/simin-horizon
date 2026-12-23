@@ -1,7 +1,7 @@
 // 못: 물낯, 연꽃, 물풀, 물고기, 물속으로 드는 빛, 건지면 숨이 차오르는 구슬.
 import * as THREE from '../vendor/three.module.min.js';
 import { LANDS } from './lands.js';
-import { WIDE_GLSL, wideMap, uOrg, WILDS, ORG, heightG } from './wilds.js';
+import { WIDE_GLSL, wideMap, uOrg, WILDS, FALLS, ORG, heightG } from './wilds.js';
 import { ARENA, lerp, seeded, rnd, groundAt, toon, dents, uLand, POND, CLOUD_GLSL } from './util.js';
 
 const join = (...gs) => { const out = new THREE.BufferGeometry(), fs = gs.map((g) => (g.index ? g.toNonIndexed() : g)); for (const n of ['position', 'normal']) { const a = new Float32Array(fs.reduce((s, f) => s + f.attributes[n].array.length, 0)); let at = 0; for (const f of fs) { a.set(f.attributes[n].array, at); at += f.attributes[n].array.length; } out.setAttribute(n, new THREE.BufferAttribute(a, 3)); } return out; };
@@ -29,7 +29,7 @@ export function createWater(scene, Q, { uTime, uHaze, uRage, uFog, soft }) {
           vec3 deepC = uDeepC;
         #endif
         if (cameraPosition.y > w.y) {
-          float f = pow(1.0 - clamp(v.y + 0.05 * s, 0.0, 1.0), 2.2); c = mix(deepC * 0.75, mix(deepC * 1.6 + vec3(0.03, 0.09, 0.07), deepC * 0.75, smoothstep(0.0, 5.0, dp)), 0.9); c = mix(c, mix(uSkyC, uHaze, f), 0.18 + f * WASH);
+          float f = pow(1.0 - clamp(v.y + 0.05 * s, 0.0, 1.0), 2.2); c = mix(deepC * 0.75, mix(deepC * 1.6 + vec3(0.03, 0.09, 0.07), deepC * 0.75, smoothstep(0.0, 5.0, dp)), 0.9); c *= mix(1.0, 0.42, smoothstep(9.0, 42.0, dp)); c = mix(c, mix(uSkyC, uHaze, f), 0.18 + f * WASH);
           c = mix(c, vec3(0.95, 0.97, 0.9), smoothstep(0.80, 0.85, s) * 0.42 + smoothstep(0.86, 0.92, s2) * 0.3); float edge = smoothstep(0.75 + 0.35 * s, 0.1, dp + 0.18 * sin(uTime * 1.3 + g.x * 0.4))
           #ifdef SEA
           + smoothstep(0.86, 0.98, sin(dp * 2.1 + uTime * 0.9 + s)) * smoothstep(5.0, 1.0, dp) * 0.6
@@ -45,8 +45,8 @@ export function createWater(scene, Q, { uTime, uHaze, uRage, uFog, soft }) {
       }` }), top = new THREE.Mesh(new THREE.CircleGeometry(1, 72).rotateX(-Math.PI / 2), face(false)), sea = new THREE.Mesh(new THREE.PlaneGeometry(1800, 1800).rotateX(-Math.PI / 2), face(true)); sea.position.y = POND.water; top.renderOrder = sea.renderOrder = 1; scene.add(top, sea);
 
   // 폭포: 계곡 끝 벽을 타고 내리는 물
-  const FW = 8, FH = 26, falls = Object.entries(WILDS).map(([id, W]) => {
-    const [a, b, ux, uz] = W.head, hx = a + ORG[id][0], hz = b + ORG[id][1], fire = id === 'bul', g = new THREE.PlaneGeometry(1, 1, FW, FH), p = g.attributes.position; let lo = 6, hi = 34; while (lo < 30 && heightG(hx + ux * lo, hz + uz * lo) < 1.5) lo += 0.5; hi = lo; let best = 0; for (let s = lo; s < lo + 26; s += 0.5) { const y = heightG(hx + ux * s, hz + uz * s); if (y > best + 0.35) { best = y; hi = s; } } hi += 5; lo -= 3; const Y = POND.water;
+  const FW = 8, FH = 26, falls = [...Object.entries(WILDS).map(([id, W]) => [id, W.head[0] + ORG[id][0], W.head[1] + ORG[id][1], W.head[2], W.head[3]]), ...FALLS].map(([id, hx, hz, ux, uz]) => {
+    const fire = id === 'bul', g = new THREE.PlaneGeometry(1, 1, FW, FH), p = g.attributes.position; let lo = 6, hi = 34; while (lo < 30 && heightG(hx + ux * lo, hz + uz * lo) < 1.5) lo += 0.5; hi = lo; let best = 0; for (let s = lo; s < lo + 26; s += 0.5) { const y = heightG(hx + ux * s, hz + uz * s); if (y > best + 0.35) { best = y; hi = s; } } hi += 5; lo -= 3; const Y = POND.water;
     for (let j = 0; j <= FH; j++) for (let i = 0; i <= FW; i++) { const v = j / FH, s = lerp(hi, lo, v), w = (i / FW - 0.5) * lerp(9, 14, v), x = ux * s - uz * w, z = uz * s + ux * w, mid = heightG(hx + ux * s, hz + uz * s); p.setXYZ(j * (FW + 1) + i, x, Math.max(heightG(hx + x, hz + z), mid - 1, Y) + 0.55 - 0.5 * Math.abs(i / FW - 0.5), z); } g.computeBoundingSphere();
     const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, side: THREE.DoubleSide, uniforms: { uTime, uHaze, uFog, uDeepC: { value: new THREE.Color(LANDS[id].look.deep) }, fire: { value: fire ? 1 : 0 } }, vertexShader: 'varying vec2 q; varying float d; void main() { q = uv; vec4 m = modelViewMatrix * vec4(position, 1.0); d = -m.z; gl_Position = projectionMatrix * m; }', fragmentShader: `varying vec2 q; varying float d; uniform float uTime, fire; uniform vec3 uHaze, uDeepC; uniform vec2 uFog; void main() { float sp = mix(1.9, 0.35, fire), x = q.x * 26.0, y = q.y * 7.0 + uTime * sp, s = sin(x + sin(y * 1.3 + x * 0.3) * 0.8) * 0.5 + sin(x * 2.3 + 1.7 + sin(y * 2.1) * 0.7) * 0.3 + sin(y * 5.0 + sin(x * 0.7) * 4.0) * 0.35; vec3 c = mix(uDeepC * 1.5 + vec3(0.16, 0.26, 0.27), vec3(0.96, 0.99, 0.98), smoothstep(-0.25, -0.1, s) * 0.6 + smoothstep(0.35, 0.45, s) * 0.4); float e = smoothstep(0.0, 0.1 + 0.05 * sin(y * 3.0), min(q.x, 1.0 - q.x)); c = mix(c, vec3(1.0), smoothstep(0.16, 0.0, q.y)); c = mix(c, mix(vec3(0.5, 0.06, 0.02), vec3(2.0, 0.9, 0.2), smoothstep(-0.5, 0.45, s)), fire); gl_FragColor = vec4(mix(c, uHaze, smoothstep(uFog.x, uFog.y, d)), e * 0.96);
     #include <colorspace_fragment>

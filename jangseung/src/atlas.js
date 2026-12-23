@@ -3,7 +3,7 @@ import { MAP, NX, NZ, X0, Z0, CELL, ORG, SHARE, PLAN, shares } from './wilds.js'
 import { LANDS } from './lands.js';
 import { groundOf, noise, ARENA } from './util.js';
 
-const S = 2, W = Math.floor(NX / S), H = Math.floor(NZ / S), rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const S = 4, W = Math.floor(NX / S), H = Math.floor(NZ / S), rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 /** 온 세계의 자리를 그림 위의 0..1로. */
 export const spot = (X, Z) => [(X - X0) / CELL / NX, (Z - Z0) / CELL / NZ];
 let sheet = null;
@@ -13,8 +13,8 @@ function draw() {
   const T = MAP.H.slice(); for (const id of SHARE) { const g = groundOf(id), [X, Z] = ORG[id], n = Math.ceil(ARENA / CELL); for (let b = -n; b <= n; b++) for (let a = -n; a <= n; a++) if (Math.hypot(a, b) * CELL <= ARENA) T[((Z - Z0) / CELL + b) * NX + (X - X0) / CELL + a] = g(a * CELL, b * CELL) + 9 * noise((X + a * CELL) * 0.03, (Z + b * CELL) * 0.03, 2) * Math.min(1, (ARENA - Math.hypot(a, b) * CELL) / 20); }
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
     const a = i * S, b = j * S, k = b * NX + a, h = T[k], o = (j * W + i) * 4; let c = [0, 0, 0];
-    if (h < -0.42) { const q = Math.min(1, (-h - 0.4) / 9); c = MAP.lava[k] > 0.4 ? [255, 128, 32] : [120 - 72 * q, 170 - 72 * q, 178 - 50 * q]; }
-    else { shares(X0 + a * CELL, Z0 + b * CELL, w); for (let n = 0; n < 6; n++) if (w[n]) for (let m = 0; m < 3; m++) c[m] += C[n][m] * w[n]; if (MAP.frost[k] > 0.5) c = [168, 208, 232]; const r = Math.min(k + 1, NX * NZ - 1), u = Math.min(k + NX, NX * NZ - 1), sx = (T[r] - h) / CELL, sz = (T[u] - h) / CELL, l = Math.min(1.25, Math.max(0.45, (1 + 0.8 * sx + 0.8 * sz) / Math.sqrt(1 + sx * sx + sz * sz))); c = c.map((v) => v * l); if (MAP.worn[k] > 0.5) c = [240, 222, 178]; }
+    if (h < -0.42) { const q = Math.min(1, (-h - 0.4) / 9), deep = Math.min(1, Math.max(0, (-h - 10) / 45)); c = MAP.lava[k] > 102 ? [255, 128, 32] : [(120 - 72 * q) * (1 - 0.6 * deep), (170 - 72 * q) * (1 - 0.6 * deep), (178 - 50 * q) * (1 - 0.42 * deep)]; }
+    else { shares(X0 + a * CELL, Z0 + b * CELL, w); for (let n = 0; n < 6; n++) if (w[n]) for (let m = 0; m < 3; m++) c[m] += C[n][m] * w[n]; if (MAP.frost[k] > 127) c = [168, 208, 232]; const r = Math.min(k + 1, NX * NZ - 1), u = Math.min(k + NX, NX * NZ - 1), sx = (T[r] - h) / CELL, sz = (T[u] - h) / CELL, l = Math.min(1.25, Math.max(0.45, (1 + 0.8 * sx + 0.8 * sz) / Math.sqrt(1 + sx * sx + sz * sz))); c = c.map((v) => v * l); if (MAP.worn[k] > 127) c = [240, 222, 178]; }
     d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; d[o + 3] = 255;
   } x.putImageData(im, 0, 0); return sheet;
 }
@@ -28,7 +28,7 @@ export function createAtlas(on) {
   return {
     draw,
     /** 구석의 지도: 나를 가운데 두고 둘레 몇백 미터만 보인다. */
-    tick(dt) { if ((wait -= dt) > 0) return; wait = 0.12; const p = on.me(), im = draw(), [u, v] = spot(p.X, p.Z), z = 1.15, cw = mini.width, ch = mini.height, sw = cw / z / 2, sh = ch / z / 2, cx = Math.min(W - sw, Math.max(sw, u * W)), cy = Math.min(H - sh, Math.max(sh, v * H)); m.imageSmoothingEnabled = true; m.drawImage(im, cx - sw, cy - sh, sw * 2, sh * 2, 0, 0, cw, ch); const to = (X, Z) => { const [a, c] = spot(X, Z); return [(a * W - cx) * z + cw / 2, (c * H - cy) * z + ch / 2]; }, held = ([x, y]) => [Math.min(cw - 9, Math.max(9, x)), Math.min(ch - 9, Math.max(9, y))];
+    tick(dt) { if ((wait -= dt) > 0) return; wait = 0.12; const p = on.me(), im = draw(), [u, v] = spot(p.X, p.Z), z = 1.7, cw = mini.width, ch = mini.height, sw = cw / z / 2, sh = ch / z / 2, cx = Math.min(W - sw, Math.max(sw, u * W)), cy = Math.min(H - sh, Math.max(sh, v * H)); m.imageSmoothingEnabled = true; m.drawImage(im, cx - sw, cy - sh, sw * 2, sh * 2, 0, 0, cw, ch); const to = (X, Z) => { const [a, c] = spot(X, Z); return [(a * W - cx) * z + cw / 2, (c * H - cy) * z + ch / 2]; }, held = ([x, y]) => [Math.min(cw - 9, Math.max(9, x)), Math.min(ch - 9, Math.max(9, y))];
       for (const s of PLAN[p.id].sites) dot(m, ...to(s[0] + ORG[p.id][0], s[1] + ORG[p.id][1]), 5, '#fff2cf'); const g = on.goal(); if (g) dot(m, ...held(to(...g)), 7, '#ffc83a'); for (const [X, Z, c] of on.mates()) dot(m, ...held(to(X, Z)), 6, c); arrow(m, ...to(p.X, p.Z), p.yaw, 11); },
     /** 큰 지도를 편다. */
     open() { const im = draw(), p = on.me(); big.width = W * 2; big.height = H * 2; b.imageSmoothingQuality = 'high'; b.drawImage(im, 0, 0, W * 2, H * 2); const to = (X, Z) => { const [a, c] = spot(X, Z); return [a * W * 2, c * H * 2]; }; for (const id of SHARE) { for (const s of PLAN[id].sites) dot(b, ...to(s[0] + ORG[id][0], s[1] + ORG[id][1]), 6, '#fff2cf'); const s = on.state(id); btn[id].className = s; btn[id].disabled = s === 'here'; btn[id].lastChild.textContent = s === 'dead' ? `${LANDS[id].foe} 잠듦` : s === 'here' ? '지금 여기' : LANDS[id].foe; } const g = on.goal(); if (g) dot(b, ...to(...g), 9, '#ffc83a'); for (const [X, Z, c] of on.mates()) dot(b, ...to(X, Z), 8, c); const e = document.querySelector('#meAt'), [u, v] = spot(p.X, p.Z); e.style.cssText = `left: ${u * 100}%; top: ${v * 100}%; transform: rotate(${-p.yaw}rad)`; },

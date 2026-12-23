@@ -1,6 +1,7 @@
 // 무기 여섯 가지: 옛것 셋(검, 창, 활)과 요즘 것 셋(쌍권총, 기관총, 로켓포). 무기마다 기본 공격과 무공이 다르다.
 import * as THREE from '../vendor/three.module.min.js';
 import { ARTS, svg } from './arts.js';
+import { enrich } from './secrets.js';
 import { toon, shape } from './util.js';
 
 const a = (id, name, line, qi, cd, icon) => ({ id, name, line, qi, cd, icon: svg(icon) });
@@ -33,6 +34,7 @@ export const ARMS = [
     array: [a('satellite', '위성포', '하늘에서 굵은 빛이 내리꽂힌다', 55, 18, 'M12 10v12M9 10v9M15 10v9|M9 3h6v4H9zM2 3h5v4H2zM17 3h5v4h-5z'), a('bunker', '대폭탄', '집채만 한 폭탄이 떨어진다', 55, 18, 'M8 8h8v8l-4 6-4-6zM8 8 6 3M16 8l2-5M12 8V3')],
   } },
 ];
+enrich(ARMS);
 export const armOf = (id) => ARMS.find((q) => q.id === id) ?? ARMS[0];
 
 /** 무기의 생김새. 총은 총구가 -y, 위가 -z를 보고, 창과 활은 +y로 선다. (주인공이 그때그때 수평을 맞춘다) */

@@ -8,6 +8,11 @@ export const lerp = (a, b, k) => a + (b - a) * k;
 export const smooth = (a, b, v) => { const k = clamp((v - a) / (b - a)); return k * k * (3 - 2 * k); };
 /** 프레임 속도와 상관없이 같은 빠르기로 다가간다. */
 export const damp = (a, b, rate, dt) => lerp(a, b, 1 - Math.exp(-rate * dt));
+/** 자리로 찾는 칸: 둥근 자리 안에 걸리는 것만 빨리 고른다. 넣는 것은 { x, z, r }를 갖춘다. */
+export function plots(size = 12) {
+  const cells = new Map(); let wide = 0; const key = (i, j) => (i + 4096) * 8192 + j + 4096;
+  return { add(it) { wide = Math.max(wide, it.r); const k = key(Math.floor(it.x / size), Math.floor(it.z / size)), c = cells.get(k); if (c) c.push(it); else cells.set(k, [it]); }, near(x, z, R, f) { const w = R + wide; for (let j = Math.floor((z - w) / size), j1 = Math.floor((z + w) / size); j <= j1; j++) for (let i = Math.floor((x - w) / size), i1 = Math.floor((x + w) / size); i <= i1; i++) { const c = cells.get(key(i, j)); if (c) for (const it of c) if (Math.hypot(it.x - x, it.z - z) < R + it.r && f(it) === true) return true; } return false; } };
+}
 export const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 /** 앞은 -z 이다. (dx, dz)를 바라보는 각. */
 export const yawTo = (dx, dz) => Math.atan2(-dx, -dz);

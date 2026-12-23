@@ -3,7 +3,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { seeded, noise, groundAt, GROUND_GLSL, smooth, toon, dents, clearDents, bareAt, stamp, ARENA, CLOUD_GLSL, uLand, setLand, lerp, damp, waterAt } from './util.js';
 import { LANDS, ORDER } from './lands.js';
 import { createWater } from './water.js';
-import { CELL as SPAN, X0, Z0, NX, NZ, ORG, SHARE, shares, heightG, wornG, lavaG, frostG, uSea, uOrg, wideMap } from './wilds.js';
+import { CELL as SPAN, X0, Z0, NX, NZ, ORG, SHARE, shares, heightG, wornG, lavaG, frostG, uSea, uOrg, wideMap, carve, dugG, mendAll } from './wilds.js';
 
 const HAZE = '#e9d3ad';
 export const MARKS = 6;
@@ -77,12 +77,12 @@ export function createWorld(scene, Q) {
   // (싸움터는 네모 칸으로 나눈다: 패인 칸만 다시 짓는다. 바깥은 128m 덩이로 나눠, 다가가면 짓고 멀어지면 그리지 않는다)
   const HALF = 128, TILE = 32, FINE = Q.rich ? 25 : 20, STEP = TILE / FINE, B = 128, BN = B / SPAN, c = new THREE.Color(), nn = new THREE.Vector3(), soil = toon('#ffffff', { vertexColors: true }); soil.userData.ground = true;
   const path = (x, z) => smooth(5, 1.5, Math.abs(x - 3 * Math.sin(z * 0.09)) + (z < 10 ? 9 : 0)), bare = (x, z) => Math.max(path(x, z), smooth(19, 9, Math.hypot(x, z) + 7 * noise(x * 0.18, z * 0.18)));
-  const dirt = new THREE.Color('#5e4630'), silt = new THREE.Color('#8f8a68'), sand = new THREE.Color('#e2cda0'), snow = new THREE.Color('#f3f1ea'), coal = new THREE.Color('#2a1c18'), glass = new THREE.Color('#a9d4ea'), pale = new THREE.Color('#e6f5fb');
+  const abyss = new THREE.Color('#0d2a38'), dirt = new THREE.Color('#5e4630'), silt = new THREE.Color('#8f8a68'), sand = new THREE.Color('#e2cda0'), snow = new THREE.Color('#f3f1ea'), coal = new THREE.Color('#2a1c18'), glass = new THREE.Color('#a9d4ea'), pale = new THREE.Color('#e6f5fb');
   const inks_ = Object.fromEntries(ORDER.map((id) => { const k = LANDS[id].look, C = (v) => new THREE.Color(v); return [id, { a: C(k.soil[0]), b: C(k.soil[1]), d: C(k.soil[2]), path: C(k.path), rock: C(k.rock) }]; })), mix = {}; for (const k of ['a', 'b', 'd', 'path', 'rock']) mix[k] = new THREE.Color(); const share = [];
   const shoreAt = (X, Z) => { for (let i = 0; i < 6; i++) if (heightG(X + Math.cos(i * 1.05) * 17, Z + Math.sin(i * 1.05) * 17) < -0.42) return true; return false; };
   /** 꼭짓점 하나의 빛깔. X, Z는 온 세계의 자리, y 높이, nn 기울기. ink: 섞인 물감, worn: 밟힌 정도, dug: 파인 정도 */
   const dye = (g, i, X, Z, y, ink, worn, dug, wild) => {
-    c.copy(ink.a).lerp(ink.b, noise(X * 0.05, Z * 0.05)).lerp(ink.d, smooth(0.5, 2, y) * 0.7).lerp(ink.rock, smooth(0.80, 0.62, nn.y) * 0.9).lerp(silt, smooth(-0.6, -2.5, y) * 0.8);
+    c.copy(ink.a).lerp(ink.b, noise(X * 0.05, Z * 0.05)).lerp(ink.d, smooth(0.5, 2, y) * 0.7).lerp(ink.rock, smooth(0.80, 0.62, nn.y) * 0.9).lerp(silt, smooth(-0.6, -2.5, y) * 0.8).lerp(abyss, smooth(-9, -42, y) * 0.86);
     if (wild) { if (y < 3 && y > -7 && shoreAt(X, Z)) c.lerp(sand, smooth(3, 1.2, y) * smooth(-7, -1, y) * smooth(0.7, 0.9, nn.y) * 0.75); c.lerp(snow, smooth(122, 152, y + 14 * noise(X * 0.05, Z * 0.05)) * smooth(0.45, 0.75, nn.y) * 0.9); const f = lavaG(X, Z), q = frostG(X, Z); if (f > 0) c.lerp(coal, f * 0.85); if (q > 0) c.lerp(glass, q * 0.9).lerp(pale, q * smooth(0.06, 0.01, Math.abs(noise(X * 0.05, Z * 0.05, 3) - 0.5)) * 0.8); }
     c.lerp(ink.path, worn * 0.85).lerp(dirt, dug * 0.75).multiplyScalar(0.9 + 0.2 * noise(X * 0.6, Z * 0.6)); g.attributes.color.setXYZ(i, c.r, c.g, c.b);
   };
@@ -90,17 +90,18 @@ export function createWorld(scene, Q) {
   const done = (g) => { for (const n of ['position', 'normal', 'color']) g.attributes[n].needsUpdate = true; g.computeBoundingSphere(); g.boundingSphere.radius += 4; };
   // 싸움터의 고운 칸
   let ink = inks_.cheon; const tiles = []; for (const [qx, qz] of [[-1, -1], [0, -1], [-1, 0], [0, 0]]) for (let b = 0; b < 4; b++) for (let a = 0; a < 4; a++) { const m = sheet(FINE, STEP), x = qx * HALF + a * TILE, z = qz * HALF + b * TILE; m.position.set(x, 0, z); tiles.push({ x, z, m, g: m.geometry, hurt: false }); } let laid = 0;
-  const till = (T, i) => { const p = T.g.attributes.position, x = T.x + p.getX(i), z = T.z + p.getZ(i), y = groundAt(x, z), e = 0.9; p.setY(i, y); nn.set(groundAt(x - e, z) - groundAt(x + e, z), e * 2, groundAt(x, z - e) - groundAt(x, z + e)).normalize(); T.g.attributes.normal.setXYZ(i, nn.x, nn.y, nn.z); const X = x + uOrg.value.x, Z = z + uOrg.value.y; dye(T.g, i, X, Z, y, ink, Math.max(bare(x, z), Math.hypot(x, z) > 118 ? wornG(X, Z) : 0), bareAt(x, z), false); };
+  const till = (T, i) => { const p = T.g.attributes.position, x = T.x + p.getX(i), z = T.z + p.getZ(i), y = groundAt(x, z), e = 0.9; p.setY(i, y); nn.set(groundAt(x - e, z) - groundAt(x + e, z), e * 2, groundAt(x, z - e) - groundAt(x, z + e)).normalize(); T.g.attributes.normal.setXYZ(i, nn.x, nn.y, nn.z); const X = x + uOrg.value.x, Z = z + uOrg.value.y; dye(T.g, i, X, Z, y, ink, Math.max(bare(x, z), Math.hypot(x, z) > 118 ? wornG(X, Z) : 0), Math.max(bareAt(x, z), dugG(X, Z)), false); };
   const lay = (k) => { const T = tiles[k]; for (let i = 0, n = T.g.attributes.position.count; i < n; i++) till(T, i); done(T.g); T.hurt = false; };
   // 바깥의 덩이. (여섯 싸움터 자리에도 거친 덩이가 있고, 고운 칸이 다 깔리면 숨는다)
   const lumps = new Map(), keyOf = (i, j) => i * 100 + j, NI = (NX - 1) / BN, NJ = (NZ - 1) / BN, SIGHT = 560;
-  const raise = (i, j) => { const m = sheet(BN, SPAN), g = m.geometry, p = g.attributes.position, X1 = X0 + i * B, Z1 = Z0 + j * B, e = 3; for (let v = 0, n = p.count; v < n; v++) { const X = X1 + p.getX(v), Z = Z1 + p.getZ(v), y = heightG(X, Z); p.setY(v, y); nn.set(heightG(X - e, Z) - heightG(X + e, Z), e * 2, heightG(X, Z - e) - heightG(X, Z + e)).normalize(); g.attributes.normal.setXYZ(v, nn.x, nn.y, nn.z); shares(X, Z, share); let one = null; for (let q = 0; q < 6; q++) if (share[q] > 0.999) one = inks_[SHARE[q]]; if (!one) { one = mix; for (const k in mix) { mix[k].setRGB(0, 0, 0); for (let q = 0; q < 6; q++) if (share[q] > 0) { const o = inks_[SHARE[q]][k]; mix[k].r += o.r * share[q]; mix[k].g += o.g * share[q]; mix[k].b += o.b * share[q]; } } } dye(g, v, X, Z, y, one, wornG(X, Z), 0, true); } done(g); const L = { m, X: X1, Z: Z1, i, j }; lumps.set(keyOf(i, j), L); return L; };
+  const mould = (g, X1, Z1, box) => { const p = g.attributes.position, e = 3; for (let v = 0, n = p.count; v < n; v++) { const X = X1 + p.getX(v), Z = Z1 + p.getZ(v); if (box && (X < box[0] || X > box[2] || Z < box[1] || Z > box[3])) continue; const y = heightG(X, Z); p.setY(v, y); nn.set(heightG(X - e, Z) - heightG(X + e, Z), e * 2, heightG(X, Z - e) - heightG(X, Z + e)).normalize(); g.attributes.normal.setXYZ(v, nn.x, nn.y, nn.z); shares(X, Z, share); let one = null; for (let q = 0; q < 6; q++) if (share[q] > 0.999) one = inks_[SHARE[q]]; if (!one) { one = mix; for (const k in mix) { mix[k].setRGB(0, 0, 0); for (let q = 0; q < 6; q++) if (share[q] > 0) { const o = inks_[SHARE[q]][k]; mix[k].r += o.r * share[q]; mix[k].g += o.g * share[q]; mix[k].b += o.b * share[q]; } } } dye(g, v, X, Z, y, one, wornG(X, Z), dugG(X, Z), true); } done(g); };
+  const raise = (i, j) => { const m = sheet(BN, SPAN), X1 = X0 + i * B, Z1 = Z0 + j * B; mould(m.geometry, X1, Z1); const L = { m, X: X1, Z: Z1, i, j }; lumps.set(keyOf(i, j), L); return L; };
   const seat = (L) => L.m.position.set(L.X - uOrg.value.x, 0, L.Z - uOrg.value.y);
   /** 보는 이 둘레의 덩이를 챙긴다. all이면 한꺼번에 짓는다. */
   let look_ = 0; const tend = (x, z, all) => {
     const X = x + uOrg.value.x, Z = z + uOrg.value.y; let best = null, low = SIGHT; for (let j = Math.max(0, Math.floor((Z - SIGHT - Z0) / B)), j1 = Math.min(NJ - 1, Math.floor((Z + SIGHT - Z0) / B)); j <= j1; j++) for (let i = Math.max(0, Math.floor((X - SIGHT - X0) / B)), i1 = Math.min(NI - 1, Math.floor((X + SIGHT - X0) / B)); i <= i1; i++) { if (lumps.has(keyOf(i, j))) continue; const d = Math.hypot(X0 + (i + 0.5) * B - X, Z0 + (j + 0.5) * B - Z) - 90; if (d >= SIGHT) continue; if (all) seat(raise(i, j)); else if (d < low) { low = d; best = [i, j]; } } if (best) seat(raise(...best));
     if (laid < tiles.length) for (let n = all ? tiles.length : 2; n > 0 && laid < tiles.length; n--) { lay(laid++); if (laid % 16 === 0) for (let k = laid - 16; k < laid; k++) tiles[k].m.visible = true; }
-    if (all || best || laid < tiles.length || --look_ < 0) { look_ = 10; for (const L of lumps.values()) { const cx = L.X + B / 2 - uOrg.value.x, cz = L.Z + B / 2 - uOrg.value.y, q = Math.abs(cx) < HALF && Math.abs(cz) < HALF ? (cz > 0 ? 2 : 0) + (cx > 0 ? 1 : 0) : -1; L.m.visible = Math.hypot(cx - x, cz - z) - 90 < SIGHT && !(q >= 0 && laid >= (q + 1) * 16); } }
+    if (all || best || laid < tiles.length || --look_ < 0) { look_ = 10; for (const L of lumps.values()) { const cx = L.X + B / 2 - uOrg.value.x, cz = L.Z + B / 2 - uOrg.value.y, q = Math.abs(cx) < HALF && Math.abs(cz) < HALF ? (cz > 0 ? 2 : 0) + (cx > 0 ? 1 : 0) : -1; const far = Math.hypot(cx - x, cz - z) - 90; L.m.visible = far < SIGHT && !(q >= 0 && laid >= (q + 1) * 16); if (far > 900 && lumps.size > 150) { lumps.delete(keyOf(L.i, L.j)); scene.remove(L.m); L.m.geometry.dispose(); } } }
   };
 
   // ---- 억새: 보는 사람을 따라 이어지는 한 뙈기. 예고된 자리는 붉게 눕는다 ----
@@ -167,11 +168,14 @@ export function createWorld(scene, Q) {
     for (const n of TONE) { const o = now[n].setRGB(0, 0, 0); for (let q = 0; q < 6; q++) if (sum[q] > 0) { const t = tones[slot[q]][n]; o.r += t.r * sum[q]; o.g += t.g * sum[q]; o.b += t.b * sum[q]; } } now.sunK = now.size = 0; for (let q = 0; q < 6; q++) { now.sunK += tones[slot[q]].sunK * sum[q]; now.size += tones[slot[q]].size * sum[q]; }
     dry.copy(now.haze); wetC.copy(now.deep); sky.material.uniforms.top.value.copy(now.top); sky.material.uniforms.mid.value.copy(now.mid); sun.color.copy(now.sun); sun.intensity = now.sunK; hemi.color.copy(now.sky); hemi.groundColor.copy(now.earth); uTip.value.copy(now.tipA); uTip2.value.copy(now.tipB); uPlume.value.copy(now.plume); uLow.value.copy(now.low); uSize.value = now.size; ranges.forEach((m, i) => m.material.uniforms.col.value.copy(now[`p${i}`])); mists.forEach((m) => m.material.color.copy(now.mist)); shroud.forEach((m) => m.material.color.copy(now.mist)); uStorm.value.set(now.storm.r, now.storm.g, now.storm.b); uLand.uRim.value.copy(now.rim); water.tone(now.deep, now.mid);
     // 바다 쪽으로는 산 병풍이 트인다
-    uSea.value.set(Math.sign(X) * smooth(640, 1300, Math.abs(X)), Math.sign(Z) * smooth(200, 680, Math.abs(Z)));
+    uSea.value.set(Math.sign(X) * smooth(1500, 2700, Math.abs(X)), Math.sign(Z) * smooth(700, 1600, Math.abs(Z)));
   };
   /** 원점을 다른 지역으로 옮긴다. 둘레의 땅은 이미 깔려 있거나, gather가 짓는다. */
   const theme = (id) => { setLand(id); ink = inks_[id]; laid = 0; for (const T of tiles) T.m.visible = false; for (const L of lumps.values()) seat(L); water.place(LANDS[id]); look_ = 0; };
   const mend = (T, x, z, R) => { const p = T.g.attributes.position; for (let i = 0; i < p.count; i++) if (Math.abs(T.x + p.getX(i) - x) <= R && Math.abs(T.z + p.getZ(i) - z) <= R) till(T, i); for (const n of ['position', 'normal', 'color']) T.g.attributes[n].needsUpdate = true; };
+  /** 싸움터 밖의 땅을 파낸다. 바뀐 자리는 모아 두었다가 한 장면에 한 번만 다시 빚는다. */
+  let torn = null; const patch = (box) => { for (const L of lumps.values()) if (box[0] <= L.X + B && box[2] >= L.X && box[1] <= L.Z + B && box[3] >= L.Z) mould(L.m.geometry, L.X, L.Z, box); if (laid < tiles.length) return; const a = box[0] - uOrg.value.x, b = box[1] - uOrg.value.y, a1 = box[2] - uOrg.value.x, b1 = box[3] - uOrg.value.y; for (const T of tiles) if (a <= T.x + TILE && a1 >= T.x && b <= T.z + TILE && b1 >= T.z) { mend(T, (a + a1) / 2, (b + b1) / 2, Math.max(a1 - a, b1 - b) / 2 + 2); T.hurt = true; } };
+  const sew = () => { if (!torn) return; patch(torn); torn = null; };
   const tmpC = new THREE.Color(), stormC = new THREE.Color();
   return {
     marks, soft, uRage, water, get deep() { return uDeep.value; }, theme, lumps,
@@ -179,15 +183,17 @@ export function createWorld(scene, Q) {
     gather(x, z) { tend(x, z, true); tinge(x, z); },
     /** 땅이 패인다. */
     dent(x, z, r, d) { if (Math.hypot(x, z) > ARENA + 2) return; if (laid < tiles.length) return; stamp(x, z, r, d); const R = r * 1.5 + 2; for (const T of tiles) if (x + R > T.x && x - R < T.x + TILE && z + R > T.z && z - R < T.z + TILE) { mend(T, x, z, R); T.hurt = true; } },
+    /** 싸움터 밖의 땅이 파이거나 무너진다. y는 맞은 높이. 바뀌었으면 true. */
+    dig(x, z, y, r, d) { const b = carve(x + uOrg.value.x, z + uOrg.value.y, y, r, d); if (!b) return false; b[0] -= SPAN; b[1] -= SPAN; b[2] += SPAN; b[3] += SPAN; if (torn && (b[0] > torn[2] + 60 || b[2] < torn[0] - 60 || b[1] > torn[3] + 60 || b[3] < torn[1] - 60)) sew(); torn = torn ? [Math.min(torn[0], b[0]), Math.min(torn[1], b[1]), Math.max(torn[2], b[2]), Math.max(torn[3], b[3])] : b; return true; },
     /** 1이면 싸움터가 구름에 덮인다. */
     hide: 0,
-    heal() { clearDents(); for (const T of tiles) if (T.hurt) { mend(T, 0, 0, 999); T.hurt = false; } },
+    heal() { torn = null; const all_ = mendAll(); if (all_.length) { const by = new Map(); for (const [X, Z] of all_) { const k = `${Math.floor(X / 64)}|${Math.floor(Z / 64)}`, b = by.get(k); if (b) { b[0] = Math.min(b[0], X - 4); b[1] = Math.min(b[1], Z - 4); b[2] = Math.max(b[2], X + 4); b[3] = Math.max(b[3], Z + 4); } else by.set(k, [X - 4, Z - 4, X + 4, Z + 4]); } for (const b of by.values()) patch(b); } clearDents(); for (const T of tiles) if (T.hurt) { mend(T, 0, 0, 999); T.hurt = false; } },
     /** 땅을 훑고 지나가는 바람 고리. */
     gust: { at: 99, x: 0, z: 0, power: 0 },
     update(t, dt, focus, cam, foe = focus) {
-      uTime.value = t; uFocus.value.copy(focus); uCam.value.copy(cam); sky.position.set(cam.x, 0, cam.z); uLand.uSky.value.x = t; uLand.uSky.value.y = uDeep.value; tend(cam.x, cam.z, false); tinge(cam.x, cam.z);
+      uTime.value = t; uFocus.value.copy(focus); uCam.value.copy(cam); sky.position.set(cam.x, 0, cam.z); uLand.uSky.value.x = t; uLand.uSky.value.y = uDeep.value; sew(); tend(cam.x, cam.z, false); tinge(cam.x, cam.z);
       // 물속: 가까운 것만 푸르게 보인다
-      { const in_ = cam.y < waterAt(cam.x, cam.z) - 0.02 ? 1 : 0; uDeep.value = in_ ? Math.max(0.6, damp(uDeep.value, 1, 9, dt)) : 0; const k = uDeep.value; uHaze.value.copy(dry).lerp(tmpC.copy(dry).multiply(stormC.setRGB(uStorm.value.x, uStorm.value.y, uStorm.value.z)), uRage.value * 0.45); if (k) uHaze.value.lerp(wetC, k); uFog.value.set(lerp(40, 2, k), lerp(520, 50, k)); scene.fog.color.copy(uHaze.value); scene.fog.near = uFog.value.x; scene.fog.far = uFog.value.y; for (const m of ranges) { m.visible = !in_; m.position.set(cam.x, 0, cam.z); } for (const m of mists) m.visible = !in_; }
+      { const in_ = cam.y < waterAt(cam.x, cam.z) - 0.02 ? 1 : 0; uDeep.value = in_ ? Math.max(0.6, damp(uDeep.value, 1, 9, dt)) : 0; const k = uDeep.value; uHaze.value.copy(dry).lerp(tmpC.copy(dry).multiply(stormC.setRGB(uStorm.value.x, uStorm.value.y, uStorm.value.z)), uRage.value * 0.45); const down = in_ ? smooth(3, 46, waterAt(cam.x, cam.z) - cam.y) : 0; if (k) uHaze.value.lerp(tmpC.copy(wetC).multiplyScalar(1 - 0.8 * down), k); uFog.value.set(lerp(40, 2, k), lerp(520, lerp(58, 34, down), k)); scene.fog.color.copy(uHaze.value); scene.fog.near = uFog.value.x; scene.fog.far = uFog.value.y; for (const m of ranges) { m.visible = !in_; m.position.set(cam.x, 0, cam.z); } for (const m of mists) m.visible = !in_; }
       { veil = damp(veil, this.hide, 1.4, dt); const near = smooth(118, 190, Math.hypot(focus.x, focus.z)) , k = veil * near * 0.8; for (const s of shroud) { s.visible = k > 0.02 && uDeep.value < 0.5; if (!s.visible) continue; const u = s.userData; s.material.opacity = k; s.position.set(u.x + Math.sin(t * 0.05 + u.z) * 12, u.y + Math.sin(t * 0.17 + u.x) * 2, u.z + Math.cos(t * 0.04 + u.x) * 12); } }
       const g = this.gust; g.at += dt * 26; g.power = Math.max(0, g.power - dt * 0.9); uGust.value.set(g.x, g.z, g.at, g.power);
       { const dx = foe.x - focus.x, dz = foe.z - focus.z, k = Math.min(0.4, 13 / (Math.hypot(dx, dz) || 1)); sun.target.position.set(focus.x + dx * k, 0, focus.z + dz * k); } sun.position.copy(sun.target.position).add(from);

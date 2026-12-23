@@ -1,4 +1,4 @@
-// 무공 열여덟 가지. 단추 세 개에 여섯씩 들어 있고, 꾹 누르면 바꿀 수 있다.
+// 검의 무공 스물넷 가운데 열여덟 가지(나머지는 secrets.js). 단추 세 개에 나뉘어 있고, 꾹 누르면 바꿀 수 있다.
 import * as THREE from '../vendor/three.module.min.js';
 import { clamp, lerp, rnd, smooth, groundAt, toon, outline } from './util.js';
 

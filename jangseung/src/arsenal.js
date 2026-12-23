@@ -1,5 +1,6 @@
 // 새 무기들의 기본 공격과 무공 서른 가지: 날아가는 것, 던지는 것, 쫓아가는 것, 세워 두는 것.
 import * as THREE from '../vendor/three.module.min.js';
+import { createSecrets } from './secrets.js';
 import { clamp, lerp, rnd, smooth, groundAt, waterAt, toon, shape } from './util.js';
 
 /** g: 싸움판이 넘겨주는 것들. arts.js의 createArts가 받는 것과 같다. */
@@ -91,13 +92,14 @@ export function createArsenal(scene, g) {
   };
   /** 같은 것을 다시 부르면 앞의 것은 거둔다. */
   function cut(tag) { for (let i = jobs.length - 1; i >= 0; i--) if (jobs[i].tag === tag) jobs.splice(i, 1); }
+  const kit = { take, fly, lob, seek, during, blast, spot, floor, muzzle, smoke }; Object.assign(run, createSecrets(g, { ...kit, make, glow, hitWith, burst, cut }));
   return {
-    run, basic, make, kit: { take, fly, lob, seek, during, blast, spot, floor, muzzle, smoke },
+    run, basic, make, kit,
     clear() { for (const s of live) fx.flair.drop(s.tail); live.length = jobs.length = 0; for (const k in pools) for (const m of pools[k]) m.visible = false; },
     update(dt) {
       for (let i = live.length - 1; i >= 0; i--) {
         const s = live[i], p = s.m.position; let done = false;
-        if (s.dir) { const st = Math.min(s.left, s.speed * dt); s.left -= s.speed * dt; p.addScaledVector(s.dir, st); s.pass?.(p); done = s.left <= 0; }
+        if (s.dir) { const st = Math.min(s.left, s.speed * dt); s.left -= s.speed * dt; p.addScaledVector(s.dir, st); s.pass?.(p); done = s.left <= 0; if (!done && p.x * p.x + p.z * p.z > 15500) { const y = groundAt(p.x, p.z); if (p.y < y - 0.3) { p.y = y + 0.1; done = true; } } }
         else if (s.T) { s.t += dt; const k = clamp(s.t / s.T); p.lerpVectors(s.a, s.b, s.h ? k : k * k); p.y = s.h ? p.y + Math.sin(k * Math.PI) * s.h : lerp(s.a.y, s.b.y, k * k); if (s.h) { s.m.rotation.x += dt * 11; s.m.rotation.z += dt * 5; } else s.m.lookAt(s.b); done = k >= 1; }
         else { s.t += dt; if (g.locked()) g.aim(s.to).add(s.off); tmp.copy(s.to).sub(p); const l = tmp.length() || 1; if (s.t > s.late) { tmp.multiplyScalar((s.speed * (1 + s.t * 0.6)) / l); s.v.lerp(tmp, 1 - Math.exp(-(3 + s.t * 7) * dt)); } p.addScaledVector(s.v, dt); p.y = Math.max(p.y, groundAt(p.x, p.z) + 0.3); s.m.lookAt(tmp2.copy(p).add(s.v)); done = l < 2.4 || s.t > 4 || (s.t > s.late + 0.15 && g.reach(p)); }
         s.trail?.(p); s.tail?.at.copy(p); if (done) { fx.flair.drop(s.tail); live.splice(i, 1); const at = p.clone(); s.m.visible = false; s.hit(at); }
