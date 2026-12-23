@@ -2,7 +2,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { ARENA, CROSS, POND, waterAt, clamp, lerp, damp, wrap, yawTo, smooth, toon, shape, Ribbon, groundAt } from './util.js';
 
-export const HERO = { hp: 100, qi: 100, dashes: 3, gourds: 5, speed: 9.5, edge: CROSS + 8, breath: 26, parry: 0.42, guard: 0.95, sky: 70, soar: 20 };
+export const HERO = { hp: 100, qi: 100, dashes: 3, gourds: 5, speed: 9.5, edge: CROSS + 8, breath: 26, parry: 0.42, guard: 0.95, sky: 70, soar: 20, climb: 9 };
 
 export function createHero(scene, on, dye = {}) {
   const root = new THREE.Group(), body = new THREE.Group(), torso = new THREE.Group(), head = new THREE.Group(); scene.add(root); root.add(body); body.add(torso); torso.add(head);
@@ -70,7 +70,7 @@ export function createHero(scene, on, dye = {}) {
   const v3 = () => new THREE.Vector3(), tmp = v3(), side = v3(), wind = new THREE.Vector3(1, 0, 0.35);
   const h = {
     root, pos: root.position, vel: v3(), yaw: 0, hp: HERO.hp, qi: HERO.qi, dashes: HERO.dashes, gourds: HERO.gourds, cd: { palm: 0, bolt: 0, array: 0, guard: 0 },
-    ground: true, jumps: 0, safe: 0, dashT: 0, guardT: -1, castT: 0, cast: '', cutT: 0, cut: 0, chain: 0, queued: 0, stun: 0, dead: false, fly: false, alt: 0, step: 0, swim: false, under: false, breath: 1, hurtT: 0, tip, chest: v3(),
+    ground: true, jumps: 0, safe: 0, dashT: 0, guardT: -1, castT: 0, cast: '', cutT: 0, cut: 0, chain: 0, queued: 0, stun: 0, dead: false, fly: false, alt: 0, step: 0, swim: false, under: false, breath: 1, hurtT: 0, swift: 1, tip, chest: v3(),
     reset() { Object.assign(h, { hp: HERO.hp, qi: HERO.qi, dashes: HERO.dashes, gourds: HERO.gourds, yaw: 0, safe: 0, dashT: 0, guardT: -1, castT: 0, cutT: 0, chain: 0, stun: 0, dead: false, fly: false, alt: 0, ground: true, jumps: 0, hurtT: 0, queued: 0 }); for (const k in h.cd) h.cd[k] = 0; h.swim = h.under = false; h.breath = 1; h.pos.set(0, 0, 44); h.vel.set(0, 0, 0); past.forEach((q) => { q.k = 0; }); },
     get parrying() { return h.guardT >= 0 && h.guardT < HERO.parry; }, get guarding() { return h.guardT >= 0; },
     busy() { return h.dead || h.stun > 0; },
@@ -102,15 +102,16 @@ export function createHero(scene, on, dye = {}) {
       // (화면 위로 미는 것이 보는 쪽으로 가는 것)
       h.wish = m > 0.1 && !h.busy() ? { x: dx, z: dz } : null;
       if (h.dashT > 0) { /* 경공으로 날아가는 동안은 그대로 */ } else {
-        const slow = h.cutT > 0 || h.castT > 0 ? 0.4 : h.guarding ? 0.35 : 1, sp = h.wish ? (h.fly ? HERO.soar * Math.max(slow, 0.7) : h.swim ? 10.5 * Math.max(slow, 0.6) : HERO.speed * slow) : 0, k = h.swim ? 4 : h.ground ? 13 : h.fly ? 5 : 4.5;
+        const slow = h.cutT > 0 || h.castT > 0 ? 0.4 : h.guarding ? 0.35 : 1, sp = h.wish ? (h.fly ? HERO.soar * h.swift * Math.max(slow, 0.7) : h.swim ? 10.5 * lerp(1, h.swift, 0.7) * Math.max(slow, 0.6) : HERO.speed * h.swift * slow) : 0, k = h.swim ? 4 : h.ground ? 13 : h.fly ? 5 : 4.5;
         h.vel.x = damp(h.vel.x, (h.wish?.x ?? 0) * sp, h.stun > 0 ? 3 : k, dt); h.vel.z = damp(h.vel.z, (h.wish?.z ?? 0) * sp, h.stun > 0 ? 3 : k, dt);
         if (h.wish && h.cutT <= 0 && h.castT <= 0 && !h.guarding) h.yaw += wrap(yawTo(dx, dz) - h.yaw) * (1 - Math.exp(-14 * dt));
         if (h.fly) h.vel.y = damp(h.vel.y, lift * 17, 7, dt); else if (h.swim) h.vel.y = damp(h.vel.y, h.dead ? -0.8 : h.breath <= 0 ? 7 : lift * 8 + (h.under ? 0 : 0.6), 3.4, dt); else h.vel.y -= 27 * dt;
       }
-      h.pos.addScaledVector(h.vel, dt);
+      // 가파른 벼랑은 벽을 타고 오른다: 오르는 빠르기에 끝이 있다. 경공이면 두 배로 오른다
+      if (!h.fly && !h.swim) { const y = groundAt(h.pos.x + h.vel.x * dt, h.pos.z + h.vel.z * dt) - h.pos.y, most = HERO.climb * (h.dashT > 0 ? 2.2 : 1) * dt; if (y > most && y > Math.hypot(h.vel.x, h.vel.z) * dt * 0.9) { h.vel.y = Math.max(h.vel.y, 0); const k = most / y; h.pos.x += h.vel.x * dt * k; h.pos.z += h.vel.z * dt * k; h.pos.y += h.vel.y * dt; } else h.pos.addScaledVector(h.vel, dt); } else h.pos.addScaledVector(h.vel, dt);
       const r = Math.hypot(h.pos.x, h.pos.z); if (r > HERO.edge) { h.pos.x *= HERO.edge / r; h.pos.z *= HERO.edge / r; }
       let bx = h.pos.x - foe.x, bz = h.pos.z - foe.z, bd = Math.hypot(bx, bz) || 1; if (bd < 5) { bx = Math.sin(camYaw); bz = Math.cos(camYaw); bd = 1; } /* (깔리면 시점 쪽으로 밀려난다) */ if (!foe.thin && Math.hypot(h.pos.x - foe.x, h.pos.z - foe.z) < 7.4 && foe.y < 3 && foe.y > -14) { h.pos.x = foe.x + (bx / bd) * 7.4; h.pos.z = foe.z + (bz / bd) * 7.4; }
-      const gy = groundAt(h.pos.x, h.pos.z), sea = waterAt(h.pos.x, h.pos.z), wet = sea - gy > 1.5, low = wet ? Math.max(gy, sea) : gy, top = Math.max(HERO.sky, gy + 40);
+      const gy = groundAt(h.pos.x, h.pos.z), sea = waterAt(h.pos.x, h.pos.z), wet = sea - gy > 1.5, low = wet ? Math.max(gy, sea) : gy, top = Math.max(Math.hypot(h.pos.x, h.pos.z) > CROSS * 0.4 ? HERO.sky * 1.9 : HERO.sky, gy + 40);
       if (h.fly) { if (h.pos.y > top) { h.pos.y = h.pos.y - top < 1 ? top : damp(h.pos.y, top, 8, dt); h.vel.y = Math.min(0, h.vel.y); } if (h.pos.y < low + 0.75) { if (lift < 0) { h.fly = false; if (!wet) on.alight(); } else if (h.pos.y > low - 1.5 || !wet) h.pos.y = damp(h.pos.y, low + 0.8, 10, dt); } h.ground = false; h.jumps = 1; }
       // 물: 가슴까지 잠기면 헤엄친다. 머리까지 잠기면 숨이 준다
       const was = h.swim; h.swim = !h.fly && wet && h.pos.y < sea - 0.95; if (h.swim && !was) { h.vel.y *= 0.35; h.jumps = 0; on.splash?.(h.pos, sea); } h.under = (h.swim || h.fly) && h.pos.y + 1.55 < sea;

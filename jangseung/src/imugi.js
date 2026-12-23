@@ -1,6 +1,6 @@
 // 용소의 이무기: 긴 몸이 머리가 지나간 길을 그대로 따라온다. 절반쯤 지면 뿔이 돋고 하늘로 오른다.
 import * as THREE from '../vendor/three.module.min.js';
-import { clamp, lerp, damp, smooth, wrap, rnd, yawTo, groundAt, waterAt, toon, shape, outline, Ribbon, POND, CROSS, puppetry } from './util.js';
+import { clamp, lerp, damp, smooth, wrap, rnd, yawTo, groundAt, waterAt, toon, shape, outline, Ribbon, POND, ARENA, puppetry } from './util.js';
 
 const HP = 10000, POISE = 100, LEN = 60, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const surf = (x, z) => Math.max(groundAt(x, z), waterAt(x, z));
@@ -151,7 +151,7 @@ export function createImugi(scene, on, glow) {
     else if (st === 'idle') { orbit(hero, 28, b.phase === 2 ? 21 : 16, W); steer(W, b.pos.distanceTo(W) > 30 ? 40 : 21); look(hero.chest, 3.4); b.poise = Math.max(0, b.poise - 2.5 * dt); if (!b.puppet && !hero.dead && b.t > b.next && b.pos.distanceTo(hero.pos) < 62) { launch(choose(hero), hero); } }
     else if (st === 'move') { let ran = false; for (const k of [...b.tasks]) if (b.state === 'move' && b.t >= k.at) { const i = b.tasks.indexOf(k); if (i >= 0) { b.tasks.splice(i, 1); k.f(); } } if (b.state === 'move') for (const a of [...b.act]) if (b.t >= a.from && b.t < a.to) { a.run(b.t); ran = true; if (b.state !== 'move') break; } if (!ran && b.state === 'move') { orbit(hero, 25, 18, W); steer(W, 22); look(hero.chest, 3); } if (b.state === 'move' && b.t > (b.cut || b.len)) { clear(); go('idle'); b.next = (b.phase === 2 ? 1 : 1.6) / (b.pace ?? 1); } }
     else if (st === 'die') { b.air = 1; const k = b.t; T.set(b.pos.x + Math.sin(k * 3) * 6, k < 1.5 ? 20 : -30, b.pos.z + Math.cos(k * 3) * 6); steer(T, k < 1.5 ? 12 : 26, 3); P.copy(b.pos).add(b.vel); look(P, 4); b.mouth = 1; if (k < 5 && Math.random() < dt * 40) on.petals(P.copy(body.P[Math.floor(rnd(N - 1))])); if (was(2.6)) on.splash(P.set(b.pos.x, surf(b.pos.x, b.pos.z), b.pos.z).clone(), 4); if (k > 6 && root.visible) { b.show(false); shown = true; } }
-    { const r = Math.hypot(b.pos.x, b.pos.z); if (r > CROSS - 6) { b.pos.x *= (CROSS - 6) / r; b.pos.z *= (CROSS - 6) / r; } if (!b.far && st !== 'die' && st !== 'wake' && !(st === 'move' && b.move === 'rise')) b.pos.y = Math.max(b.pos.y, groundAt(b.pos.x, b.pos.z) + 1.3); }
+    { const r = Math.hypot(b.pos.x, b.pos.z); if (r > ARENA + 45) { b.pos.x *= (ARENA + 45) / r; b.pos.z *= (ARENA + 45) / r; } if (!b.far && st !== 'die' && st !== 'wake' && !(st === 'move' && b.move === 'rise')) b.pos.y = Math.max(b.pos.y, groundAt(b.pos.x, b.pos.z) + 1.3); }
 
     // ---- 몸: 머리가 지나온 길 ----
     root.rotation.set(b.pitch, b.yaw, clamp(-b.vel.x * Math.cos(b.yaw) * 0.012 + b.vel.z * Math.sin(b.yaw) * 0.012, -0.4, 0.4), 'YXZ'); jaw.rotation.x = -b.mouth * 0.62; root.updateMatrixWorld(true);

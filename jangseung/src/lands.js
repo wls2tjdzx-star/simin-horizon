@@ -1,5 +1,6 @@
 // 다섯 지역: 땅의 생김새, 빛깔, 놓인 것들. 자리는 모두 [x, z, ...], 북쪽이 -z.
 // 산줄기는 어디나 싸움터(반지름 120m)를 빙 두르고, 동북과 서북에 낮은 고개가 하나씩 있다.
+import { sights } from './wilds.js';
 export const PASS = [[0.86, -0.51], [-0.86, -0.51]];
 export const LANDS = {
   cheon: {
@@ -64,3 +65,8 @@ export const LANDS = {
   },
 };
 export const ORDER = ['cheon', 'yeo', 'yong', 'bul', 'gu'];
+
+// 볼만한 자리마다 탑과 정자를 하나씩 세우고, 영약이 놓일 곳을 적어 둔다.
+for (const id of ORDER) {
+  const L = LANDS[id], S = L.sights = sights(id); L.pagodas.push([S.peak[0], S.peak[1], 5], [S.mesa[0] + 14, S.mesa[1] - 10, 4], [S.isle[0] + 7, S.isle[1], 3]); L.pavilions.push([S.mesa[0] - 6, S.mesa[1] + 8, 0.6], [S.isle2[0], S.isle2[1], -0.4]); L.boons = [S.peak, S.mesa, S.head, S.isle];
+}

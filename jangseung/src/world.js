@@ -3,13 +3,14 @@ import * as THREE from '../vendor/three.module.min.js';
 import { seeded, noise, groundAt, GROUND_GLSL, smooth, toon, dents, clearDents, bareAt, stamp, ARENA, POND, CLOUD_GLSL, uLand, setLand, lerp, damp, waterAt } from './util.js';
 import { LANDS } from './lands.js';
 import { createWater } from './water.js';
+import { WIDE, CELL as SPAN, uSea, wideMap } from './wilds.js';
 
 const HAZE = '#e9d3ad';
 export const MARKS = 6;
 
 export function createWorld(scene, Q) {
-  const r = seeded(7), uTime = { value: 0 }, uFocus = { value: new THREE.Vector3() }, uHaze = { value: new THREE.Color(HAZE) }, uRage = { value: 0 }, uFog = { value: new THREE.Vector2(34, 260) }, uDeep = { value: 0 }, uStorm = { value: new THREE.Vector3(1.02, 0.62, 0.55) }, dry = new THREE.Color(HAZE), wetC = new THREE.Color();
-  scene.fog = new THREE.Fog(HAZE, 34, 260); scene.background = new THREE.Color(HAZE);
+  const r = seeded(7), uTime = { value: 0 }, uFocus = { value: new THREE.Vector3() }, uHaze = { value: new THREE.Color(HAZE) }, uRage = { value: 0 }, uFog = { value: new THREE.Vector2(40, 520) }, uDeep = { value: 0 }, uStorm = { value: new THREE.Vector3(1.02, 0.62, 0.55) }, dry = new THREE.Color(HAZE), wetC = new THREE.Color();
+  scene.fog = new THREE.Fog(HAZE, 40, 520); scene.background = new THREE.Color(HAZE);
 
   // ---- 빛 ----
   const hemi = new THREE.HemisphereLight('#dfe9f2', '#9a7a4c', 1.5); scene.add(hemi);
@@ -21,7 +22,7 @@ export function createWorld(scene, Q) {
   scene.add(sun, sun.target);
 
   // ---- 하늘 ----
-  const sky = new THREE.Mesh(new THREE.SphereGeometry(560, 32, 20), new THREE.ShaderMaterial({
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(1500, 32, 20), new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, uniforms: { uTime, uHaze, uRage, uDeep, uStorm, top: { value: new THREE.Color('#33617a') }, mid: { value: new THREE.Color('#9fb9ae') } },
     vertexShader: 'varying vec3 d; void main() { d = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: `
@@ -55,17 +56,17 @@ export function createWorld(scene, Q) {
       const a = (i / N) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), off = Math.atan2(c, -s); // off: 북쪽(-z)에서 벗어난 각
       let top = L.base * (0.35 + 1.1 * noise(c * (3 + li) + 9 * li, s * (3 + li), li * 3)) + L.base * 0.35 * noise(c * 14, s * 14, li);
       if (L.five) top = Math.max(top, peak(off, 0, 0.17, 178), peak(off, -0.37, 0.13, 134), peak(off, 0.37, 0.13, 134), peak(off, -0.68, 0.12, 100), peak(off, 0.68, 0.12, 100));
-      for (const y of [-14, top]) { pos.push(c * L.R, y, s * L.R); hgt.push(y < 0 ? 0 : 1); }
+      for (const y of [-14, top]) { pos.push(c * L.R * 2.3, y * 2.3, s * L.R * 2.3); hgt.push(y < 0 ? 0 : 1); }
       if (i < N) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
     }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('up', new THREE.Float32BufferAttribute(hgt, 1)); g.setIndex(idx);
     const m = new THREE.Mesh(g, new THREE.ShaderMaterial({
-      side: THREE.DoubleSide, uniforms: { col: { value: new THREE.Color(L.col) }, uHaze, uRage, uStorm },
-      vertexShader: 'attribute float up; varying float u, y; varying vec3 w; void main() { u = up; y = position.y; w = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: `varying float u, y; varying vec3 w; uniform vec3 col, uHaze, uStorm; uniform float uRage;
+      side: THREE.DoubleSide, uniforms: { col: { value: new THREE.Color(L.col) }, uHaze, uRage, uStorm, uSea },
+      vertexShader: 'attribute float up; uniform vec2 uSea; varying float u, y, open; varying vec3 w; void main() { u = up; y = position.y / 2.3; w = position; vec3 p = position; open = smoothstep(0.35, 0.8, dot(normalize(p.xz), uSea)); p.y *= mix(1.0, 0.0, open * step(0.0, p.y)); gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }',
+      fragmentShader: `varying float u, y, open; varying vec3 w; uniform vec3 col, uHaze, uStorm; uniform float uRage;
         void main() { float a = atan(w.x, w.z); float fold = 0.5 + 0.5 * sin(a * 190.0 + sin(y * 0.09) * 2.6 + u * 5.0);
           vec3 c = col * (0.86 + 0.22 * step(0.55, fold)) * (1.0 + 0.35 * smoothstep(0.93, 1.0, u)); vec3 hz = mix(uHaze, uHaze * uStorm, uRage * 0.7);
-          c = mix(hz, c, smoothstep(0.08, 0.85, u) * ${(0.62 + li * 0.1).toFixed(2)}); gl_FragColor = vec4(c, 1.0);
+          c = mix(hz, c, (1.0 - open) * smoothstep(0.22, 0.95, u) * smoothstep(30.0, 72.0, y) * ${(0.62 + li * 0.1).toFixed(2)}); gl_FragColor = vec4(c, 1.0);
           #include <colorspace_fragment>
         }`,
     }));
@@ -73,16 +74,17 @@ export function createWorld(scene, Q) {
   });
 
   // ---- 땅 ----
-  // (싸움터는 네모 칸으로 나눈다: 패인 칸만 다시 짓고, 안 보이는 칸은 그리지 않는다. 바깥은 성긴 한 장)
+  // (싸움터는 네모 칸으로 나눈다: 패인 칸만 다시 짓고, 안 보이는 칸은 그리지 않는다. 바깥은 4m 칸, 그 너머는 가장자리를 늘인 띠)
   const c = new THREE.Color(), c1 = new THREE.Color('#7c7b3e'), c2 = new THREE.Color('#b39a76'), c3 = new THREE.Color('#5e4630'), c4 = new THREE.Color('#6f7f3d'), nn = new THREE.Vector3(), HALF = 128, TILE = 32, CELL = Q.rich ? 25 : 20, STEP = TILE / CELL;
-  const path = (x, z) => smooth(5, 1.5, Math.abs(x - 3 * Math.sin(z * 0.09)) + (z < 10 ? 9 : 0)), bare = (x, z) => Math.max(path(x, z), smooth(19, 9, Math.hypot(x, z) + 7 * noise(x * 0.18, z * 0.18))), steep = new THREE.Color('#8b8171'), silt = new THREE.Color('#8f8a68');
-  const till = (g, i) => { const p = g.attributes.position, x = p.getX(i), z = p.getZ(i), y = groundAt(x, z); p.setY(i, y); nn.set(groundAt(x - 0.9, z) - groundAt(x + 0.9, z), 1.8, groundAt(x, z - 0.9) - groundAt(x, z + 0.9)).normalize(); g.attributes.normal.setXYZ(i, nn.x, nn.y, nn.z); c.copy(c0).lerp(c1, noise(x * 0.05, z * 0.05)).lerp(c4, smooth(0.5, 2, y) * 0.7).lerp(steep, smooth(0.80, 0.62, nn.y) * 0.85).lerp(silt, smooth(-0.6, -2.5, y) * 0.8).lerp(c2, bare(x, z) * 0.85).lerp(c3, bareAt(x, z) * 0.75).multiplyScalar(0.9 + 0.2 * noise(x * 0.6, z * 0.6)); g.attributes.color.setXYZ(i, c.r, c.g, c.b); };
+  const path = (x, z) => smooth(5, 1.5, Math.abs(x - 3 * Math.sin(z * 0.09)) + (z < 10 ? 9 : 0)), bare = (x, z) => Math.max(path(x, z), smooth(19, 9, Math.hypot(x, z) + 7 * noise(x * 0.18, z * 0.18))), steep = new THREE.Color('#8b8171'), silt = new THREE.Color('#8f8a68'), sand = new THREE.Color('#e2cda0'), snow = new THREE.Color('#f3f1ea');
+  const shoreAt = (x, z) => { for (let i = 0; i < 6; i++) if (waterAt(x + Math.cos(i * 1.05) * 17, z + Math.sin(i * 1.05) * 17) > -50) return Math.hypot(x, z) > 134; return false; };
+  const till = (g, i) => { const p = g.attributes.position, x = p.getX(i), z = p.getZ(i), y = groundAt(x, z), out = Math.hypot(x, z) > 128, e = out ? 3 : 0.9; p.setY(i, y); nn.set(groundAt(x - e, z) - groundAt(x + e, z), e * 2, groundAt(x, z - e) - groundAt(x, z + e)).normalize(); g.attributes.normal.setXYZ(i, nn.x, nn.y, nn.z); c.copy(c0).lerp(c1, noise(x * 0.05, z * 0.05)).lerp(c4, smooth(0.5, 2, y) * 0.7).lerp(steep, smooth(0.80, 0.62, nn.y) * 0.85).lerp(silt, smooth(-0.6, -2.5, y) * 0.8).lerp(sand, out && y < 3 && shoreAt(x, z) ? smooth(3, 1.2, y) * smooth(-7, -1, y) * smooth(0.7, 0.9, nn.y) * 0.75 : 0).lerp(snow, out ? smooth(62, 88, y + 14 * noise(x * 0.05, z * 0.05)) * smooth(0.45, 0.75, nn.y) * 0.85 : 0).lerp(c2, bare(x, z) * 0.85).lerp(c3, bareAt(x, z) * 0.75).multiplyScalar(0.9 + 0.2 * noise(x * 0.6, z * 0.6)); g.attributes.color.setXYZ(i, c.r, c.g, c.b); };
   const c0 = new THREE.Color('#a98c4c'), sheets = [], soil = toon('#ffffff', { vertexColors: true }); soil.userData.ground = true; const sheet = (xs, zs, skip) => {
     const pos = [], idx = [], W = xs.length; for (const z of zs) for (const x of xs) pos.push(x, 0, z); for (let b = 0; b < zs.length - 1; b++) for (let a = 0; a < W - 1; a++) { if (skip?.(xs[a], xs[a + 1], zs[b], zs[b + 1])) continue; const k = b * W + a; idx.push(k, k + W, k + 1, k + 1, k + W, k + W + 1); }
-    const g = new THREE.BufferGeometry(); for (const n of ['position', 'normal', 'color']) g.setAttribute(n, new THREE.BufferAttribute(n === 'position' ? new Float32Array(pos) : new Float32Array(pos.length), 3)); g.setIndex(idx); for (let i = 0; i < pos.length / 3; i++) till(g, i); g.computeBoundingSphere(); g.boundingSphere.radius += 4; const m = new THREE.Mesh(g, soil); m.receiveShadow = true; scene.add(m); sheets.push(g); return g;
+    const g = new THREE.BufferGeometry(); for (const n of ['position', 'normal', 'color']) g.setAttribute(n, new THREE.BufferAttribute(n === 'position' ? new Float32Array(pos) : new Float32Array(pos.length), 3)); g.setIndex(idx); const m = new THREE.Mesh(g, soil); m.receiveShadow = true; scene.add(m); sheets.push(g); return g;
   };
   const span = (a) => Array.from({ length: CELL + 1 }, (_, i) => a + i * STEP), tiles = []; for (let z = -HALF; z < HALF; z += TILE) for (let x = -HALF; x < HALF; x += TILE) tiles.push({ x, z, g: sheet(span(x), span(z)), hurt: false });
-  { const far = [132, 136, 140, 144, 148, 152, 156, 160, 164, 168, 173, 180, 190, 204, 222, 246], inner = Array.from({ length: (HALF * 2) / TILE * CELL + 1 }, (_, i) => -HALF + i * STEP), axis = [...far.map((v) => -v).reverse(), ...inner, ...far]; sheet(axis, axis, (a, b, d, e) => a >= -HALF - 0.01 && b <= HALF + 0.01 && d >= -HALF - 0.01 && e <= HALF + 0.01); }
+  { const run = (a, b) => Array.from({ length: (b - a) / SPAN + 1 }, (_, i) => a + i * SPAN), B = 128, all = run(-WIDE, WIDE), lo = [-1400, -800, -WIDE], hi = [WIDE, 800, 1400]; for (let z = -WIDE; z < WIDE; z += B) for (let x = -WIDE; x < WIDE; x += B) if (x < -HALF || x >= HALF || z < -HALF || z >= HALF) sheet(run(x, x + B), run(z, z + B)); sheet([...lo, ...all.slice(1, -1), ...hi], lo); sheet([...lo, ...all.slice(1, -1), ...hi], hi); sheet(lo, all); sheet(hi, all); }
 
   // ---- 억새: 보는 사람을 따라 이어지는 한 뙈기. 예고된 자리는 붉게 눕는다 ----
   const uTip = { value: new THREE.Color() }, uTip2 = { value: new THREE.Color() }, uPlume = { value: new THREE.Color() }, uLow = { value: new THREE.Color() }, uSize = { value: 1 };
@@ -100,7 +102,7 @@ export function createWorld(scene, Q) {
     const spots = new Float32Array(Q.grass * 4); for (let i = 0; i < Q.grass; i++) spots.set([r() * S, r() * S, r() * 6.28, r()], i * 4);
     g.setAttribute('spot', new THREE.InstancedBufferAttribute(spots, 4)); g.instanceCount = Q.grass;
     const m = new THREE.Mesh(g, new THREE.ShaderMaterial({
-      side: THREE.DoubleSide, uniforms: { uTime, uFocus, uHaze, uMarks, uCam, uGust, uFog, uTip, uTip2, uPlume, uLow, uSize, uSky: uLand.uSky, uSeed: uLand.uSeed, uDent: { value: dents }, S: { value: S } },
+      side: THREE.DoubleSide, uniforms: { uTime, uFocus, uHaze, uMarks, uCam, uGust, uFog, uTip, uTip2, uPlume, uLow, uSize, uSky: uLand.uSky, uSeed: uLand.uSeed, uDent: { value: dents }, uWide: { value: wideMap }, S: { value: S } },
       vertexShader: `
         attribute vec4 spot; attribute float up, kind; uniform float uTime, S; uniform vec3 uFocus, uCam, uTip, uTip2, uPlume, uLow; uniform float uSize; ${CLOUD_GLSL} uniform vec4 uMarks[${MARKS}], uGust; varying vec3 vc; varying float vd;
         float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -111,7 +113,7 @@ export function createWorld(scene, Q) {
           float path = smoothstep(5.0, 1.5, abs(at.x - 3.0 * sin(at.y * 0.09)) + (at.y < 10.0 ? 9.0 : 0.0));
           float bare = max(path, smoothstep(24.0, 12.0, r + 9.0 * n(at * 0.18)));
           float size = (0.62 + 0.75 * n(at * 0.07 + 4.0) + 0.3 * spot.w) * (1.0 - bare) * smoothstep(S * 0.5, S * 0.4, d) * smoothstep(1.6, 3.6, distance(at, uCam.xz));
-          size *= mix(0.72, 1.25, smoothstep(26.0, 58.0, r)) * mix(1.0, 0.78, smoothstep(62.0, 80.0, r)) * uSize * smoothstep(150.0, 130.0, r + 14.0 * n(at * 0.1)) * step(dentAt(at).a, 0.02);
+          size *= mix(0.72, 1.25, smoothstep(26.0, 58.0, r)) * mix(1.0, 0.78, smoothstep(62.0, 80.0, r)) * uSize * step(dentAt(at).a, r < 124.0 ? 0.02 : 2.0); if (r > 116.0) { float y = wideAt(at); vec2 sl = vec2(wideAt(at + vec2(2.0, 0.0)) - y, wideAt(at + vec2(0.0, 2.0)) - y); size *= smoothstep(1.3, 0.7, length(sl)) * smoothstep(62.0, 44.0, y) * mix(1.0, smoothstep(1.4, 3.0, y), smoothstep(150.0, 190.0, r)); }
           float red = 0.0; for (int i = 0; i < ${MARKS}; i++) if (uMarks[i].z > 0.0) red = max(red, uMarks[i].w * smoothstep(uMarks[i].z + 0.4, uMarks[i].z - 0.4, distance(at, uMarks[i].xy)));
           size *= (1.0 - 0.45 * red) * (1.0 - 0.95 * dentAt(at).g);
           float c = cos(spot.z), s = sin(spot.z); vec3 p = vec3(position.x * c - position.z * s, position.y, position.x * s + position.z * c) * size;
@@ -156,7 +158,7 @@ export function createWorld(scene, Q) {
     update(t, dt, focus, cam, foe = focus) {
       uTime.value = t; uFocus.value.copy(focus); uCam.value.copy(cam); sky.position.set(cam.x, 0, cam.z); uLand.uSky.value.set(t, uDeep.value, 0, 0);
       // 물속: 가까운 것만 푸르게 보인다
-      { const in_ = cam.y < waterAt(cam.x, cam.z) - 0.02 ? 1 : 0; uDeep.value = in_ ? Math.max(0.6, damp(uDeep.value, 1, 9, dt)) : 0; const k = uDeep.value; uHaze.value.copy(dry).lerp(tmpC.copy(dry).multiply(stormC.setRGB(uStorm.value.x, uStorm.value.y, uStorm.value.z)), uRage.value * 0.45); if (k) uHaze.value.lerp(wetC, k); uFog.value.set(lerp(34, 2, k), lerp(260, 50, k)); scene.fog.color.copy(uHaze.value); scene.fog.near = uFog.value.x; scene.fog.far = uFog.value.y; for (const m of ranges) { m.visible = !in_; m.position.set(cam.x * 0.35, 0, cam.z * 0.35); } for (const m of mists) m.visible = !in_; }
+      { const in_ = cam.y < waterAt(cam.x, cam.z) - 0.02 ? 1 : 0; uDeep.value = in_ ? Math.max(0.6, damp(uDeep.value, 1, 9, dt)) : 0; const k = uDeep.value; uHaze.value.copy(dry).lerp(tmpC.copy(dry).multiply(stormC.setRGB(uStorm.value.x, uStorm.value.y, uStorm.value.z)), uRage.value * 0.45); if (k) uHaze.value.lerp(wetC, k); uFog.value.set(lerp(40, 2, k), lerp(520, 50, k)); scene.fog.color.copy(uHaze.value); scene.fog.near = uFog.value.x; scene.fog.far = uFog.value.y; for (const m of ranges) { m.visible = !in_; m.position.set(cam.x * 0.35, 0, cam.z * 0.35); } for (const m of mists) m.visible = !in_; }
       const g = this.gust; g.at += dt * 26; g.power = Math.max(0, g.power - dt * 0.9); uGust.value.set(g.x, g.z, g.at, g.power);
       { const dx = foe.x - focus.x, dz = foe.z - focus.z, k = Math.min(0.4, 13 / (Math.hypot(dx, dz) || 1)); sun.target.position.set(focus.x + dx * k, 0, focus.z + dz * k); } sun.position.copy(sun.target.position).add(from);
       for (const m of mists) { const a = m.userData.a + t * 0.006; m.position.set(Math.cos(a) * m.userData.R, 3.5 + Math.sin(t * 0.2 + a * 3), Math.sin(a) * m.userData.R); }

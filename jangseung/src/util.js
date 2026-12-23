@@ -1,6 +1,7 @@
 // 여러 곳에서 함께 쓰는 작은 도구들.
 import * as THREE from '../vendor/three.module.min.js';
 import { LANDS, PASS } from './lands.js';
+import { spread, wideAt, WIDE_GLSL } from './wilds.js';
 
 export const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 export const lerp = (a, b, k) => a + (b - a) * k;
@@ -29,14 +30,14 @@ export function noise(x, y = 0, z = 0) {
 }
 
 // ---- 지형 ----
-/** 싸움터의 반지름. 이 안은 거의 평평하고, 밖은 산이다. CROSS를 넘으면 옆 지역이다. */
-export const ARENA = 120, CROSS = 171;
+/** 싸움터의 반지름. 이 안은 거의 평평하고, 밖은 산과 바다와 계곡이다. CROSS를 넘으면 옆 지역이다. */
+export const ARENA = 120, CROSS = 452;
 export const POND = { x: 0, z: 0, r: 1, d: 1, water: -0.42 }, TOMBS = [], YARDS = []; let land = LANDS.cheon;
 // 땅 그림 한 장: 빨강은 패인 높이(-2..2m), 초록은 풀이 벗겨진 정도, 파랑은 타고난 둔덕(0..8m), 투명도는 물 깊이(0..16m).
 const DN = 256, DS = 256, px = new Uint8Array(DN * DN * 4), born = new Uint8Array(DN * DN * 4), STEP = DS / DN;
 export const uLand = { uSeed: { value: 0 }, uPool: { value: new THREE.Vector4() }, uSky: { value: new THREE.Vector4(0, 0, 0, 0) }, uRim: { value: new THREE.Color('#ffd9a0') } };
 export function setLand(id) {
-  land = LANDS[id]; Object.assign(POND, land.pond); TOMBS.splice(0, 99, ...land.tombs); YARDS.splice(0, 99, ...land.yards); uLand.uSeed.value = land.seed; uLand.uPool.value.set(POND.x, POND.z, POND.r * 1.08, POND.water); uLand.uRim.value.set(land.look.rim);
+  land = LANDS[id]; Object.assign(POND, land.pond); TOMBS.splice(0, 99, ...land.tombs); YARDS.splice(0, 99, ...land.yards); uLand.uSeed.value = land.seed; spread(id, land.seed, noise, PASS); uLand.uPool.value.set(POND.x, POND.z, POND.r * 1.08, POND.water); uLand.uRim.value.set(land.look.rim);
   for (let j = 0; j < DN; j++) for (let i = 0; i < DN; i++) {
     const x = (i + 0.5) * STEP - DS / 2, z = (j + 0.5) * STEP - DS / 2, k = (j * DN + i) * 4, w = 2.5 * (noise(x * 0.16, z * 0.16) - 0.5), p = (Math.hypot(x - POND.x, z - POND.z) + w) / POND.r; let up = 0, bare = smooth(1 + 7 / POND.r, 1.06, p), dry = 1;
     for (const [a, b, r, h] of TOMBS) up = Math.max(up, h * smooth(1, 0.12, Math.hypot(x - a, z - b) / r)); for (const [a, b, r] of YARDS) bare = Math.max(bare, 0.75 * smooth(1.1, 0.7, (Math.hypot(x - a, z - b) + w * 2) / r));
@@ -54,23 +55,17 @@ export function stamp(x, z, r, d) {
   for (let j = lo(z); j <= hi(z); j++) for (let i = lo(x); i <= hi(x); i++) { const q = Math.hypot((i + 0.5) * STEP - DS / 2 - x, (j + 0.5) * STEP - DS / 2 - z) / r; if (q > 1.5) continue; const k = (j * DN + i) * 4, h = (px[k] - 128) / 64, cut = q < 1 ? -d * (1 - q * q) : d * 0.3 * Math.sin((q - 1) * 2 * Math.PI); px[k] = Math.round(clamp(h + cut, -1.7, 0.6) * 64 + 128); px[k + 1] = Math.max(px[k + 1], Math.round(255 * smooth(1.35, 0.9, q))); } dents.needsUpdate = true;
 }
 
-/** 물속이면 물 높이, 아니면 -99. */
-export const waterAt = (x, z) => (Math.hypot(x - POND.x, z - POND.z) < POND.r * 1.08 ? POND.water : -99);
+/** 물속이면 물 높이, 아니면 -99. 바깥에서는 바다와 계곡물이 모두 같은 높이다. */
+export const waterAt = (x, z) => (Math.hypot(x, z) > ARENA + 4 ? (wideAt(x, z) < POND.water ? POND.water : -99) : Math.hypot(x - POND.x, z - POND.z) < POND.r * 1.08 ? POND.water : -99);
 /** 어느 자리의 땅 높이. 아래 GLSL과 같은 식이어야 한다. */
 export function groundAt(x, z) {
-  const r = Math.hypot(x, z); let y = r < ARENA + 5 ? (sample(x, z, 0) - 128) / 64 + (sample(x, z, 2) - sample(x, z, 3) * 2) / 32 : 0; if (r <= ARENA - 2) return y;
-  const o = smooth(ARENA - 2, 166, r), u = x / r, v = z / r, s = land.seed, k = Math.max(0, u * PASS[0][0] + v * PASS[0][1], u * PASS[1][0] + v * PASS[1][1]) ** 48;
-  return y + o * lerp(26 + 7 * Math.sin(u * 5 + s) * Math.cos(v * 4 - s) + 5 * Math.sin(u * 11 + v * 7 + s), 10, k) * (1 - 0.4 * smooth(168, 215, r)) + o * (1 - 0.7 * k) * (1.8 * Math.sin(x * 0.17 + s) * Math.cos(z * 0.15) + 1.1 * Math.sin(x * 0.31 + z * 0.27));
+  const r = Math.hypot(x, z), y = r < ARENA + 5 ? (sample(x, z, 0) - 128) / 64 + (sample(x, z, 2) - sample(x, z, 3) * 2) / 32 : 0; return r <= ARENA - 6 ? y : y + wideAt(x, z);
 }
 const F = (n) => n.toFixed(4);
 export const GROUND_GLSL = `
-  uniform sampler2D uDent; uniform float uSeed;
+  uniform sampler2D uDent; ${WIDE_GLSL}
   vec4 dentAt(vec2 p) { return texture2D(uDent, p / ${F(DS)} + 0.5); }
-  float groundAt(vec2 p) {
-    float r = length(p); vec4 q = dentAt(p) * 255.0; float y = r < ${F(ARENA + 5)} ? (q.r - 128.0) / 64.0 + (q.b - q.a * 2.0) / 32.0 : 0.0; if (r <= ${F(ARENA - 2)}) return y;
-    float o = smoothstep(${F(ARENA - 2)}, 166.0, r), s = uSeed; vec2 u = p / r; float k = pow(max(0.0, max(dot(u, vec2(${F(PASS[0][0])}, ${F(PASS[0][1])})), dot(u, vec2(${F(PASS[1][0])}, ${F(PASS[1][1])})))), 48.0);
-    return y + o * mix(26.0 + 7.0 * sin(u.x * 5.0 + s) * cos(u.y * 4.0 - s) + 5.0 * sin(u.x * 11.0 + u.y * 7.0 + s), 10.0, k) * (1.0 - 0.4 * smoothstep(168.0, 215.0, r)) + o * (1.0 - 0.7 * k) * (1.8 * sin(p.x * 0.17 + s) * cos(p.y * 0.15) + 1.1 * sin(p.x * 0.31 + p.y * 0.27));
-  }`;
+  float groundAt(vec2 p) { float r = length(p), y = 0.0; if (r < ${F(ARENA + 5)}) { vec4 q = dentAt(p) * 255.0; y = (q.r - 128.0) / 64.0 + (q.b - q.a * 2.0) / 32.0; } return r <= ${F(ARENA - 6)} ? y : y + wideAt(p); }`;
 setLand('cheon');
 
 // ---- 그림체: 세 단계로 끊은 빛과 먹선 ----
@@ -80,10 +75,12 @@ steps.minFilter = steps.magFilter = THREE.NearestFilter; steps.needsUpdate = tru
 export const CLOUD_GLSL = 'uniform vec4 uSky; float cloudAt(vec2 p) { float t = uSky.x; return smoothstep(0.12, 0.62, sin(p.x * 0.021 + t * 0.11 + sin(p.y * 0.017) * 1.7) * sin(p.y * 0.026 - t * 0.05 + sin(p.x * 0.019) * 1.5)); }';
 const SHADE = `
   { float cl = cloudAt(vWp.xz) * (1.0 - uSky.y); outgoingLight *= mix(vec3(1.0), vec3(0.70, 0.74, 0.84), cl);
-  #ifndef FLAT_GROUND
+  #ifdef FLAT_GROUND
+    if (length(vWp.xz) > 122.0) { vec3 fn = normalize(cross(dFdx(vWp), dFdy(vWp))); float st = smoothstep(0.80, 0.55, abs(fn.y)), y = vWp.y + 2.2 * sin(vWp.x * 0.05 + 1.0) + 1.8 * sin(vWp.z * 0.06), a = sin(y * 0.95 + sin(y * 0.31) * 2.0), b = sin((vWp.x + vWp.z) * 0.42 + sin(vWp.y * 0.2) * 1.6 + sin((vWp.x - vWp.z) * 0.16) * 2.0); outgoingLight *= 1.0 - st * (0.26 * smoothstep(0.25, 0.4, a) + 0.20 * smoothstep(0.55, 0.7, b)); }
+  #else
     float rim = pow(1.0 - saturate(dot(normalize(vNormal) * (gl_FrontFacing ? 1.0 : -1.0), normalize(vViewPosition))), 3.2); outgoingLight += uRim * rim * 0.34 * (1.0 - cl * 0.6) * (0.35 + 0.65 * saturate(outgoingLight.g * 2.0));
   #endif
-    float wet = step(vWp.y, uPool.w) * step(distance(vWp.xz, uPool.xy), uPool.z); if (wet > 0.0) { vec2 q = vWp.xz * 0.95; float t = uSky.x; for (int i = 0; i < 3; i++) q += vec2(sin(q.y * 1.3 + t * 0.9), cos(q.x * 1.2 - t * 0.8)) * 0.6; float net = pow(0.5 + 0.5 * sin(q.x * 1.4) * sin(q.y * 1.4), 7.0), dp = saturate((uPool.w - vWp.y) / 13.0); outgoingLight = outgoingLight * mix(vec3(0.62, 0.92, 0.95), vec3(0.42, 0.84, 0.95), dp) + vec3(0.34, 0.55, 0.5) * net * (1.0 - dp * 0.7) * 0.36; } }`;
+    float wet = step(vWp.y, uPool.w) * max(step(distance(vWp.xz, uPool.xy), uPool.z), step(${F(ARENA + 4)}, length(vWp.xz))); if (wet > 0.0) { vec2 q = vWp.xz * 0.95; float t = uSky.x; for (int i = 0; i < 3; i++) q += vec2(sin(q.y * 1.3 + t * 0.9), cos(q.x * 1.2 - t * 0.8)) * 0.6; float net = pow(0.5 + 0.5 * sin(q.x * 1.4) * sin(q.y * 1.4), 7.0), dp = saturate((uPool.w - vWp.y) / 13.0); outgoingLight = outgoingLight * mix(vec3(0.62, 0.92, 0.95), vec3(0.42, 0.84, 0.95), dp) + vec3(0.34, 0.55, 0.5) * net * (1.0 - dp * 0.7) * 0.36; } }`;
 export const toon = (color, o = {}) => {
   const m = new THREE.MeshToonMaterial({ color, gradientMap: steps, ...o });
   m.onBeforeCompile = (s) => {
@@ -177,6 +174,7 @@ export function puppetry(b, { on, go, clear, moves }) {
   b.obey = (o, hero) => {
     if (o.s === 'die') { if (b.alive) { b.hp = 0; b.alive = false; clear(); go('die'); on.fell(); } return; } if (!b.alive) return;
     const place = () => { const far = Math.hypot(o.x - b.pos.x, o.z - b.pos.z); if (!b.thin || far > 24) b.pos.set(o.x, b.thin ? o.y : b.pos.y, o.z); b.yaw = o.w; b.wake = 1; };
+    if (o.s === 'sleep') { if (!['sleep', 'wake'].includes(b.state)) { clear(); b.reset(b.power, b.pace); } return; }
     if (o.s === 'move') { if (!Object.hasOwn(moves, o.m)) return; clear(); place(); b.phase = o.ph; launch(o.m, hero, o.sd); }
     else if (o.s === 'turn') { if (b.state === 'turn') return; clear(); place(); b.phase = 2; go('turn'); on.rage(); }
     else if (o.s === 'down') { if (b.state === 'down') return; clear(); place(); b.phase = o.ph; go('down'); on.broken(); }
