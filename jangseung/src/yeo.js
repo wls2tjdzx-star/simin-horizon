@@ -2,7 +2,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { ARENA, clamp, lerp, damp, wrap, yawTo, smooth, rnd, toon, shape, stone, groundAt, puppetry } from './util.js';
 
-const HP = 9500, POISE = 100, DEEP = -30;
+const HP = 6000, POISE = 100, DEEP = -30;
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), fwd = (a, r, out) => out.set(-Math.sin(a) * r, 0, -Math.cos(a) * r);
 
 /** 뿌리 하나: 밑동에서 끝까지 휘는 굵은 관. 매 순간 모양을 다시 짓는다. */
@@ -68,8 +68,8 @@ export function createYeo(scene, on, glow) {
 
   const tmp = V(), P = V(), Q = V(), idleC = new THREE.Color('#2b2322'), hot = new THREE.Color(), WHITE = new THREE.Color('#fff3d6');
   const b = {
-    id: 'yeo', name: '지하여장군', full: '지하여장군 나무장승', max: HP, tough: POISE, lines: { wake: '지하여장군이 땅을 뚫고 나온다', rage: '여장군이 노했다', won: '여장군이 다시 뿌리내렸다', left: '여장군의 기운이' },
-    root, body, pos: root.position, yaw: Math.PI, hp: HP, poise: 0, phase: 1, state: 'sleep', t: 0, next: 1, tilt: 0, lean: 0, squash: 0, flash: 0, wake: 0, tasks: [], act: [], last: '', alive: true, count: 0, far: false,
+    id: 'ji', name: '지하여장군', full: '지하여장군 나무장승', max: HP, tough: POISE, lines: { wake: '지하여장군이 땅을 뚫고 나온다', rage: '여장군이 노했다', won: '여장군이 다시 뿌리내렸다', left: '여장군의 기운이' },
+    root, body, hides: [[wood, 0.42], [bark, 0.3]], pos: root.position, yaw: Math.PI, hp: HP, poise: 0, phase: 1, state: 'sleep', t: 0, next: 1, tilt: 0, lean: 0, squash: 0, flash: 0, wake: 0, tasks: [], act: [], last: '', alive: true, count: 0, far: false,
     get buried() { return b.pos.y < -2; }, get down() { return b.state === 'down'; },
     show(v) { root.visible = v; if (!v) { R.forEach((r) => { r.g = r.gTo = 0; r.show(false); }); wipe(); } },
     reset(power, pace) { Object.assign(b, { hp: HP, poise: 0, phase: 1, state: 'sleep', t: 0, next: 1.2, tilt: 0, lean: 0, squash: 0, flash: 0, wake: 0, power, pace, tasks: [], last: '', alive: true, yaw: Math.PI, count: 0, far: false }); b.act.length = 0; b.pos.set(0, 0, 0); body.visible = true; body.position.set(0, 0, 0); R.forEach((r) => { r.g = r.gTo = 0; r.held = false; }); wipe(); },

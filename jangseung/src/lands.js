@@ -16,7 +16,7 @@ export const LANDS = {
     bamboo: [-88, 8, 23], trees: { near: 34, leaf: ['#33543a', '#41643f'], bark: '#5c4334', name: '소나무', flat: 0.34 },
   },
   yeo: {
-    id: 'yeo', name: '단풍골', line: '구릉마다 단풍이 타고, 서낭당 돌무더기가 길을 지킨다', start: [0, 44], seed: 4.1,
+    id: 'yeo', name: '단풍골', line: '구릉마다 단풍이 타고, 서낭당 너머로 저승길이 열린다', start: [0, 44], seed: 4.1,
     pond: { x: -78, z: 40, r: 17, d: 6 }, isles: [], tombs: [[50, -48, 22, 5.5], [-54, -46, 24, 6.5], [74, 40, 20, 5], [-22, 92, 20, 5], [34, 94, 19, 4.4], [0, -104, 22, 6]], yards: [[0, -68, 14]],
     look: { haze: '#e6bfa0', top: '#4d4f7c', mid: '#cfa796', sun: '#ffcf9a', sunK: 2.7, sky: '#e6d5e0', earth: '#8a5a3c', soil: ['#a3713f', '#8a6a35', '#9c5a30'], path: '#b08a68', tipA: '#d08a45', tipB: '#a88a45', plume: '#f0c79a', low: '#6d4f2e', size: 0.62, mist: '#f3cfae', peaks: ['#94809a', '#8a5f66', '#7c4a3c'], rim: '#ffb27a', leaf: ['#d2391f', '#ee8a22', '#f3c23c'], deep: '#3a4a4a' },
     pagodas: [[-24, 20, 4], [27, -14, 5], [-13, -56, 4], [13, -56, 4], [62, 4, 3], [-62, -4, 5], [96, -36, 4]],
@@ -63,8 +63,19 @@ export const LANDS = {
     gate: [0, 66], pavilions: [[60, -60, 0.6], [-60, 60, -0.7]], halls: [[0, -76, 0]], houses: [[40, 72, -0.5]], well: null, ricks: [], cairns: [[13, 46, 1.1], [-13, 48, 1.2], [42, -4, 1.3], [-46, -22, 1.2], [26, 60, 1.1], [84, 24, 1.5]],
     bamboo: null, trees: { near: 66, leaf: ['#e3ecf6', '#8fa8b4'], bark: '#4a4450', name: '눈 덮인 소나무', flat: 0.4 },
   },
+  san: {
+    id: 'san', name: '큰뫼', line: '유채꽃 고원. 지도에는 없는 산이 하나 더 있다', start: [0, 66], seed: 9.2,
+    pond: { x: 88, z: 30, r: 15, d: 5.5 }, isles: [], tombs: [[-88, 40, 17, 4], [-84, -44, 18, 4.5]], yards: [[0, 0, 40]],
+    look: { haze: '#cfe3ea', top: '#2a6fb4', mid: '#8cc3de', sun: '#fff1cc', sunK: 2.7, sky: '#e2f0f6', earth: '#7d6a48', soil: ['#8c9c4a', '#6f8c42', '#7f9a4c'], path: '#c2ab82', tipA: '#a9b552', tipB: '#86a34a', plume: '#f6d84e', low: '#5b7236', size: 0.72, mist: '#f0f6f4', peaks: ['#8db4cc', '#5f8fae', '#4c7a86'], rim: '#fff2c4', leaf: ['#f6d84e', '#ffffff', '#f7b8c8'], deep: '#1a5a74' },
+    pagodas: [[-58, 40, 4], [62, -40, 5], [-66, -20, 4], [34, 84, 4]],
+    walls: [[24, 74, 0.3], [-24, 76, -0.3], [70, 12, 1.4], [-74, 8, 1.6], [48, 70, 0.7], [-50, 74, -0.6]],
+    jars: [[12, 72], [-14, 74], [52, 48], [-56, 56], [74, -14], [-78, 20], [34, 92], [-36, 90], [60, -66], [-52, -72], [10, 100], [0, -92]],
+    lamps: [[10, 80], [-10, 80], [40, 80], [-42, 82], [76, -30], [-80, -12]], totems: [[-9, 92, '#8a5b3c'], [9, 92, '#a05a3a'], [-64, 66, '#7b5a45'], [66, 60, '#8a5b3c']],
+    gate: null, pavilions: [[-88, 40, 0.6]], halls: [], houses: [], well: null, ricks: [], cairns: [[18, 66, 1.2], [-20, 64, 1.3], [56, 30, 1.6], [-60, 20, 1.5], [50, -56, 1.8], [-46, -58, 1.7], [0, -76, 1.8]],
+    bamboo: null, trees: { near: 72, leaf: ['#3a6a3e', '#5a8a44'], bark: '#5c4634', name: '소나무', flat: 0.4 },
+  },
 };
-export const ORDER = ['cheon', 'yeo', 'yong', 'bul', 'gu'];
+export const ORDER = ['cheon', 'yeo', 'yong', 'bul', 'gu', 'san'];
 
 // 볼만한 자리마다 탑과 정자를 하나씩 세우고, 영약이 놓일 곳을 적어 둔다.
 for (const id of ORDER) {

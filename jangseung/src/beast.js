@@ -37,8 +37,8 @@ const DEFS = {
   },
   // ---- 구미호: 눈빛 털에 꼬리 아홉. 사라졌다 나타나고, 여우불을 부른다 ----
   gu: {
-    name: '구미호', full: '달고개 구미호', hp: 9500, hy: 6.8, rz: 3.4, len: 5, girth: 3.2, eye: 8.5, walk: 8, hot: '#ff9a3c', mad: '#5fd8ff',
-    lines: { wake: '눈밭에서 꼬리 아홉이 펼쳐진다', rage: '구미호가 푸른 여우불에 휩싸였다', won: '구미호가 눈 속으로 사라졌다', left: '구미호의 기운이' }, dart: '#59c8ff', homing: true,
+    name: '구미호', full: '거대 구미호', big: 1.55, hp: 6400, hy: 6.8, rz: 3.4, len: 5, girth: 3.2, eye: 8.5, walk: 8, hot: '#ff9a3c', mad: '#5fd8ff',
+    lines: { wake: '눈밭에서 꼬리 아홉이 펼쳐진다', rage: '여인이 거대한 구미호의 본모습을 드러냈다', won: '구미호가 눈 속으로 사라졌다', left: '구미호의 기운이' }, dart: '#59c8ff', homing: true,
     build({ T, H, mats, scene, glow }) {
       const fur = toon('#f3f1ec'), shade = toon('#cdd6e2'), sock = toon('#33323c'), red = toon('#d4553a', { side: THREE.DoubleSide }), black = toon('#22222a'); mats.push(fur, shade); const L = 0.08;
       shape(new THREE.SphereGeometry(2.35, 22, 16).scale(0.92, 1, 1.75), fur, T, { at: [0, 0.4, -3], line: L }); shape(new THREE.SphereGeometry(2.3, 20, 14).scale(0.95, 1.15, 1.05), fur, T, { at: [0, 0.8, -5.6], line: L }); shape(new THREE.SphereGeometry(2, 18, 12), fur, T, { at: [0, 0.3, 0.3], line: L });
@@ -54,10 +54,10 @@ const DEFS = {
       return { legs: [[-1.35, -5.4], [1.35, -5.4], [-1.45, 0.2], [1.45, 0.2]].map(([x, z]) => [x, z, [1.05, 0.62, 0.72]]), skin: fur, foot: sock, claw: black, headAt: [0, 4.6, -8], mouth: [0, -0.6, -3], eyes, tails,
         show(v) { for (const l of tails) { l.q.mesh.visible = l.tip.visible = l.s.visible = v; } },
         pose(b, t, dt) {
-          jaw.rotation.x = -b.mouth * 0.6; ears.forEach((g, i) => { g.rotation.x = -0.1 - 0.5 * b.mouth + 0.06 * Math.sin(t * 3 + i * 2); }); B.set(0, 1.6, 1.8); T.localToWorld(B); const c = Math.cos(b.yaw), n = Math.sin(b.yaw), sink = b.sunk ?? 0;
+          jaw.rotation.x = -b.mouth * 0.6; ears.forEach((g, i) => { g.rotation.x = -0.1 - 0.5 * b.mouth + 0.06 * Math.sin(t * 3 + i * 2); }); B.set(0, 1.6, 1.8); T.localToWorld(B); const c = Math.cos(b.yaw), n = Math.sin(b.yaw), sink = (b.sunk ?? 0) * 1.55;
           tails.forEach((l, i) => { const a = (i - 4) / 4, wide = lerp(0.35, 1.05, b.fan); l.k = damp(l.k, l.hold > 0 ? 1 : 0, l.hold > 0 ? 24 : 6, dt); l.hold = (l.hold ?? 0) - dt;
-            for (let j = 0; j < 12; j++) { const u = j / 11, s = u * 13, w = Math.sin(t * 1.9 + i * 0.8 - u * 3.4) * (0.4 + 1.5 * u), side = Math.sin(a * wide * 1.35) * s * (0.55 + 0.45 * u) + w * 0.8, up = Math.cos(a * wide * 1.1) * s * lerp(0.35, 0.72, b.fan) * (0.5 + 0.7 * u) + w * 0.35, back = s * lerp(0.82, 0.6, b.fan) * (1 - 0.35 * u); P.set(B.x + side * c + back * n, B.y + up, B.z - side * n + back * c); if (l.k > 0.01) { R.copy(B).lerp(l.to, 0.5); R.y += 16; D.copy(B).multiplyScalar((1 - u) ** 2).addScaledVector(R, 2 * u * (1 - u)).addScaledVector(l.to, u * u); P.lerp(D, l.k); } P.y = Math.max(P.y, groundAt(P.x, P.z) + 0.5) - sink; l.q.P[j].copy(P); l.q.R[j] = 0.42 + 1.02 * Math.sin(Math.PI * u ** 0.8) * (1 - 0.1 * u); } l.q.done();
-            D.copy(l.q.P[11]).sub(l.q.P[9]).normalize(); l.tip.position.copy(l.q.P[11]).addScaledVector(D, -0.3); l.tip.quaternion.setFromUnitVectors(UP, D); l.s.position.copy(l.tip.position).addScaledVector(D, 1.6); l.s.material.opacity = b.gold * 0.75; l.s.scale.setScalar(3.4 + 0.5 * Math.sin(t * 6 + i)); });
+            for (let j = 0; j < 12; j++) { const u = j / 11, s = u * 13 * 1.55, w = Math.sin(t * 1.9 + i * 0.8 - u * 3.4) * (0.4 + 1.5 * u), side = Math.sin(a * wide * 1.35) * s * (0.55 + 0.45 * u) + w * 0.8, up = Math.cos(a * wide * 1.1) * s * lerp(0.35, 0.72, b.fan) * (0.5 + 0.7 * u) + w * 0.35, back = s * lerp(0.82, 0.6, b.fan) * (1 - 0.35 * u); P.set(B.x + side * c + back * n, B.y + up, B.z - side * n + back * c); if (l.k > 0.01) { R.copy(B).lerp(l.to, 0.5); R.y += 16; D.copy(B).multiplyScalar((1 - u) ** 2).addScaledVector(R, 2 * u * (1 - u)).addScaledVector(l.to, u * u); P.lerp(D, l.k); } P.y = Math.max(P.y, groundAt(P.x, P.z) + 0.5) - sink; l.q.P[j].copy(P); l.q.R[j] = (0.42 + 1.02 * Math.sin(Math.PI * u ** 0.8) * (1 - 0.1 * u)) * 1.55; } l.q.done();
+            D.copy(l.q.P[11]).sub(l.q.P[9]).normalize(); l.tip.position.copy(l.q.P[11]).addScaledVector(D, -0.4); l.tip.scale.setScalar(1.55); l.tip.quaternion.setFromUnitVectors(UP, D); l.s.position.copy(l.tip.position).addScaledVector(D, 2.5); l.s.material.opacity = b.gold * 0.75; l.s.scale.setScalar(5 + 0.5 * Math.sin(t * 6 + i)); });
           fur.color.setRGB(0.95 - 0.12 * b.gold, 0.945, 0.925 + 0.2 * b.gold);
         } };
     },
@@ -66,7 +66,7 @@ const DEFS = {
 };
 
 export function createBeast(scene, on, glow, id) {
-  const D = DEFS[id], HP = D.hp, root = new THREE.Group(), body = new THREE.Group(), T = new THREE.Group(), H = new THREE.Group(), mats = []; scene.add(root); root.add(body); T.position.set(0, D.hy, D.rz); body.add(T);
+  const D = DEFS[id], HP = D.hp, G = D.big ?? 1, root = new THREE.Group(), body = new THREE.Group(), T = new THREE.Group(), H = new THREE.Group(), mats = []; scene.add(root); root.add(body); root.scale.setScalar(G); T.position.set(0, D.hy, D.rz); body.add(T);
   const look = D.build({ T, H, mats, scene, glow }); H.position.set(...look.headAt); T.add(H); mats.push(look.skin);
   const legs = look.legs.map(([x, z, r], i) => { const front = i < 2; return Object.assign(leg(front ? T : body, front ? [x, D.hy * 0.98, z] : [x, D.hy * 0.98, D.rz + z], r, look.skin, look.foot, look.claw, 0.08), { front, i }); }); for (const l of legs) if (l.front) l.g.position.y = 0;
   const halo = look.eyes.map((_, i) => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0 })), s = i ? 1 : -1; m.position.set(s * (id === 'bul' ? 1.5 : 0.85), id === 'bul' ? 0.55 : 0.2, id === 'bul' ? -3.5 : -2.1); H.add(m); return m; });
@@ -74,15 +74,15 @@ export function createBeast(scene, on, glow, id) {
   const P = V(), Q = V(), W = V(), hotC = new THREE.Color(D.hot), madC = new THREE.Color(D.mad), idleC = new THREE.Color('#2a2622'); let shown = false;
 
   const b = {
-    id, name: D.name, full: D.full, max: HP, tough: POISE, eye: D.eye, lines: D.lines, lit: new THREE.Color(), root, body, pos: root.position, yaw: Math.PI, hp: HP, poise: 0, phase: 1, state: 'sleep', t: 0, next: 1, flash: 0, wake: 0, tasks: [], act: [], last: '', alive: true, count: 0, far: false,
+    id, name: D.name, full: D.full, max: HP, tough: POISE, eye: D.eye * G, lines: D.lines, lit: new THREE.Color(), root, body, T, H, hides: mats.slice(0, 2).map((m) => [m, id === 'bul' ? 0.5 : 0.55]), pos: root.position, yaw: Math.PI, hp: HP, poise: 0, phase: 1, state: 'sleep', t: 0, next: 1, flash: 0, wake: 0, tasks: [], act: [], last: '', alive: true, count: 0, far: false,
     get down() { return b.state === 'down'; }, get buried() { return Boolean(b.gone); },
     show(v) { shown = v; root.visible = v && !b.gone; look.show?.(v && !b.gone); if (!v) wipe(); },
     reset(power, pace) { Object.assign(b, { hp: HP, poise: 0, phase: 1, state: 'sleep', t: 0, next: 1.2, flash: 0, wake: 0, power, pace, last: '', alive: true, yaw: Math.PI, count: 0, far: false, gone: false, rear: 0, low: 0, rearTo: 0, lowTo: 0, mouth: 0, mouthTo: 0, step: 0, speed: 0, gold: 0, fan: 0, sunk: 0, hop: 0, base: 0, headTo: 0, head1: 0 }); b.tasks.length = b.act.length = 0; b.pos.set(0, 0, 0); body.position.set(0, 0, 0); body.visible = true; wipe(); if (shown) b.show(true); },
-    aim(out) { return out.set(b.pos.x, b.pos.y + D.hy + 1, b.pos.z); }, head(out) { return H.localToWorld(out.set(...look.mouth)); },
+    aim(out) { return out.set(b.pos.x, b.pos.y + (D.hy + 1) * G, b.pos.z); }, head(out) { return H.localToWorld(out.set(...look.mouth)); },
     /** 몸통을 앞뒤로 긴 알약으로 본다. */
-    reach(p, pad = 1.5) { if (b.gone) return false; const s = Math.sin(b.yaw), c = Math.cos(b.yaw), dx = p.x - b.pos.x, dz = p.z - b.pos.z, k = clamp(-dx * s - dz * c, -D.len, D.len + 3), x = dx + s * k, z = dz + c * k, y = p.y - b.pos.y; return Math.hypot(x, z) < D.girth + pad && y > -1.5 && y < D.hy * 2 + pad; },
+    reach(p, pad = 1.5) { if (b.gone) return false; const s = Math.sin(b.yaw), c = Math.cos(b.yaw), dx = p.x - b.pos.x, dz = p.z - b.pos.z, k = clamp(-dx * s - dz * c, -D.len * G, (D.len + 3) * G), x = dx + s * k, z = dz + c * k, y = p.y - b.pos.y; return Math.hypot(x, z) < D.girth * G + pad && y > -1.5 && y < D.hy * 2 * G + pad; },
     graze(a, c) { for (let i = 0; i <= 30; i++) { P.copy(a).lerp(c, i / 30); if (b.reach(P, 0.5)) return P.clone(); } return null; },
-    spot(from, spread) { b.aim(Q); P.copy(from).sub(Q).setY(0).normalize(); return V(Q.x + P.x * D.girth * 0.8 + rnd(spread, -spread) * 0.8, b.pos.y + rnd(D.hy + 2.5, D.hy - 2.5), Q.z + P.z * D.girth * 0.8 + rnd(spread, -spread) * 0.8); },
+    spot(from, spread) { b.aim(Q); P.copy(from).sub(Q).setY(0).normalize(); return V(Q.x + P.x * D.girth * G * 0.8 + rnd(spread, -spread) * 0.8, b.pos.y + rnd(D.hy + 2.5, D.hy - 2.5) * G, Q.z + P.z * D.girth * G * 0.8 + rnd(spread, -spread) * 0.8); },
     hurt(dmg, poise) {
       if (!b.alive || b.gone || ['sleep', 'wake', 'turn'].includes(b.state)) return 0; const d = dmg * (b.down ? 2.2 : 1); b.flash = 1; if (b.puppet) { b.puppet(dmg, poise); return d; } b.hp = Math.max(0, b.hp - d);
       if (b.hp <= 0) { b.alive = false; clear(); wipe(); go('die'); on.fell(); return d; } if (!b.down) { b.poise = Math.min(POISE, b.poise + poise); if (b.poise >= POISE) { clear(); go('down'); on.broken(); } }
@@ -90,7 +90,7 @@ export function createBeast(scene, on, glow, id) {
     },
     swat(x, z, r, y = 0) { for (const q of darts) if (q.on && !q.hold && !q.back && q.t > 0.5 && Math.hypot(q.g.position.x - x, q.g.position.z - z) < r + 1 && Math.abs(q.g.position.y - y) < r + 6) { q.on = false; q.g.visible = false; on.popped(q.g.position, false); } },
     prey(p, r = 8) { if (!D.homing) return null; let best = null, d = r; for (const q of darts) if (q.on && !q.hold && !q.back && q.t > 0.5) { const e = q.g.position.distanceTo(p); if (e < d) { d = e; best = q.g.position; } } return best; },
-    start() { go('wake'); on.wake(); }, update,
+    start() { go('wake'); on.wake(); }, burst() { b.wake = 1; b.phase = 2; go('turn'); on.rage(); }, update,
   };
   const go = (s) => { b.state = s; b.t = 0; b.beat = (b.beat ?? 0) + 1; }, rage = () => { b.phase = 2; clear(); go('turn'); on.rage(); };
   const wipe = () => { for (const q of darts) { q.on = false; q.g.visible = false; } }, appear = () => { b.gone = false; root.visible = shown; look.show?.(shown); };
@@ -111,13 +111,13 @@ export function createBeast(scene, on, glow, id) {
         later(t0 + w - 0.3, () => on.glint(b.head(V()))); later(t0 + w, () => { on.sound('sweep'); on.shake(0.4); b.lowTo = 0.15; }); during(t0 + w, t0 + w + 0.55, (t) => { const k = (t - t0 - w) / 0.55; b.pos.x = lerp(A.x, C.x, smooth(-0.15, 1, k)); b.pos.z = lerp(A.z, C.z, smooth(-0.15, 1, k)); b.step += b.dt * 26; on.trail(b.pos.x, b.pos.z); const me = b.me; if (!hit && b.reach(me.chest, 1.2)) { hit = true; if (on.touch(24, P.copy(b.pos), { push: 17 }) === 'parry') { b.cut = b.t + 1.1; b.act.length = 0; b.rearTo = 0.5; } } });
         later(t0 + w + 0.56, () => { ms.forEach((m) => on.free(m)); b.lowTo = 0; }); }
     } },
-    pounce: { len: () => (1.05 * quick() + 0.62) * (b.phase === 2 ? 2 : 1) + 1, go(hero) { let t = 0; for (let i = 0; i < (b.phase === 2 ? 2 : 1); i++) t = spring(hero, t, 1.05 * quick(), 7.4, 26, true) + 0.05; } },
+    pounce: { len: () => (1.05 * quick() + 0.62) * (b.phase === 2 ? 2 : 1) + 1, go(hero) { let t = 0; for (let i = 0; i < (b.phase === 2 ? 2 : 1); i++) t = spring(hero, t, 1.05 * quick(), 7.4 * Math.sqrt(G), 26, true) + 0.05; } },
     // 앞발 치기: 앞발을 들어 코앞을 내리찍는다
     swat: { len: () => 1.0 * quick() + 1, go(hero) { const w = 1.0 * quick(); let m = null; later(0, () => { m = on.mark(hero.pos.x, hero.pos.z, 5.6, w); }); during(0, w, (t) => { if (t < w * 0.68) { m.x = damp(m.x, hero.pos.x, 8, b.dt); m.z = damp(m.z, hero.pos.z, 8, b.dt); } face(hero, 7); b.rearTo = 0.75 * smooth(0, 0.7, t / w); const d = Math.hypot(m.x - b.pos.x, m.z - b.pos.z); if (d > 11) { b.pos.x += ((m.x - b.pos.x) / d) * 11 * b.dt; b.pos.z += ((m.z - b.pos.z) / d) * 11 * b.dt; } }); later(w - 0.3, () => on.glint(b.head(V()))); later(w - 0.08, () => { b.rearTo = -0.1; }); later(w, () => { on.free(m); on.impact(V(m.x, 0, m.z), 5.6, 24); }); later(w + 0.3, () => { b.rearTo = 0; }); } },
     // 불 뿜기: 코를 치켜들고 부챗살로 훑는다
     breath: { len: () => 4, go(hero) {
       const s0 = Math.random() < 0.5 ? -1 : 1; let tick = 0; on.sound('charge'); on.fan(b.pos, b.yaw, 25, 1.1); during(0, 1.1, () => { b.headTo = 0.35; b.mouthTo = 0.7; face(hero, 5); }); later(1.1, () => { on.sound('beam'); on.sound('roar'); });
-      during(1.1, 3.2, (t) => { const k = (t - 1.1) / 2.1, a = b.yaw + s0 * lerp(0.8, -0.8, k), me = b.me; b.mouthTo = 1; b.headTo = -0.15; H.rotation.y = s0 * lerp(0.8, -0.8, k); face(hero, 0.8); b.head(P); const d = clamp(dist(hero), 8, 24); W.set(b.pos.x - Math.sin(a) * (d + 9), hero.alt > 3 ? hero.chest.y : groundAt(hero.pos.x, hero.pos.z) + 0.8, b.pos.z - Math.cos(a) * (d + 9)); on.flame(P, W); if (hero.alt <= 3) { const u = rnd(1, 0.5); on.burn(Q.copy(P).lerp(W, u).setY(0.2)); } tick -= b.dt; W.sub(P); const l2 = W.lengthSq(), u = clamp(Q.copy(me.chest).sub(P).dot(W) / l2); if (tick <= 0 && Q.copy(P).addScaledVector(W, u).distanceTo(me.chest) < 2.1 + u * 1.2) { tick = 0.45; on.touch(12, P, { parry: false, push: 6 }); } }); later(3.25, () => { b.mouthTo = b.headTo = 0; });
+      during(1.1, 3.2, (t) => { const k = (t - 1.1) / 2.1, a = b.yaw + s0 * lerp(0.8, -0.8, k), me = b.me; b.mouthTo = 1; b.headTo = -0.15; H.rotation.y = s0 * lerp(0.8, -0.8, k); face(hero, 0.8); b.head(P); const d = clamp(dist(hero), 8, 24); W.set(b.pos.x - Math.sin(a) * (d + 3.5), hero.alt > 3 ? hero.chest.y : groundAt(hero.pos.x, hero.pos.z) + 0.8, b.pos.z - Math.cos(a) * (d + 3.5)); on.flame(P, W); if (hero.alt <= 3) { const u = rnd(1, 0.5); on.burn(Q.copy(P).lerp(W, u).setY(0.2)); } tick -= b.dt; W.sub(P); const l2 = W.lengthSq(), u = clamp(Q.copy(me.chest).sub(P).dot(W) / l2); if (tick <= 0 && Q.copy(P).addScaledVector(W, u).distanceTo(me.chest) < 2.1 + u * 1.2) { tick = 0.45; on.touch(12, P, { parry: false, push: 6 }); } }); later(3.25, () => { b.mouthTo = b.headTo = 0; });
     } },
     // 쇳조각(여우불): 불가사리는 곧게 쏘고, 구미호의 것은 천천히 쫓아온다
     scrap: { len: () => 1.2 * quick() + (b.phase === 2 ? 9 : 6) * 0.2 + 0.8, go(hero) { volley(hero, b.phase === 2 ? 9 : 6, 0.2); } },
@@ -132,7 +132,7 @@ export function createBeast(scene, on, glow, id) {
     } },
     // 둔갑: 눈보라로 흩어졌다가 뒤에서 덮친다
     vanish: { len: () => (0.95 + 0.95 * quick() + 0.62) * (b.phase === 2 ? 2 : 1) + 1, go(hero) {
-      let t = 0; for (let i = 0; i < (b.phase === 2 ? 2 : 1); i++) { const t0 = t, a = rnd(6.28); later(t0 + 0.02, () => { on.puff(b.aim(V())); on.sound('soar'); b.gone = true; root.visible = false; look.show?.(false); b.far = true; }); during(t0, t0 + 0.75, () => { on.petals(b.pos); }); later(t0 + 0.78, () => { keepIn(P.set(hero.pos.x + Math.cos(a) * 16, 0, hero.pos.z + Math.sin(a) * 16)); b.pos.x = P.x; b.pos.z = P.z; b.base = groundAt(P.x, P.z); b.yaw = yawTo(hero.pos.x - P.x, hero.pos.z - P.z); appear(); on.puff(b.aim(V())); b.far = false; }); t = spring(hero, t0 + 0.8, 0.95 * quick(), 6.6, 23, false) + 0.1; }
+      let t = 0; for (let i = 0; i < (b.phase === 2 ? 2 : 1); i++) { const t0 = t, a = rnd(6.28); later(t0 + 0.02, () => { on.puff(b.aim(V())); on.sound('soar'); b.gone = true; root.visible = false; look.show?.(false); b.far = true; }); during(t0, t0 + 0.75, () => { on.petals(b.pos); }); later(t0 + 0.78, () => { keepIn(P.set(hero.pos.x + Math.cos(a) * 16, 0, hero.pos.z + Math.sin(a) * 16)); b.pos.x = P.x; b.pos.z = P.z; b.base = groundAt(P.x, P.z); b.yaw = yawTo(hero.pos.x - P.x, hero.pos.z - P.z); appear(); on.puff(b.aim(V())); b.far = false; }); t = spring(hero, t0 + 0.8, 0.95 * quick(), 6.6 * Math.sqrt(G), 23, false) + 0.1; }
     } },
   };
   function volley(hero, n, gap) { const w = 1.2 * quick(); on.sound('array'); during(0, w, () => { b.lowTo = 0.3; b.fan = 1; face(hero, 3); }); for (let i = 0; i < n; i++) { const p = darts[i], at = w + i * gap; Object.assign(p, { on: true, hold: true, back: false, t: 0, a: n > 1 ? lerp(-1.3, 1.3, i / (n - 1)) : 0 }); p.g.visible = true; b.aim(p.g.position); if (i % 3 === 0) later(at - 0.2, () => on.glint(p.g.position.clone())); later(at, () => { if (!p.on) return; p.hold = false; p.t = 0; if (D.homing) p.v.set(rnd(7, -7), rnd(9, 4), rnd(7, -7)); else { const time = p.g.position.distanceTo(hero.chest) / 42; p.v.copy(hero.chest).addScaledVector(hero.vel, time * (i % 2 ? 0.75 : 0.15)).sub(p.g.position).normalize().multiplyScalar(42); } on.sound('slash'); }); } later(w + n * gap, () => { b.lowTo = 0; }); }
@@ -147,7 +147,7 @@ export function createBeast(scene, on, glow, id) {
     else if (st === 'turn') { b.rearTo = b.t < 1.8 ? 0.6 : 0; b.mouthTo = b.t < 1.9 ? 1 : 0; b.headTo = 0.3; if (was(0.9)) { on.sound('roar'); on.shake(1.2); on.wind(b.pos, 2.2); on.thump(b.pos); } if (b.t > 2.4) { b.headTo = 0; go('idle'); b.next = 0.3; } }
     else if (st === 'down') { b.lowTo = 1.35; b.headTo = -0.5; b.poise = Math.max(0, POISE * (1 - b.t / 5.5)); if (b.t > 5.5) { b.poise = 0; b.lowTo = b.headTo = 0; go('idle'); b.next = 0.7; if (b.phase === 1 && b.hp < HP * 0.5 && !b.puppet) rage(); } }
     else if (st === 'idle') {
-      b.fan = damp(b.fan, 1, 2, dt); face(hero, 2.8); b.poise = Math.max(0, b.poise - 2.5 * dt); const d = dist(hero); if (d > 16 && !hero.dead) { walk = D.walk; b.pos.x -= Math.sin(b.yaw) * walk * dt; b.pos.z -= Math.cos(b.yaw) * walk * dt; }
+      b.fan = damp(b.fan, 1, 2, dt); face(hero, 2.8); b.poise = Math.max(0, b.poise - 2.5 * dt); const d = dist(hero); if (d > 16 * G && !hero.dead) { walk = D.walk; b.pos.x -= Math.sin(b.yaw) * walk * dt; b.pos.z -= Math.cos(b.yaw) * walk * dt; }
       if (!b.puppet && !hero.dead && b.t > b.next) launch(choose(hero), hero);
     } else if (st === 'move') {
       if (['fires', 'scrap', 'quake', 'howl'].includes(b.move)) face(hero, 2); else if (b.move === 'pounce' && !b.far) face(hero, 5);
@@ -165,7 +165,7 @@ export function createBeast(scene, on, glow, id) {
 
     // ---- 쇳조각과 여우불 ----
     for (const q of darts) if (q.on) {
-      const p = q.g.position; q.t += dt; if (q.hold) { const c = Math.cos(b.yaw), n = Math.sin(b.yaw), x = Math.sin(q.a) * 8; P.set(b.pos.x + x * c, b.pos.y + h * 1.5 + Math.cos(q.a) * 5.5, b.pos.z - x * n); p.lerp(P, 1 - Math.exp(-7 * dt)); if (!D.homing) q.g.lookAt(P.copy(p).multiplyScalar(2).sub(hero.chest)); continue; }
+      const p = q.g.position; q.t += dt; if (q.hold) { const c = Math.cos(b.yaw), n = Math.sin(b.yaw), x = Math.sin(q.a) * 8 * G; P.set(b.pos.x + x * c, b.pos.y + (h * 1.5 + Math.cos(q.a) * 5.5) * G, b.pos.z - x * n); p.lerp(P, 1 - Math.exp(-7 * dt)); if (!D.homing) q.g.lookAt(P.copy(p).multiplyScalar(2).sub(hero.chest)); continue; }
       let gone = q.t > (D.homing ? 7 : 3); if (q.back) { b.aim(P).sub(p).normalize(); q.v.lerp(P.multiplyScalar(52), 1 - Math.exp(-9 * dt)); if (on.counter(p, 95, 6)) gone = true; }
       else { if (D.homing) { P.copy(me.chest).sub(p); const l = P.length() || 1; P.multiplyScalar((8.5 + Math.min(4.5, q.t * 1.3)) / l); q.v.lerp(P, 1 - Math.exp(-(q.t < 0.7 ? 1 : 2.4) * dt)); } if (p.distanceTo(me.chest) < 1.7) { const r = on.touch(10, P.copy(p).sub(q.v), { push: 5 }); if (r === 'parry') { q.back = true; q.t = 0; } else if (r === 'hit' || r === 'block') gone = true; } if (p.y < groundAt(p.x, p.z) + 0.3 && q.t > 0.4) { on.tick(p); gone = true; } }
       p.addScaledVector(q.v, dt); if (!D.homing) q.g.lookAt(P.copy(p).sub(q.v)); on.gleam(p, D.dart); if (gone) { q.on = false; q.g.visible = false; }

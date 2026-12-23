@@ -95,7 +95,7 @@ export const toon = (color, o = {}) => {
 };
 
 const inks = new Map();
-function ink(width) {
+export function ink(width) {
   if (!inks.has(width)) {
     const m = new THREE.MeshBasicMaterial({ color: '#17191d', side: THREE.BackSide });
     m.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', `vec3 transformed = position + normalize(normal) * ${width.toFixed(4)};`); };
@@ -177,7 +177,7 @@ export function puppetry(b, { on, go, clear, moves }) {
   const launch = (m, hero, seed = Math.floor(Math.random() * 1e9)) => dice(seed, () => { if (b.thin && Math.random() < 0.4) b.spin *= -1; b.seed = seed; b.last = m; b.count++; if (!b.thin) b.pos.y = 0; go('move'); b.move = m; b.act.length = 0; b.cut = 0; moves[m].go(hero); b.len = moves[m].len(); });
   b.obey = (o, hero) => {
     if (o.s === 'die') { if (b.alive) { b.hp = 0; b.alive = false; clear(); go('die'); on.fell(); } return; } if (!b.alive) return;
-    const place = () => { const far = Math.hypot(o.x - b.pos.x, o.z - b.pos.z); if (!b.thin || far > 24) b.pos.set(o.x, b.thin ? o.y : b.pos.y, o.z); b.yaw = o.w; b.wake = 1; };
+    const place = () => { if (b.site) { b.site.set(o.x, 0, o.z); b.yaw = o.w; b.wake = 1; return; } const far = Math.hypot(o.x - b.pos.x, o.z - b.pos.z); if (!b.thin || far > 24) b.pos.set(o.x, b.thin ? o.y : b.pos.y, o.z); b.yaw = o.w; b.wake = 1; };
     if (o.s === 'sleep') { if (!['sleep', 'wake'].includes(b.state)) { clear(); b.reset(b.power, b.pace); } return; }
     if (o.s === 'move') { if (!Object.hasOwn(moves, o.m)) return; clear(); place(); b.phase = o.ph; launch(o.m, hero, o.sd); }
     else if (o.s === 'turn') { if (b.state === 'turn') return; clear(); place(); b.phase = 2; go('turn'); on.rage(); }

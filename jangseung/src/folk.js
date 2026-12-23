@@ -18,11 +18,11 @@ export const FOLK = {
     P('diver', '해녀 순덕', { top: '#2f4a56', low: '#22343c', hair: 'scarf' }, ['물속이 얼마나 넓은지 모르지? 바닥에 빛나는 약이 있어.', '숨 오래 참는 법을 알려 줄게.']),
   ],
   yeo: [
-    P('cook', '주모 분이', { top: '#c86a3a', low: '#5a3226', hair: 'bun' }, ['단풍이 이리 고운데 땅에서 뿌리가 솟으니, 원.', '국밥 한 그릇 말아 줄게. 다 먹고 가.']),
-    P('smith', '대장장이 무쇠', { top: '#5c4a48', low: '#2e2a2c', hair: 'band' }, ['나무장승? 그럼 날보다 무게지.', '날을 다시 세웠네. 이제 뿌리도 단번이야.']),
+    P('cook', '주모 분이', { top: '#c86a3a', low: '#5a3226', hair: 'bun' }, ['단풍이 이리 고운데 저승사자가 돌아다니니, 원.', '국밥 한 그릇 말아 줄게. 다 먹고 가.']),
+    P('smith', '대장장이 무쇠', { top: '#5c4a48', low: '#2e2a2c', hair: 'band' }, ['검은 도포를 벤다고? 그럼 날이 서야지.', '날을 다시 세웠네. 이제 귀신도 베일 게야.']),
     P('ally', '명궁 솔이', { arm: 'bow', cloth: '#d8a878', trim: '#6b2f22' }, ['멀리서 보고 있었어. 발놀림이 제법이던데.', '뒤는 내가 봐 줄게. 앞만 봐.']),
-    P('folk', '심마니 만복', { top: '#8a7a4a', low: '#4c4030', hair: 'straw' }, ['땅이 꺼지면 뛰어. 가만있으면 끌려 들어가.']),
-    P('folk', '유생 이도령', { top: '#dfe3e6', low: '#6b7f94', hair: 'gat' }, ['단풍 구경을 왔다가 발이 묶였습니다.', '여장군이 땅으로 꺼지면 붉은 원을 보십시오. 거기로 솟습니다.']),
+    P('folk', '심마니 만복', { top: '#8a7a4a', low: '#4c4030', hair: 'straw' }, ['그놈이 사라지면 뒤를 봐. 꼭 등 뒤에서 나와.']),
+    P('folk', '유생 이도령', { top: '#dfe3e6', low: '#6b7f94', hair: 'gat' }, ['단풍 구경을 왔다가 발이 묶였습니다.', '바닥이 붉어지면 비키십시오. 망자의 손이 솟습니다.']),
     P('sage', '도사 청운', { top: '#6f8fae', low: '#33475c', hair: 'beard' }, ['여기서 보면 싸움판이 손바닥만 하지.', '기운을 아끼는 법을 알려 주마.']),
     P('diver', '어부 억수', { top: '#e0d8c0', low: '#54707a', hair: 'straw' }, ['이 섬까지 온 사람은 자네가 처음이야.', '숨 참는 요령? 천천히 뱉는 거지, 이렇게.']),
   ],
@@ -52,6 +52,15 @@ export const FOLK = {
     P('folk', '꼬마 눈송이', { top: '#c8dcf0', low: '#8a6ab0', hair: 'bun', size: 0.66 }, ['여우가 흩어지면 뒤를 봐요! 꼭 뒤에서 나와요!']),
     P('sage', '달지기 노인', { top: '#cfd2e8', low: '#5a5f8c', hair: 'beard' }, ['달이 지지 않는 까닭을 아느냐? 여우가 물고 있어서지.', '달의 숨을 빌려주마.']),
     P('diver', '얼음 낚시꾼', { top: '#b05a4a', low: '#3a3f52', hair: 'scarf' }, ['얼음물이라 금방 숨이 차지.', '이 기름을 바르면 한참 버텨.']),
+  ],
+  san: [
+    P('cook', '떡장수 꽃분이', { top: '#f0c84a', low: '#8a4a3a', hair: 'bun' }, ['장길손은 원래 착한 거인이었대요. 배가 고파 흙을 먹었을 뿐이죠.', '떡 좀 드세요. 거인 몫은 없지만요.']),
+    P('smith', '대장장이 모루', { top: '#6a5644', low: '#33302e', hair: 'band' }, ['산에 박힌 쇠말뚝을 봤나? 사람 짓이야, 저게.', '말뚝도 뽑을 만큼 벼려 줌세.']),
+    P('ally', '포수 강돌', { arm: 'rocket', cloth: '#b8a878', trim: '#4a3a26' }, ['산이 움직이는 걸 봤다니까. 아무도 안 믿더군.', '이걸로 발목을 노리겠네. 자네는 올라타게.']),
+    P('folk', '지관 어르신', { top: '#dfe3e6', low: '#6b7f94', hair: 'gat' }, ['말뚝은 발목, 어깨, 가슴, 이마에 박혔소. 차례로 뽑아야 하오.', '손바닥으로 땅을 치면 한동안 손이 머무오. 그때 손등에 오르시오.']),
+    P('folk', '꼬마 도래', { top: '#e8a0a8', low: '#5a7a4a', hair: 'bun', size: 0.66 }, ['거인 어깨에 정자가 있어요! 나도 올라가 보고 싶다.', '거인이 몸을 털면 뛰어요!']),
+    P('sage', '산할아버지', { top: '#eceae4', low: '#7c9a8a', hair: 'beard' }, ['저 산은 숨을 쉬지. 가만히 들어 보게.', '산의 숨을 빌려주마.']),
+    P('diver', '해녀 파랑이', { top: '#2f5a7a', low: '#1f3444', hair: 'scarf' }, ['거인이 오줌을 눠서 생긴 바다래. 웃기지?', '숨은 배로 쉬는 거야. 해 봐.']),
   ],
 };
 const TINT = new THREE.Color();
@@ -87,7 +96,7 @@ export function createFolk(scene, on) {
   const clear = (x, z) => { const list = on.ruins().list.filter((q) => Math.hypot(q.x - x, q.z - z) < 24); for (let r = 0; r < 14; r += 1) for (let a = 0; a < 6.28; a += r ? 0.7 : 7) { const px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r, y = groundAt(px, pz); if (waterAt(px, pz) > y + 0.1 || Math.abs(groundAt(px + 1, pz) - y) > 0.6 || Math.abs(groundAt(px, pz + 1) - y) > 0.6 || list.some((q) => Math.hypot(q.x - px, q.z - pz) < q.r + 1.7)) continue; return [px, pz]; } return [x, z]; };
   const base = {}; const found = (id) => {
     const L = LANDS[id], [sx, sz] = PLAN[id].sites[base[id] ?? 0], S = L.sights, at = { cook: [sx - 7, sz + 8], smith: [sx + 7.5, sz + 7], ally: [sx + 5.5, sz - 2], sage: [S.mesa[0] + 2, S.mesa[1] + 3], diver: [S.isle2[0] + 3, S.isle2[1] + 3] }; let k = 0, taken = [];
-    return FOLK[id].map((p) => { const [x0, z0] = at[p.job] ?? [sx + (k ? 11 : -11), sz + 14 + k++ * 2]; let [x, z] = clear(x0, z0); if (taken.some((q) => Math.hypot(q[0] - x, q[1] - z) < 2.6)) [x, z] = clear(x + 3.4, z + 2); taken.push([x, z]); const n = { ...p, land: id, home: { x, z }, x, z, y: 0, yaw: yawTo(p.job === 'sage' || p.job === 'diver' ? -x : sx - x, p.job === 'sage' || p.job === 'diver' ? -z : sz - 4 - z), t: rnd(9), go: null, fear: 0 }; n.rest = n.yaw; if (p.job === 'ally') { n.h = createHero(scene, { land() {}, dead() {}, fell() {}, alight() {}, slash: (i) => on.swing(n.h, i, 0.42) }, p.look); n.h.wield(p.look.arm); n.h.bang = new THREE.Sprite(bang); n.h.bang.position.y = 2.6; n.h.bang.scale.set(0.42, 0.62, 1); n.h.root.add(n.h.bang); n.h.pos.set(x, groundAt(x, z), z); n.h.yaw = n.yaw; } else { Object.assign(n, person(p, mat, bang)); scene.add(n.g); } return n; });
+    return FOLK[id].map((p) => { const [x0, z0] = at[p.job] ?? [sx + (k ? 11 : -11), sz + 14 + k++ * 2]; let [x, z] = clear(x0, z0); if (taken.some((q) => Math.hypot(q[0] - x, q[1] - z) < 2.6)) [x, z] = clear(x + 3.4, z + 2); taken.push([x, z]); const n = { ...p, land: id, home: { x, z }, x, z, y: 0, yaw: yawTo(p.job === 'sage' || p.job === 'diver' ? -x : sx - x, p.job === 'sage' || p.job === 'diver' ? -z : sz - 4 - z), t: rnd(9), go: null, fear: 0 }; n.rest = n.yaw; if (p.job === 'ally') { n.h = createHero(scene, { land() {}, dead() {}, fell() {}, alight() {}, slash: (i) => on.swing(n.h, i, 0.42) }, { ...p.look, look: 'gat' }); n.h.wield(p.look.arm); n.h.bang = new THREE.Sprite(bang); n.h.bang.position.y = 2.6; n.h.bang.scale.set(0.42, 0.62, 1); n.h.root.add(n.h.bang); n.h.pos.set(x, groundAt(x, z), z); n.h.yaw = n.yaw; } else { Object.assign(n, person(p, mat, bang)); scene.add(n.g); } return n; });
   };
   const see = (n, v) => { if (n.seen === v) return; n.seen = v; if (n.h) n.h.show(v); else n.g.visible = v; };
   const F = {

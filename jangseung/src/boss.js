@@ -2,7 +2,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { clamp, lerp, damp, wrap, yawTo, smooth, rnd, toon, shape, stone, puppetry } from './util.js';
 
-export const BOSS = { hp: 9000, poise: 100, name: '천하대장군' };
+export const BOSS = { hp: 6000, poise: 100, name: '천하대장군' };
 
 export function createBoss(scene, on, glow) {
   const root = new THREE.Group(), body = new THREE.Group(); scene.add(root); root.add(body);
@@ -58,7 +58,7 @@ export function createBoss(scene, on, glow) {
   const b = {
     id: 'cheon', name: '천하대장군', full: '천하대장군 돌장승', max: BOSS.hp, tough: BOSS.poise, lines: { wake: '천하대장군이 눈을 뜬다', rage: '장승이 노했다', won: '장승이 다시 잠들었다', left: '장승의 기운이' },
     show(v) { root.visible = v; rays.forEach((r) => { r.visible = false; }); },
-    root, body, pos: root.position, yaw: Math.PI, hp: BOSS.hp, poise: 0, phase: 1, state: 'sleep', t: 0, next: 1, tilt: 0, lean: 0, squash: 0, flash: 0, wake: 0, power: 1, tasks: [], last: '', sweepA: 0, alive: true, count: 0,
+    root, body, hides: [[rock, 0.42]], hands, pos: root.position, yaw: Math.PI, hp: BOSS.hp, poise: 0, phase: 1, state: 'sleep', t: 0, next: 1, tilt: 0, lean: 0, squash: 0, flash: 0, wake: 0, power: 1, tasks: [], last: '', sweepA: 0, alive: true, count: 0,
     reset(power, pace) { Object.assign(b, { hp: BOSS.hp, poise: 0, phase: 1, state: 'sleep', t: 0, next: 1.2, tilt: 0, lean: 0, squash: 0, flash: 0, wake: 0, power, pace, tasks: [], last: '', alive: true, yaw: Math.PI, count: 0 }); b.pos.set(0, 0, 0); body.visible = true; body.position.set(0, 0, 0); hands.forEach((h) => { h.g.visible = true; h.links.forEach((l) => { l.visible = true; }); rest(h); h.at.copy(h.to); }); rays.forEach((r) => { r.visible = false; }); },
     /** 겨누는 곳: 가슴께. */
     aim(out) { return out.set(b.pos.x, b.pos.y + 9.5, b.pos.z); },
