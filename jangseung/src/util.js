@@ -1,7 +1,7 @@
 // 여러 곳에서 함께 쓰는 작은 도구들.
 import * as THREE from '../vendor/three.module.min.js';
-import { LANDS, PASS } from './lands.js';
-import { spread, wideAt, WIDE_GLSL } from './wilds.js';
+import { LANDS } from './lands.js';
+import { frame, wideAt, heightG, ORG, uOrg, WIDE_GLSL } from './wilds.js';
 
 export const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 export const lerp = (a, b, k) => a + (b - a) * k;
@@ -21,7 +21,7 @@ export function seeded(s) {
   return () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
 
-const hash = (x, y, z) => { const n = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return n - Math.floor(n); };
+const hash = (x, y, z) => { let k = (Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(z, 1440662683)) | 0; k = Math.imul(k ^ (k >>> 13), 1274126177); k = Math.imul(k ^ (k >>> 15), 1103515245); return ((k ^ (k >>> 16)) >>> 0) / 4294967296; };
 /** 0..1 의 부드러운 잡음. */
 export function noise(x, y = 0, z = 0) {
   const X = Math.floor(x), Y = Math.floor(y), Z = Math.floor(z), f = (v) => v * v * (3 - 2 * v), u = f(x - X), v = f(y - Y), w = f(z - Z);
@@ -30,24 +30,30 @@ export function noise(x, y = 0, z = 0) {
 }
 
 // ---- 지형 ----
-/** 싸움터의 반지름. 이 안은 거의 평평하고, 밖은 산과 바다와 계곡이다. CROSS를 넘으면 옆 지역이다. */
-export const ARENA = 120, CROSS = 452;
-export const POND = { x: 0, z: 0, r: 1, d: 1, water: -0.42 }, TOMBS = [], YARDS = []; let land = LANDS.cheon;
+/** 싸움터의 반지름. 이 안은 거의 평평하고, 밖은 지역마다 다르게 생긴 넓은 땅이다. */
+export const ARENA = 120;
+export const POND = { x: 0, z: 0, r: 1, d: 1, water: -0.42 }, TOMBS = [], YARDS = []; let land = LANDS.cheon, born = null;
 // 땅 그림 한 장: 빨강은 패인 높이(-2..2m), 초록은 풀이 벗겨진 정도, 파랑은 타고난 둔덕(0..8m), 투명도는 물 깊이(0..16m).
-const DN = 256, DS = 256, px = new Uint8Array(DN * DN * 4), born = new Uint8Array(DN * DN * 4), STEP = DS / DN;
+const DN = 256, DS = 256, px = new Uint8Array(DN * DN * 4), STEP = DS / DN;
 export const uLand = { uSeed: { value: 0 }, uPool: { value: new THREE.Vector4() }, uSky: { value: new THREE.Vector4(0, 0, 0, 0) }, uRim: { value: new THREE.Color('#ffd9a0') } };
-export function setLand(id) {
-  land = LANDS[id]; Object.assign(POND, land.pond); TOMBS.splice(0, 99, ...land.tombs); YARDS.splice(0, 99, ...land.yards); uLand.uSeed.value = land.seed; spread(id, land.seed, noise, PASS); uLand.uPool.value.set(POND.x, POND.z, POND.r * 1.08, POND.water); uLand.uRim.value.set(land.look.rim);
+/** 그 지역 싸움터의 타고난 땅 그림. 한 번 그리면 간직한다. */
+const drawn = {}, plot = (id) => {
+  if (drawn[id]) return drawn[id]; const L = LANDS[id], P = L.pond, out = drawn[id] = new Uint8Array(DN * DN * 4);
   for (let j = 0; j < DN; j++) for (let i = 0; i < DN; i++) {
-    const x = (i + 0.5) * STEP - DS / 2, z = (j + 0.5) * STEP - DS / 2, k = (j * DN + i) * 4, w = 2.5 * (noise(x * 0.16, z * 0.16) - 0.5), p = (Math.hypot(x - POND.x, z - POND.z) + w) / POND.r; let up = 0, bare = smooth(1 + 7 / POND.r, 1.06, p), dry = 1;
-    for (const [a, b, r, h] of TOMBS) up = Math.max(up, h * smooth(1, 0.12, Math.hypot(x - a, z - b) / r)); for (const [a, b, r] of YARDS) bare = Math.max(bare, 0.75 * smooth(1.1, 0.7, (Math.hypot(x - a, z - b) + w * 2) / r));
-    for (const [a, b, r] of land.isles) dry = Math.min(dry, smooth(r - 1, r + 7, Math.hypot(x - a, z - b) + w));
-    const rim = clamp((1.02 - p) * POND.r / Math.min(POND.r * 0.5, 20)); born[k] = 128; born[k + 1] = Math.round(bare * 255); born[k + 2] = Math.round(up * 32); born[k + 3] = Math.round(16 * POND.d * dry * rim * rim * (3 - 2 * rim) * (0.86 + 0.14 * noise(x * 0.09, z * 0.09, 3)));
-  } clearDents();
+    const x = (i + 0.5) * STEP - DS / 2, z = (j + 0.5) * STEP - DS / 2, k = (j * DN + i) * 4, w = 2.5 * (noise(x * 0.16, z * 0.16) - 0.5), p = (Math.hypot(x - P.x, z - P.z) + w) / P.r; let up = 0, bare = smooth(1 + 7 / P.r, 1.06, p), dry = 1;
+    for (const [a, b, r, h] of L.tombs) up = Math.max(up, h * smooth(1, 0.12, Math.hypot(x - a, z - b) / r)); for (const [a, b, r] of L.yards) bare = Math.max(bare, 0.75 * smooth(1.1, 0.7, (Math.hypot(x - a, z - b) + w * 2) / r));
+    for (const [a, b, r] of L.isles) dry = Math.min(dry, smooth(r - 1, r + 7, Math.hypot(x - a, z - b) + w));
+    const rim = clamp((1.02 - p) * P.r / Math.min(P.r * 0.5, 20)); out[k] = 128; out[k + 1] = Math.round(bare * 255); out[k + 2] = Math.round(up * 32); out[k + 3] = Math.round(16 * P.d * dry * rim * rim * (3 - 2 * rim) * (0.86 + 0.14 * noise(x * 0.09, z * 0.09, 3)));
+  } return out;
+};
+/** 원점을 그 지역으로 옮긴다. */
+export function setLand(id) {
+  land = LANDS[id]; Object.assign(POND, land.pond); TOMBS.splice(0, 99, ...land.tombs); YARDS.splice(0, 99, ...land.yards); uLand.uSeed.value = land.seed; frame(id); uLand.uSky.value.z = uOrg.value.x; uLand.uSky.value.w = uOrg.value.y; uLand.uPool.value.set(POND.x, POND.z, POND.r * 1.08, POND.water);
+  born = plot(id); clearDents();
 }
 export const dents = new THREE.DataTexture(px, DN, DN, THREE.RGBAFormat); dents.minFilter = dents.magFilter = THREE.LinearFilter;
 export const clearDents = () => { px.set(born); dents.needsUpdate = true; };
-const sample = (x, z, c) => { const u = clamp((x / DS + 0.5) * DN - 0.5, 0, DN - 1.001), v = clamp((z / DS + 0.5) * DN - 0.5, 0, DN - 1.001), i = Math.floor(u), j = Math.floor(v), k = (j * DN + i) * 4 + c, f = u - i, g = v - j; return lerp(lerp(px[k], px[k + 4], f), lerp(px[k + DN * 4], px[k + DN * 4 + 4], f), g); };
+const sample = (x, z, c, px_ = px) => { const u = clamp((x / DS + 0.5) * DN - 0.5, 0, DN - 1.001), v = clamp((z / DS + 0.5) * DN - 0.5, 0, DN - 1.001), i = Math.floor(u), j = Math.floor(v), k = (j * DN + i) * 4 + c, f = u - i, g = v - j; return lerp(lerp(px_[k], px_[k + 4], f), lerp(px_[k + DN * 4], px_[k + DN * 4 + 4], f), g); };
 export const bareAt = (x, z) => sample(x, z, 1) / 255;
 /** 땅을 판다: r 반지름, d 깊이. 가장자리는 조금 솟는다. */
 export function stamp(x, z, r, d) {
@@ -61,6 +67,8 @@ export const waterAt = (x, z) => (Math.hypot(x, z) > ARENA + 4 ? (wideAt(x, z) <
 export function groundAt(x, z) {
   const r = Math.hypot(x, z), y = r < ARENA + 5 ? (sample(x, z, 0) - 128) / 64 + (sample(x, z, 2) - sample(x, z, 3) * 2) / 32 : 0; return r <= ARENA - 6 ? y : y + wideAt(x, z);
 }
+/** 다른 지역의 땅 높이: 아직 가 보지 않은 곳의 것들을 미리 지을 때 쓴다. */
+export const groundOf = (id) => { const [ox, oz] = ORG[id]; return (x, z) => { if (land.id === id) return groundAt(x, z); const r = Math.hypot(x, z), B = r < ARENA + 5 ? plot(id) : null, y = B ? (sample(x, z, 2, B) - sample(x, z, 3, B) * 2) / 32 : 0; return r <= ARENA - 6 ? y : y + heightG(x + ox, z + oz); }; };
 const F = (n) => n.toFixed(4);
 export const GROUND_GLSL = `
   uniform sampler2D uDent; ${WIDE_GLSL}
@@ -72,19 +80,19 @@ setLand('cheon');
 const steps = new THREE.DataTexture(new Uint8Array([95, 160, 225, 255]), 4, 1, THREE.RedFormat);
 steps.minFilter = steps.magFilter = THREE.NearestFilter; steps.needsUpdate = true;
 /** 구름 그림자: 땅과 풀과 물건에 같은 식을 쓴다. */
-export const CLOUD_GLSL = 'uniform vec4 uSky; float cloudAt(vec2 p) { float t = uSky.x; return smoothstep(0.12, 0.62, sin(p.x * 0.021 + t * 0.11 + sin(p.y * 0.017) * 1.7) * sin(p.y * 0.026 - t * 0.05 + sin(p.x * 0.019) * 1.5)); }';
+export const CLOUD_GLSL = 'uniform vec4 uSky; float cloudAt(vec2 p) { p += uSky.zw; float t = uSky.x; return smoothstep(0.12, 0.62, sin(p.x * 0.021 + t * 0.11 + sin(p.y * 0.017) * 1.7) * sin(p.y * 0.026 - t * 0.05 + sin(p.x * 0.019) * 1.5)); }';
 const SHADE = `
   { float cl = cloudAt(vWp.xz) * (1.0 - uSky.y); outgoingLight *= mix(vec3(1.0), vec3(0.70, 0.74, 0.84), cl);
   #ifdef FLAT_GROUND
-    float far = length(vWp.xz), fade = smoothstep(260.0, 90.0, length(vViewPosition)); { float g = gn(vWp.xz * 0.55) * 0.6 + gn(vWp.xz * 2.1) * 0.4; outgoingLight *= 1.0 + (g - 0.5) * 0.3 * fade; }
+    vec3 gw = vWp + vec3(uSky.z, 0.0, uSky.w); float far = length(vWp.xz), fade = smoothstep(260.0, 90.0, length(vViewPosition)); { float g = gn(gw.xz * 0.55) * 0.6 + gn(gw.xz * 2.1) * 0.4; outgoingLight *= 1.0 + (g - 0.5) * 0.3 * fade; }
     if (far > 122.0) { vec3 fn = normalize(cross(dFdx(vWp), dFdy(vWp))); float st = smoothstep(0.82, 0.58, abs(fn.y)); if (st > 0.0) {
       // 켜켜이 쌓인 지층과 세로로 터진 틈
-      float al = abs(fn.x) > abs(fn.z) ? vWp.z : vWp.x, y = vWp.y + 1.7 * sin(vWp.x * 0.05 + 1.0) + 1.4 * sin(vWp.z * 0.06) + 2.4 * gn(vWp.xz * 0.16) + 0.5 * gn(vec2(al * 0.9, vWp.y * 0.3)), v = y / 4.6 + 0.55 * sin(y * 0.23), row = floor(v), fy = fract(v), tone = gh(vec2(row, 5.0)), blot = gn(vec2(al * 0.11, vWp.y * 0.13) + row * 3.7), grit = gn(vec2(al * 1.7, vWp.y * 0.8)) * 0.6 + gn(vec2(al * 4.1, vWp.y * 2.3)) * 0.4;
-      float cr = abs(gn(vec2(al * 0.24 + row * 1.9, vWp.y * 0.05 + row)) - 0.5) + 0.05 * grit, fine = abs(gn(vec2(al * 0.7 + 9.0, vWp.y * 0.16)) - 0.5), seam = max(smoothstep(0.09, 0.0, fy) * smoothstep(0.25, 0.5, blot), max(smoothstep(0.045, 0.012, cr), 0.45 * smoothstep(0.03, 0.0, fine) * fade)), ledge = smoothstep(0.78, 0.99, fy); vec3 k = mix(vec3(0.82, 0.80, 0.84), vec3(1.12, 1.05, 0.95), 0.55 * tone + 0.45 * blot) * (0.88 + 0.24 * grit); k *= 1.0 - 0.45 * seam; k *= 1.0 + 0.2 * ledge * (1.0 - seam); k *= mix(1.0, 0.82, smoothstep(0.32, 0.09, fy)); outgoingLight *= mix(vec3(1.0), k, st); } }
+      float al = abs(fn.x) > abs(fn.z) ? gw.z : gw.x, y = gw.y + 1.7 * sin(gw.x * 0.05 + 1.0) + 1.4 * sin(gw.z * 0.06) + 2.4 * gn(gw.xz * 0.16) + 0.5 * gn(vec2(al * 0.9, gw.y * 0.3)), v = y / 4.6 + 0.55 * sin(y * 0.23), row = floor(v), fy = fract(v), tone = gh(vec2(row, 5.0)), blot = gn(vec2(al * 0.11, gw.y * 0.13) + row * 3.7), grit = gn(vec2(al * 1.7, gw.y * 0.8)) * 0.6 + gn(vec2(al * 4.1, gw.y * 2.3)) * 0.4;
+      float cr = abs(gn(vec2(al * 0.24 + row * 1.9, gw.y * 0.05 + row)) - 0.5) + 0.05 * grit, fine = abs(gn(vec2(al * 0.7 + 9.0, gw.y * 0.16)) - 0.5), seam = max(smoothstep(0.09, 0.0, fy) * smoothstep(0.25, 0.5, blot), max(smoothstep(0.045, 0.012, cr), 0.45 * smoothstep(0.03, 0.0, fine) * fade)), ledge = smoothstep(0.78, 0.99, fy); vec3 k = mix(vec3(0.82, 0.80, 0.84), vec3(1.12, 1.05, 0.95), 0.55 * tone + 0.45 * blot) * (0.88 + 0.24 * grit); k *= 1.0 - 0.45 * seam; k *= 1.0 + 0.2 * ledge * (1.0 - seam); k *= mix(1.0, 0.82, smoothstep(0.32, 0.09, fy)); outgoingLight *= mix(vec3(1.0), k, st); } }
   #else
     float rim = pow(1.0 - saturate(dot(normalize(vNormal) * (gl_FrontFacing ? 1.0 : -1.0), normalize(vViewPosition))), 3.2); outgoingLight += uRim * rim * 0.34 * (1.0 - cl * 0.6) * (0.35 + 0.65 * saturate(outgoingLight.g * 2.0));
   #endif
-    float wet = step(vWp.y, uPool.w) * max(step(distance(vWp.xz, uPool.xy), uPool.z), step(${F(ARENA + 4)}, length(vWp.xz))); if (wet > 0.0) { vec2 q = vWp.xz * 0.95; float t = uSky.x; for (int i = 0; i < 3; i++) q += vec2(sin(q.y * 1.3 + t * 0.9), cos(q.x * 1.2 - t * 0.8)) * 0.6; float net = pow(0.5 + 0.5 * sin(q.x * 1.4) * sin(q.y * 1.4), 7.0), dp = saturate((uPool.w - vWp.y) / 13.0); outgoingLight = outgoingLight * mix(vec3(0.62, 0.92, 0.95), vec3(0.42, 0.84, 0.95), dp) + vec3(0.34, 0.55, 0.5) * net * (1.0 - dp * 0.7) * 0.36; } }`;
+    float wet = step(vWp.y, uPool.w) * max(step(distance(vWp.xz, uPool.xy), uPool.z), step(${F(ARENA + 4)}, length(vWp.xz))); if (wet > 0.0) { vec2 q = (vWp.xz + uSky.zw) * 0.95; float t = uSky.x; for (int i = 0; i < 3; i++) q += vec2(sin(q.y * 1.3 + t * 0.9), cos(q.x * 1.2 - t * 0.8)) * 0.6; float net = pow(0.5 + 0.5 * sin(q.x * 1.4) * sin(q.y * 1.4), 7.0), dp = saturate((uPool.w - vWp.y) / 13.0); outgoingLight = outgoingLight * mix(vec3(0.62, 0.92, 0.95), vec3(0.42, 0.84, 0.95), dp) + vec3(0.34, 0.55, 0.5) * net * (1.0 - dp * 0.7) * 0.36; } }`;
 export const toon = (color, o = {}) => {
   const m = new THREE.MeshToonMaterial({ color, gradientMap: steps, ...o });
   m.onBeforeCompile = (s) => {

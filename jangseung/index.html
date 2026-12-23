@@ -18,7 +18,7 @@ button:focus-visible { outline: 3px solid var(--red); outline-offset: 3px; }
 
 /* 싸우는 동안의 화면 */
 #hud { position: fixed; inset: 0; pointer-events: none; opacity: 0; transition: opacity .4s; color: var(--paper); text-shadow: 0 1px 3px rgba(20, 14, 8, .85); }
-[data-state=fight] #hud, [data-state=won] #hud, [data-state=lost] #hud, [data-state=pause] #hud { opacity: 1; }
+[data-state=fight] #hud, [data-state=won] #hud, [data-state=lost] #hud, [data-state=pause] #hud { opacity: 1; } #atlas { place-items: center; background: rgba(20, 16, 12, .72); overflow: auto; }
 .bar { position: relative; height: 14px; background: rgba(24, 20, 18, .62); clip-path: polygon(0 18%, 1.5% 0, 99% 6%, 100% 82%, 98% 100%, 1% 94%); }
 .bar i, .bar s { position: absolute; inset: 2px auto 2px 0; }
 .bar s { background: #f1dcae; } .bar i { background: linear-gradient(#d9503a, #a92a1c); }
@@ -36,26 +36,28 @@ button:focus-visible { outline: 3px solid var(--red); outline-offset: 3px; }
 #say { position: absolute; left: 50%; top: 25%; transform: translate(-50%, -50%); white-space: nowrap; font: 400 clamp(26px, 5vw, 46px)/1.1 var(--title); opacity: 0; transition: opacity .3s; text-shadow: 0 2px 10px rgba(20, 10, 4, .8); }
 #say.on { opacity: 1; animation: ink .35s; } #say.gold { color: var(--gold); } #say.red { color: #ff8a66; }
 @keyframes ink { from { transform: translate(-50%, -50%) scale(1.35); opacity: 0; } }
-#combo { position: absolute; left: max(16px, env(safe-area-inset-left)); top: 71px; font: 400 23px/1 var(--title); color: var(--gold); }
+#combo { position: absolute; left: calc(max(16px, env(safe-area-inset-left)) + 128px); top: 82px; font: 400 23px/1 var(--title); color: var(--gold); }
 #numbers b { position: absolute; opacity: 0; font: 400 21px/1 var(--title); color: #fff6e0; }
 #numbers .up { animation: rise .8s ease-out; } #numbers .big { font-size: 31px; color: #dff6ff; } #numbers .gold { font-size: 33px; color: var(--gold); } #numbers .qi { color: #9fe8f5; } #numbers .heal { color: #b9f3b3; }
 @keyframes rise { 0% { opacity: 0; transform: translate(-50%, 0) scale(1.5); } 18% { opacity: 1; transform: translate(-50%, -8px); } 100% { opacity: 0; transform: translate(-50%, -52px); } }
 #hurt { position: fixed; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(closest-side, transparent 55%, rgba(150, 20, 8, .75)); background-size: 130% 130%; background-position: center; } #hurt.on { animation: hurt .5s; } @keyframes hurt { from { opacity: 1; } }
 
 #air { height: 8px; width: 70%; visibility: hidden; } #air i { background: linear-gradient(#e9fffb, #7fd8cc); }
-#mates { position: absolute; left: max(16px, env(safe-area-inset-left)); top: 132px; display: grid; gap: 6px; } #mates div { display: none; gap: 2px; width: 132px; } #mates b { font: 400 16px/1.1 var(--title); color: #fff6dc; text-shadow: 0 1px 2px #14181c, 0 0 6px #14181c; } #mates .bar { display: block; height: 8px; } #mates .bar i { background: linear-gradient(#8fd08a, #3f8a4c); }
+#mates { position: absolute; left: max(16px, env(safe-area-inset-left)); top: 164px; display: grid; gap: 6px; } #mates div { display: none; gap: 2px; width: 132px; } #mates b { font: 400 16px/1.1 var(--title); color: #fff6dc; text-shadow: 0 1px 2px #14181c, 0 0 6px #14181c; } #mates .bar { display: block; height: 8px; } #mates .bar i { background: linear-gradient(#8fd08a, #3f8a4c); }
 #ways span { position: absolute; top: 25%; transform: translateX(-50%); white-space: nowrap; padding: 5px 11px; background: rgba(24, 20, 18, .62); font: 400 18px/1.2 var(--title); visibility: hidden; }
 [data-roam="1"] #foe { visibility: hidden; } #foe.mob { width: min(280px, 28vw); } #foe.mob b { font-size: 16px; }
 #pal { display: none; grid-template-columns: auto 1fr; gap: 8px; align-items: center; margin-top: 5px; font-size: 13px; }
 #foe #pal .bar { height: 7px; margin-top: 0; } #foe.mob .bar { height: 8px; } #foe.mob #poise { height: 5px !important; }
 #ways .lead { top: calc(25% + 38px); color: var(--gold); } #trail { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); padding: 4px 12px; background: rgba(24, 20, 18, .62); font: 400 19px/1.2 var(--title); color: var(--gold); visibility: hidden; white-space: nowrap; }
+#map { position: absolute; left: max(14px, env(safe-area-inset-left)); top: 78px; width: 116px; height: 76px; padding: 0; pointer-events: auto; touch-action: none; box-shadow: 0 0 0 2px var(--ink), 0 0 0 4px rgba(244, 233, 208, .75); } #map canvas { width: 100%; height: 100%; display: block; pointer-events: none; } #map kbd { right: 2px; bottom: 2px; }
+#atlas > div { width: min(1000px, 100%, calc((100dvh - 104px) * 1.473 + 32px)); padding: 16px; display: grid; gap: 10px; justify-items: center; } #scroll { position: relative; width: 100%; box-shadow: 0 0 0 3px var(--ink), 0 0 0 9px var(--paper), 0 0 0 11px var(--ink), 0 12px 34px rgba(10, 6, 2, .6); } #chart { width: 100%; display: block; aspect-ratio: 448 / 304; } #names button { position: absolute; transform: translate(-50%, -50%); display: grid; justify-items: center; padding: 5px 11px 6px; min-height: 44px; min-width: 60px; align-content: center; background: rgba(244, 233, 208, .9); color: var(--ink); box-shadow: 0 0 0 2px var(--ink); white-space: nowrap; line-height: 1.2; } #names b { font: 400 clamp(17px, 2.6vw, 25px)/1.1 var(--title); } #names span { font-size: clamp(11px, 1.5vw, 14px); } #names .here { background: var(--red); color: #fff6e4; opacity: 1; } #names .dead { background: rgba(200, 196, 186, .85); color: #5a544a; } #under { width: 100%; margin-top: 8px; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 18px; } #meAt { position: absolute; width: 26px; height: 30px; margin: -15px 0 0 -13px; pointer-events: none; fill: #ff5a3a; stroke: var(--paper); stroke-width: 3; stroke-linejoin: round; filter: drop-shadow(0 0 2px #000) drop-shadow(0 0 1px #000); } #mapNote { margin: 0; flex: 1 1 190px; font-size: 14px; line-height: 1.35; color: var(--paper); text-shadow: 0 1px 4px #000; } #atlas .go { width: 150px; height: 46px; margin: 0; font-size: 19px; }
 #veil { position: fixed; inset: 0; z-index: 5; display: grid; place-content: center; justify-items: center; gap: 8px; text-align: center; padding: 20px; pointer-events: none; background: #14171b; color: var(--paper); opacity: 0; transition: opacity .6s; } #veil.on { opacity: 1; } #veil b { font: 400 clamp(46px, 10vw, 92px)/1 var(--title); } #veil span { font-size: 18px; max-width: 22em; }
 #pick { position: absolute; z-index: 3; display: grid; grid-template-columns: repeat(6, 1fr); gap: 7px; width: min(760px, calc(100vw - 16px)); pointer-events: auto; text-shadow: none; }
 #pick button { position: relative; flex: 1; display: grid; justify-items: center; align-content: start; gap: 4px; padding: 10px 8px 9px; color: var(--ink); background: var(--paper); box-shadow: 0 0 0 2.5px var(--ink), 0 6px 16px rgba(20, 12, 4, .5); touch-action: none; line-height: 1.3; } #pick button * { pointer-events: none; }
 #pick svg { width: 32px; height: 32px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; } #pick b { font: 400 22px/1 var(--title); } #pick span { font-size: 14px; } #pick i { font: 700 13px/1.2 var(--text); color: #7b2a1e; margin-top: 2px; } #pick kbd { position: absolute; right: 5px; top: 5px; padding: 2px 6px; background: var(--ink); color: var(--paper); font: 700 13px/1.1 var(--text); }
 #pick [aria-pressed=true] { background: #ffe7a8; } #pick .aim { background: var(--red); color: #fff6e4; } #pick .aim i { color: #ffe0b8; }
 
-@media (max-width: 700px) { #pick { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 700px) { #trail { top: 66px; left: 62%; } #pick { grid-template-columns: repeat(3, 1fr); } }
 #pick[data-n="2"] { grid-template-columns: 1fr 1fr; width: min(330px, calc(100vw - 16px)); }
 
 #ult { position: absolute; left: 0; right: 0; top: 27%; display: grid; justify-items: center; gap: 6px; padding: 14px 0 12px; opacity: 0; background: linear-gradient(90deg, transparent, rgba(14, 14, 18, .82) 28% 72%, transparent); } #ult b { font: 400 clamp(44px, 9vw, 78px)/1 var(--title); color: #fff8e8; text-shadow: 0 0 18px var(--c), 0 0 4px var(--c); } #ult span { font-size: 17px; }
@@ -89,7 +91,7 @@ button:focus-visible { outline: 3px solid var(--red); outline-offset: 3px; }
 
 /* 표지와 알림판 */
 .page { position: fixed; inset: 0; display: none; overflow-y: auto; }
-[data-state=title] #title, [data-state=loading] #title, [data-state=pause] #paused, [data-state=win] #end, [data-state=lose] #end, [data-state=error] #error { display: grid; }
+[data-state=title] #title, [data-state=loading] #title, [data-state=pause] #paused, [data-state=map] #atlas, [data-state=win] #end, [data-state=lose] #end, [data-state=error] #error { display: grid; }
 #title { align-content: center; padding: 20px max(5vw, 20px); background: linear-gradient(90deg, rgba(244, 230, 200, .95), rgba(244, 230, 200, .86) 42%, transparent 66%); }
 #title > div { width: min(430px, 100%); }
 h1 { margin: 0; font: 400 clamp(60px, 11vw, 124px)/.95 var(--title); } h2 { margin: 0; font: 400 clamp(34px, 6vw, 52px)/1.1 var(--title); }
@@ -114,7 +116,7 @@ h1 { margin: 0; font: 400 clamp(60px, 11vw, 124px)/.95 var(--title); } h2 { marg
   <div id="me"><div class="bar" id="hp"><s></s><i></i></div><div class="bar" id="qi"><i></i></div><div class="bar" id="air"><i></i></div><div id="dashes"><i></i><i></i><i></i></div></div>
   <div id="foe"><b>천하대장군 돌장승</b><div class="bar" id="bhp"><s></s><i></i></div><div class="bar" id="poise"><i></i></div><div id="pal"><span></span><div class="bar"><i></i></div></div></div>
   <div id="mates"><div><b></b><span class="bar"><i></i></span></div><div><b></b><span class="bar"><i></i></span></div><div><b></b><span class="bar"><i></i></span></div></div>
-  <div id="ways"><span></span><span></span><span class="lead"></span></div><div id="trail"></div><div id="combo"></div><div id="ult"><b></b><span></span></div><div id="numbers"></div><div id="say" role="status"></div>
+  <div id="ways"><span></span><span></span><span></span><span class="lead"></span></div><button id="map" data-act="map" aria-label="지도 펼치기"><canvas id="mini" width="232" height="152"></canvas><kbd>M</kbd></button><div id="trail"></div><div id="combo"></div><div id="ult"><b></b><span></span></div><div id="numbers"></div><div id="say" role="status"></div>
   <div id="stick"><i></i></div>
   <div id="acts">
     <button class="drink" data-act="drink" aria-label="호리병: 체력 회복"><svg viewBox="0 0 24 24"><path d="M12 3v3M10 6h4M12 6c-4 0-4 5-1.500 6C6 13 6 21 12 21s6-8 1.500-9C16 11 16 6 12 6"/></svg><span id="gourds">3</span><kbd>F</kbd></button>
@@ -143,10 +145,11 @@ h1 { margin: 0; font: 400 clamp(60px, 11vw, 124px)/.95 var(--title); } h2 { marg
   <div class="levels" role="group" aria-label="경지"><button data-level="easy">유람</button><button data-level="normal">강호</button><button data-level="hard">고수</button></div>
   <div class="starts"><button class="go" id="start">싸우러 가기</button><button class="go" id="party" hidden>함께 싸우기</button></div><p id="partyLine"></p>
   <dl class="how forTouch"><dt>왼쪽</dt><dd>누른 자리에서 밀어 걷기</dd><dt>오른쪽</dt><dd>빈 곳을 끌어 둘러보기</dd><dt>호신</dt><dd>금빛이 번쩍일 때 눌러 받아치기</dd><dt>무공</dt><dd>꾹 누르면 종류 고르기. 무기는 위쪽 단추</dd><dt>비기</dt><dd>금빛으로 차오르면 눌러 큰 한 방</dd><dt>비행</dt><dd>칼과 창은 타고, 활과 총포는 날개로 날기. 물에서는 잠수</dd></dl>
-  <dl class="how forKeys"><dt>W A S D</dt><dd>걷기, 마우스로 둘러보기</dd><dt>왼쪽 클릭</dt><dd>검기, 누르고 있으면 이어 베기</dd><dt>오른쪽 클릭</dt><dd>호신: 금빛이 번쩍일 때 받아치기</dd><dt>G</dt><dd>날기(칼·창은 타고, 활·총포는 날개), 스페이스 상승, X 하강</dd><dt>Q E R</dt><dd>무공, 꾹 누르면 종류 고르기</dd><dt>1~6 / B</dt><dd>무기 바꾸기 / 말 걸기</dd><dt>Z</dt><dd>비기: 기세가 다 차면 쓰는 큰 한 방</dd><dt>P / T</dt><dd>멈춤 / 겨냥 고정 바꾸기</dd></dl>
+  <dl class="how forKeys"><dt>W A S D</dt><dd>걷기, 마우스로 둘러보기</dd><dt>왼쪽 클릭</dt><dd>검기, 누르고 있으면 이어 베기</dd><dt>오른쪽 클릭</dt><dd>호신: 금빛이 번쩍일 때 받아치기</dd><dt>G</dt><dd>날기(칼·창은 타고, 활·총포는 날개), 스페이스 상승, X 하강</dd><dt>Q E R</dt><dd>무공, 꾹 누르면 종류 고르기</dd><dt>1~6 / B</dt><dd>무기 바꾸기 / 말 걸기</dd><dt>Z</dt><dd>비기: 기세가 다 차면 쓰는 큰 한 방</dd><dt>M / P / T</dt><dd>지도 / 멈춤 / 겨냥 고정 바꾸기</dd></dl>
   <p class="credit">patch의 〈Small Magic〉에 바치는 오마주로 새로 만든 게임입니다.</p>
 </div></section>
-<section class="page" id="paused"><div class="sheet"><h2>숨 고르기</h2><p>붉은 원은 내려칠 자리입니다. 경공으로 빠져나오거나, 금빛이 번쩍일 때 호신으로 받아치세요. 번지는 고리는 뛰어넘습니다. 땅으로 꺼진 여장군은 벨 수 없으니 솟을 자리를 벗어나세요. 무공 단추를 꾹 누르면 다른 무공으로 바꿉니다. 위쪽 단추로 무기를 바꾸면 무공도 달라집니다. 머리 위에 느낌표가 뜬 사람에게 말을 걸면 도와줍니다. 싸움터 밖에는 바다, 산, 절벽, 계곡이 있고 빛기둥마다 영약이 있습니다. 끝까지 가면 옆 지역의 상대가 기다립니다. 거인 장길손은 쇠말뚝을 발목부터 뽑고, 땅을 친 손등에는 올라탈 수 있습니다. 쓰러져도 유람에서는 두 번, 강호에서는 한 번 다시 일어섭니다. 장독을 깨면 체력이 조금 돌아옵니다. 위쪽 단추를 ‘자유’로 바꾸면 보는 쪽을 벱니다.</p><button class="go" id="resume">이어서 싸우기</button><button class="plain" id="mute">소리 끄기</button><button class="plain toTitle">처음 화면으로</button></div></section>
+<section class="page" id="atlas"><div><div id="scroll"><canvas id="chart"></canvas><div id="names"></div><svg id="meAt" viewBox="0 0 26 30" aria-hidden="true"><path d="M13 3 23 26 13 20 3 26Z"/></svg></div><div id="under"><p id="mapNote"></p><button class="go" id="fold">지도 접기</button></div></div></section>
+<section class="page" id="paused"><div class="sheet"><h2>숨 고르기</h2><p>붉은 원은 내려칠 자리입니다. 경공으로 빠져나오거나, 금빛이 번쩍일 때 호신으로 받아치세요. 번지는 고리는 뛰어넘습니다. 땅으로 꺼진 여장군은 벨 수 없으니 솟을 자리를 벗어나세요. 무공 단추를 꾹 누르면 다른 무공으로 바꿉니다. 위쪽 단추로 무기를 바꾸면 무공도 달라집니다. 머리 위에 느낌표가 뜬 사람에게 말을 걸면 도와줍니다. 싸움터 밖에는 바다, 산, 절벽, 계곡이 있고 빛기둥마다 영약이 있습니다. 여섯 지역은 한 땅으로 이어져 있어 걷거나 날아서 그대로 넘어갑니다. 왼쪽 위 작은 지도를 누르면 온 세계가 펼쳐지고, 지역을 골라 단숨에 갈 수 있습니다. 쇠골의 용암은 밟으면 데입니다. 거인 장길손은 쇠말뚝을 발목부터 뽑고, 땅을 친 손등에는 올라탈 수 있습니다. 쓰러져도 유람에서는 두 번, 강호에서는 한 번 다시 일어섭니다. 장독을 깨면 체력이 조금 돌아옵니다. 위쪽 단추를 ‘자유’로 바꾸면 보는 쪽을 벱니다.</p><button class="go" id="resume">이어서 싸우기</button><button class="plain" id="mute">소리 끄기</button><button class="plain toTitle">처음 화면으로</button></div></section>
 <section class="page" id="end"><div class="sheet"><h2 id="endTitle"></h2><p id="endLine"></p><dl id="endStats"></dl><button class="go" id="next" hidden></button><button class="plain" id="roam" hidden>걸어서 둘러보기</button><button class="go" id="again">다시 싸우기</button><button class="plain toTitle">처음 화면으로</button></div></section>
 <section class="page" id="error"><div class="sheet"><h2>장승을 세우지 못했습니다</h2><p>이 브라우저에서 3D(WebGL)를 쓸 수 없습니다. 크롬이나 사파리 최신판에서 다시 열어 주세요.</p></div></section>
 <script type="module" src="./src/main.js"></script>

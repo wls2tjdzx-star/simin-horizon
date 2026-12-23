@@ -1,10 +1,11 @@
 // 주인공: 검은 장포에 붉은 망토를 두른 천마. 길손들은 옛 차림 그대로 도포에 갓을 쓴다. 앞은 -z.
 import * as THREE from '../vendor/three.module.min.js';
-import { ARENA, CROSS, POND, waterAt, clamp, lerp, damp, wrap, yawTo, smooth, toon, shape, Ribbon, groundAt } from './util.js';
+import { fence } from './wilds.js';
+import { ARENA, POND, waterAt, clamp, lerp, damp, wrap, yawTo, smooth, toon, shape, Ribbon, groundAt } from './util.js';
 import { armOf, forge } from './arms.js';
 import { demonGarb, createRides, RIDES } from './garb.js';
 
-export const HERO = { hp: 100, qi: 100, dashes: 3, gourds: 5, speed: 9.5, edge: CROSS + 8, breath: 26, parry: 0.42, guard: 0.95, sky: 70, soar: 20, climb: 9 };
+export const HERO = { hp: 100, qi: 100, dashes: 3, gourds: 5, speed: 9.5, breath: 26, parry: 0.42, guard: 0.95, sky: 70, soar: 20, climb: 9 };
 
 export function createHero(scene, on, dye = {}) {
   const root = new THREE.Group(), body = new THREE.Group(), torso = new THREE.Group(), head = new THREE.Group(); scene.add(root); root.add(body); body.add(torso); torso.add(head);
@@ -116,9 +117,9 @@ export function createHero(scene, on, dye = {}) {
       }
       // 가파른 벼랑은 벽을 타고 오른다: 오르는 빠르기에 끝이 있다. 경공이면 두 배로 오른다
       if (!h.fly && !h.swim) { const y = groundAt(h.pos.x + h.vel.x * dt, h.pos.z + h.vel.z * dt) - h.pos.y, most = HERO.climb * (h.dashT > 0 ? 2.2 : 1) * dt; if (y > most && y > Math.hypot(h.vel.x, h.vel.z) * dt * 0.9) { h.vel.y = Math.max(h.vel.y, 0); const k = most / y; h.pos.x += h.vel.x * dt * k; h.pos.z += h.vel.z * dt * k; h.pos.y += h.vel.y * dt; } else h.pos.addScaledVector(h.vel, dt); } else h.pos.addScaledVector(h.vel, dt);
-      const r = Math.hypot(h.pos.x, h.pos.z); if (r > HERO.edge) { h.pos.x *= HERO.edge / r; h.pos.z *= HERO.edge / r; }
+      fence(h.pos);
       let bx = h.pos.x - foe.x, bz = h.pos.z - foe.z, bd = Math.hypot(bx, bz) || 1; if (bd < 5) { bx = Math.sin(camYaw); bz = Math.cos(camYaw); bd = 1; } /* (깔리면 시점 쪽으로 밀려난다) */ if (!foe.thin && Math.hypot(h.pos.x - foe.x, h.pos.z - foe.z) < 7.4 && foe.y < 3 && foe.y > -14) { h.pos.x = foe.x + (bx / bd) * 7.4; h.pos.z = foe.z + (bz / bd) * 7.4; }
-      const soil = groundAt(h.pos.x, h.pos.z), gy = Math.max(soil, h.deck ?? -99), sea = waterAt(h.pos.x, h.pos.z), wet = sea - gy > 1.5, low = wet ? Math.max(gy, sea) : gy, top = Math.max(Math.hypot(h.pos.x, h.pos.z) > CROSS * 0.4 ? HERO.sky * 1.9 : h.roof || HERO.sky, gy + 40); h.deck = -99; /* (거인의 손등이나 어깨: 거인이 매번 적어 준다) */
+      const soil = groundAt(h.pos.x, h.pos.z), gy = Math.max(soil, h.deck ?? -99), sea = waterAt(h.pos.x, h.pos.z), wet = sea - gy > 1.5, low = wet ? Math.max(gy, sea) : gy, top = Math.max(Math.hypot(h.pos.x, h.pos.z) > 180 ? HERO.sky * 1.9 : h.roof || HERO.sky, gy + 40); h.deck = -99; /* (거인의 손등이나 어깨: 거인이 매번 적어 준다) */
       if (h.fly) { if (h.pos.y > top) { h.pos.y = h.pos.y - top < 1 ? top : damp(h.pos.y, top, 8, dt); h.vel.y = Math.min(0, h.vel.y); } if (h.pos.y < low + 0.75) { if (lift < 0) { h.fly = false; if (!wet) on.alight(); } else if (h.pos.y > low - 1.5 || !wet) h.pos.y = damp(h.pos.y, low + 0.8, 10, dt); } h.ground = false; h.jumps = 1; }
       // 물: 가슴까지 잠기면 헤엄친다. 머리까지 잠기면 숨이 준다
       const was = h.swim; h.swim = !h.fly && wet && h.pos.y < sea - 0.95; if (h.swim && !was) { h.vel.y *= 0.35; h.jumps = 0; on.splash?.(h.pos, sea); } h.under = (h.swim || h.fly) && h.pos.y + 1.55 < sea;

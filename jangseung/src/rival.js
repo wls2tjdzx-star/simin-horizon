@@ -106,5 +106,6 @@ export function createRival(scene, on, glow) {
   }
   return { m, shots, strikes, MOVES, summon, clear, update, get on() { return m.state !== 'gone'; }, get beam() { return beam.visible; }, get T() { return T; },
     /** 산을 넘어도 뒤따라온다. */
+    shift(dx, dz) { for (const q of shots) q.on = false; strikes.splice(0).forEach((s) => on.free(s.k)); wipe(); if (m.h) { m.pos.x += dx; m.pos.z += dz; } if (m.alive) go('hunt'); },
     follow(hero) { if (!m.alive) return; wipe(); for (const q of shots) q.on = false; strikes.length = 0; place(hero, -70, 16); go('hunt'); cut = 2.5; } };
 }

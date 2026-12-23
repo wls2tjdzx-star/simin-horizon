@@ -110,6 +110,8 @@ export function createFolk(scene, on) {
     join(n) { if (ally) F.leave(); ally = n; rest = 0.5; see(n, true); },
     /** 따라오던 이를 곁으로 옮긴다. */
     beside(hero) { if (!ally) return; ally.h.reset(); ally.h.pos.set(hero.pos.x + 2.5, hero.pos.y, hero.pos.z + 1.5); ally.h.fly = hero.fly; ally.h.ground = !hero.fly; },
+    /** 원점이 옮겨 갈 때. 나를 따르는 이만 함께 간다. */
+    shift(dx, dz) { if (ally) { ally.h.pos.x += dx; ally.h.pos.z += dz; } },
     /** 말을 걸 수 있는 가장 가까운 이. */
     near(p) { let best = null, far = 4.6; for (const n of F.list) { if (n === ally) continue; const d = Math.hypot(n.x - p.x, n.z - p.z) + Math.abs(n.y - p.y) * 0.5; if (d < far) { far = d; best = n; } } return best; },
     key: (n) => `${n.land}.${n.job}`, has: (n) => n.job !== 'folk' && !spent.has(F.key(n)),
