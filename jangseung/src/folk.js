@@ -1,0 +1,123 @@
+// 사람들: 싸움터 어귀의 작은 마을과, 먼 곳에 홀로 사는 이들. 말을 걸면 이야기를 하고 도와준다. 무사는 따라와 함께 싸운다.
+import * as THREE from '../vendor/three.module.min.js';
+import { clamp, damp, wrap, yawTo, rnd, groundAt, waterAt, toon, outline } from './util.js';
+import { createHero } from './hero.js';
+import { LANDS } from './lands.js';
+
+/** job: 하는 일. smith 벼려 준다, cook 먹여 준다, ally 함께 싸운다, sage 가르친다, diver 숨을 틔운다, folk 이야기만 한다. */
+const P = (job, name, look, lines) => ({ job, name, look, lines });
+export const FOLK = {
+  cheon: [
+    P('cook', '떡장수 꽃님', { top: '#d98a94', low: '#8c3f52', hair: 'bun' }, ['어서 와요. 장승이 깨어나고부터 손님이 뚝 끊겼어요.', '따끈한 떡 좀 먹고 가요. 배가 든든해야 싸우지.']),
+    P('smith', '대장장이 쇠돌', { top: '#7a5a42', low: '#3d3a3c', hair: 'band' }, ['그 무기로 저 돌덩이를 벤다고? 날이 다 나갔네.', '이리 줘 보게. 금방 벼려 주지.']),
+    P('ally', '검객 연화', { arm: 'sword', cloth: '#c9d8c4', trim: '#2f5a44' }, ['스승님이 저 장승을 재우다 돌아가셨어요.', '이번엔 혼자 두지 않을래요. 같이 가요.']),
+    P('folk', '나무꾼 덕쇠', { top: '#a98d5c', low: '#5c4a35', hair: 'straw' }, ['산꼭대기에 빛나는 게 있던데, 무릎이 아파서 못 올라가겠더라고.']),
+    P('folk', '꼬마 달래', { top: '#e2b04a', low: '#a3402f', hair: 'bun', size: 0.66 }, ['장승 아저씨는 원래 착했대요. 잠을 못 자서 화난 거래요.', '아저씨 칼 말고 다른 것도 들 수 있어요? 위에 단추 눌러 봐요!']),
+    P('sage', '학 노인', { top: '#e8e6da', low: '#9aa4a8', hair: 'beard' }, ['허허, 이 벼랑까지 올라왔구먼.', '숨 고르는 법을 일러 주지. 무공을 더 자주 쓸 수 있을 게야.']),
+    P('diver', '해녀 순덕', { top: '#2f4a56', low: '#22343c', hair: 'scarf' }, ['물속이 얼마나 넓은지 모르지? 바닥에 빛나는 약이 있어.', '숨 오래 참는 법을 알려 줄게.']),
+  ],
+  yeo: [
+    P('cook', '주모 분이', { top: '#c86a3a', low: '#5a3226', hair: 'bun' }, ['단풍이 이리 고운데 땅에서 뿌리가 솟으니, 원.', '국밥 한 그릇 말아 줄게. 다 먹고 가.']),
+    P('smith', '대장장이 무쇠', { top: '#5c4a48', low: '#2e2a2c', hair: 'band' }, ['나무장승? 그럼 날보다 무게지.', '날을 다시 세웠네. 이제 뿌리도 단번이야.']),
+    P('ally', '명궁 솔이', { arm: 'bow', cloth: '#d8a878', trim: '#6b2f22' }, ['멀리서 보고 있었어. 발놀림이 제법이던데.', '뒤는 내가 봐 줄게. 앞만 봐.']),
+    P('folk', '심마니 만복', { top: '#8a7a4a', low: '#4c4030', hair: 'straw' }, ['땅이 꺼지면 뛰어. 가만있으면 끌려 들어가.']),
+    P('folk', '유생 이도령', { top: '#dfe3e6', low: '#6b7f94', hair: 'gat' }, ['단풍 구경을 왔다가 발이 묶였습니다.', '여장군이 땅으로 꺼지면 붉은 원을 보십시오. 거기로 솟습니다.']),
+    P('sage', '도사 청운', { top: '#6f8fae', low: '#33475c', hair: 'beard' }, ['여기서 보면 싸움판이 손바닥만 하지.', '기운을 아끼는 법을 알려 주마.']),
+    P('diver', '어부 억수', { top: '#e0d8c0', low: '#54707a', hair: 'straw' }, ['이 섬까지 온 사람은 자네가 처음이야.', '숨 참는 요령? 천천히 뱉는 거지, 이렇게.']),
+  ],
+  yong: [
+    P('cook', '약초꾼 연이', { top: '#7fae9c', low: '#2f5a54', hair: 'bun' }, ['안개를 오래 마시면 몸이 굳어요. 이 차를 드세요.', '호리병에도 담아 드릴게요.']),
+    P('smith', '대장장이 강쇠', { top: '#546a72', low: '#28343a', hair: 'band' }, ['비늘이 쇠보다 단단하다지.', '물에 담가 세 번 벼렸네. 이제 뚫릴 게야.']),
+    P('ally', '창잡이 바우', { arm: 'spear', cloth: '#a8c0cc', trim: '#23424e' }, ['이무기가 우리 배를 삼켰소.', '이 창으로 갚을 거요. 같이 갑시다.']),
+    P('folk', '뱃사공 노들', { top: '#9aa88a', low: '#4a5644', hair: 'straw' }, ['용이 높이 날면 활이나 총이 낫지. 칼로는 약 올라서 원.']),
+    P('folk', '꼬마 은비', { top: '#b9d6e0', low: '#4a7a8c', hair: 'bun', size: 0.66 }, ['용이 물속에서 노래하는 거 들었어요. 진짜예요.']),
+    P('sage', '백발 선인', { top: '#d6e6e4', low: '#6f9a96', hair: 'beard' }, ['구름이 발밑에 있으니 좋지 않으냐.', '마음이 고요하면 무공이 끊이지 않느니라.']),
+    P('diver', '해녀 물질네', { top: '#24464c', low: '#1a3036', hair: 'scarf' }, ['깊은 데 옛 절이 가라앉아 있어. 나도 딱 한 번 봤지.', '이대로만 숨 쉬면 거기까지 갈 수 있어.']),
+  ],
+  bul: [
+    P('cook', '공양주 보살', { top: '#a8a49a', low: '#6b6258', hair: 'scarf' }, ['그 녀석, 처음엔 밥풀만 했답니다.', '주먹밥 드세요. 쇠붙이는 숨기시고요.']),
+    P('smith', '대장장이 풍무', { top: '#8c4a30', low: '#33282a', hair: 'band' }, ['내 쇠를 다 먹어 치웠어, 그놈이!', '마지막 남은 숯이네. 자네 무기에 다 쓰지.']),
+    P('ally', '요원 K', { arm: 'pistol', cloth: '#3a3f4a', trim: '#16181d' }, ['본부에서 왔습니다. 금속을 먹는 생물이라더군요.', '탄약은 넉넉합니다. 엄호하죠.']),
+    P('folk', '광부 석탄이', { top: '#6a5f58', low: '#3a3532', hair: 'helm' }, ['놈이 달려들면 옆으로 피해. 뒤로 피하면 못 피해.']),
+    P('folk', '기자 나리', { top: '#d9c9a4', low: '#44506a', hair: 'bun' }, ['특종이에요! 지금 심정이 어떠세요?', '지붕 위에서 찍을 테니 멋지게 부탁해요.']),
+    P('sage', '스님 무영', { top: '#8d8f92', low: '#b0703a', hair: 'bald' }, ['쇠를 버리면 불가사리도 순해질 텐데.', '다음 한 수를 서두르는 법을 알려 드리지요.']),
+    P('diver', '잠수부 철민', { top: '#d9782a', low: '#2a2e36', hair: 'helm' }, ['바다 밑에서 빛나는 걸 봤는데 산소가 모자랐어요.', '예비 통을 드릴게요. 이제 오래 버틸 겁니다.']),
+  ],
+  gu: [
+    P('cook', '할멈 설화', { top: '#e6e2ea', low: '#6d5a7c', hair: 'bun' }, ['이 눈길에 사람이 다 오네. 혹시 자네도 여우는 아니지?', '팥죽이야. 여우는 팥을 싫어하지.']),
+    P('smith', '대장장이 한철', { top: '#56607a', low: '#2a3040', hair: 'band' }, ['얼음 속에서 캔 쇠가 있네.', '달빛에 식혔으니 여우 불도 가를 걸세.']),
+    P('ally', '백 중사', { arm: 'rifle', cloth: '#7f8a62', trim: '#3c4530' }, ['눈 속에서 사흘을 기다렸다. 저 여우를.', '화력은 내가 맡는다. 움직여!']),
+    P('folk', '나그네 허 서방', { top: '#a7b0c0', low: '#55607a', hair: 'gat' }, ['아까 저기서 고운 아가씨가 길을 묻던데, 꼬리가 있더라고.']),
+    P('folk', '꼬마 눈송이', { top: '#c8dcf0', low: '#8a6ab0', hair: 'bun', size: 0.66 }, ['여우가 흩어지면 뒤를 봐요! 꼭 뒤에서 나와요!']),
+    P('sage', '달지기 노인', { top: '#cfd2e8', low: '#5a5f8c', hair: 'beard' }, ['달이 지지 않는 까닭을 아느냐? 여우가 물고 있어서지.', '달의 숨을 빌려주마.']),
+    P('diver', '얼음 낚시꾼', { top: '#b05a4a', low: '#3a3f52', hair: 'scarf' }, ['얼음물이라 금방 숨이 차지.', '이 기름을 바르면 한참 버텨.']),
+  ],
+};
+const TINT = new THREE.Color();
+/** 여러 덩어리를 색칠해 한 덩어리로 굳힌다. */
+function fuse(list) {
+  const pos = [], nor = [], col = []; for (const [geo, color, at = [0, 0, 0], rot = [0, 0, 0]] of list) { const g = geo.index ? geo.toNonIndexed() : geo; g.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(...at), new THREE.Quaternion().setFromEuler(new THREE.Euler(...rot)), new THREE.Vector3(1, 1, 1))); TINT.set(color); pos.push(...g.attributes.position.array); nor.push(...g.attributes.normal.array); for (let i = 0; i < g.attributes.position.count; i++) col.push(TINT.r, TINT.g, TINT.b); }
+  const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); o.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); o.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); return o;
+}
+const cyl = (a, b, h, n = 10) => new THREE.CylinderGeometry(a, b, h, n), ball = (r, x = 1, y = 1, z = 1) => new THREE.SphereGeometry(r, 12, 9).scale(x, y, z), box = (...s) => new THREE.BoxGeometry(...s);
+
+function person(p, mat, bang) {
+  const L = p.look, skin = '#e6b48e', dark = '#241f22', skirt = L.hair === 'bun' || L.hair === 'scarf', body = [
+    [cyl(0.17, skirt ? 0.46 : 0.3, skirt ? 0.92 : 0.62, 12), L.low, [0, skirt ? 0.5 : 0.62, 0]], [cyl(0.15, 0.24, 0.5, 11), L.top, [0, 1.13, 0]], [ball(0.21, 1.15, 0.55, 0.8), L.top, [0, 1.35, 0]], [box(0.06, 0.34, 0.03), '#f4ecd8', [0.05, 1.24, -0.19], [0.12, 0, 0.4]], [box(0.06, 0.34, 0.03), '#f4ecd8', [-0.05, 1.24, -0.19], [0.12, 0, -0.4]],
+    [cyl(0.055, 0.065, 0.12, 7), skin, [0, 1.47, 0]], [ball(0.15, 0.94, 1.08, 0.98), skin, [0, 1.63, 0]], [ball(0.018, 1, 1.3, 0.6), dark, [0.055, 1.64, -0.143]], [ball(0.018, 1, 1.3, 0.6), dark, [-0.055, 1.64, -0.143]], [cyl(0.07, 0.1, 0.46, 8), L.top, [-0.29, 1.15, -0.04], [0.15, 0, -0.32]], [ball(0.055), skin, [-0.37, 0.92, -0.08]],
+  ];
+  if (!skirt) for (const s of [-0.11, 0.11]) body.push([cyl(0.09, 0.07, 0.4, 8), L.low, [s, 0.22, 0]], [box(0.11, 0.08, 0.24), dark, [s, 0.04, -0.05]]);
+  const cap = (c, k = 1) => [new THREE.SphereGeometry(0.16 * k, 12, 8, 0, 6.29, 0, 1.6), c, [0, 1.655, 0.02], [0.12, 0, 0]];
+  if (L.hair === 'bun') body.push(cap(dark), [ball(0.085), dark, [0, 1.68, 0.16]], [box(0.26, 0.02, 0.02), '#d6b04a', [0, 1.7, 0.18]]); else if (L.hair === 'band') body.push(cap(dark), [cyl(0.158, 0.158, 0.055, 14), '#e9e2d0', [0, 1.7, 0]], [ball(0.09, 1.1, 0.7, 0.6), dark, [0, 1.55, -0.1]]);
+  else if (L.hair === 'straw') body.push(cap(dark), [new THREE.ConeGeometry(0.42, 0.24, 14), '#d6b46a', [0, 1.84, 0]]); else if (L.hair === 'beard') body.push(cap('#eceae4'), [new THREE.ConeGeometry(0.1, 0.36, 8), '#eceae4', [0, 1.42, -0.12], [Math.PI + 0.1, 0, 0]], [cyl(0.02, 0.025, 1.75, 6), '#6d4a34', [-0.42, 0.88, -0.12]]);
+  else if (L.hair === 'scarf') body.push(cap('#f2ece0', 1.06), [ball(0.07), '#f2ece0', [0, 1.62, 0.17]]); else if (L.hair === 'gat') body.push(cap(dark), [cyl(0.4, 0.4, 0.02, 20), '#22242b', [0, 1.76, 0]], [cyl(0.11, 0.14, 0.2, 14), '#22242b', [0, 1.86, 0]]); else if (L.hair === 'helm') body.push(cap('#e2b23a', 1.12), [cyl(0.2, 0.2, 0.025, 16), '#e2b23a', [0, 1.69, -0.02]], [box(0.09, 0.07, 0.06), '#fff6cf', [0, 1.77, -0.16]]);
+  if (p.job === 'smith') body.push([box(0.34, 0.5, 0.03), '#4b382c', [0, 0.85, -0.25]], [box(0.62, 0.16, 0.3), '#4a4f58', [0.75, 0.72, -0.5]], [cyl(0.12, 0.2, 0.5, 8), '#4a4f58', [0.75, 0.4, -0.5]], [cyl(0.36, 0.4, 0.2, 10), '#6d4a34', [0.75, 0.1, -0.5]], [box(0.09, 0.03, 0.6), '#ff9a4a', [0.75, 0.82, -0.5], [0, 0.4, 0]]);
+  if (p.job === 'cook') body.push([box(1.5, 0.08, 0.7), '#8a5f3e', [0, 0.72, -0.8]], ...[-0.65, 0.65].flatMap((x) => [-1.05, -0.55].map((z) => [box(0.07, 0.7, 0.07), '#6d4a34', [x, 0.35, z]])), ...[-0.45, -0.1, 0.25].map((x, i) => [ball(0.13, 1.2, 0.75, 1), ['#f3ead6', '#e9a5a8', '#b8d29a'][i], [x, 0.83, -0.8]]), [cyl(0.15, 0.11, 0.2, 10), '#7d4a2c', [0.58, 0.86, -0.8]]);
+  if (p.job === 'diver') body.push([ball(0.2), '#e07a3a', [0.55, 0.2, -0.2]], [cyl(0.24, 0.18, 0.24, 9), '#a98a58', [0.6, 0.12, 0.3]]);
+  const g = new THREE.Group(), m = new THREE.Mesh(fuse(body), mat); m.castShadow = true; outline(m, 0.016); const arm = new THREE.Group(); arm.position.set(0.23, 1.36, 0); const am = new THREE.Mesh(fuse([[cyl(0.07, 0.1, 0.46, 8), L.top, [0.02, -0.22, 0]], [ball(0.055), skin, [0.02, -0.47, 0]], ...(p.job === 'smith' ? [[cyl(0.02, 0.02, 0.42, 6), '#6d4a34', [0.02, -0.5, -0.16], [Math.PI / 2, 0, 0]], [box(0.13, 0.13, 0.22), '#6d747f', [0.02, -0.5, -0.4]]] : [])]), mat); outline(am, 0.014); arm.add(am);
+  const s = new THREE.Sprite(bang); s.position.y = 2.45; s.scale.set(0.42, 0.62, 1); g.add(m, arm, s); g.scale.setScalar(L.size ?? 1); return { g, arm, bang: s };
+}
+
+/** on: { ruins(), swing(h, i, k), give(job, npc) } */
+export function createFolk(scene, on) {
+  const mat = toon('#ffffff', { vertexColors: true }), bang = (() => { const c = document.createElement('canvas'); c.width = 48; c.height = 72; const x = c.getContext('2d'); x.font = '900 68px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 9; x.lineJoin = 'round'; x.strokeStyle = '#1c1f24'; x.strokeText('!', 24, 38); x.fillStyle = '#ffd05a'; x.fillText('!', 24, 38); return new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false }); })();
+  const towns = {}, away = new THREE.Vector3(1e5, -99, 1e5), still = { x: 0, y: 0 }; let here = '', ally = null, rest = 0, spent = new Set();
+  /** 물도 벽도 아닌 가까운 빈 자리. */
+  const clear = (x, z) => { const list = on.ruins().list.filter((q) => Math.hypot(q.x - x, q.z - z) < 24); for (let r = 0; r < 14; r += 1) for (let a = 0; a < 6.28; a += r ? 0.7 : 7) { const px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r, y = groundAt(px, pz); if (waterAt(px, pz) > y + 0.1 || Math.abs(groundAt(px + 1, pz) - y) > 0.6 || Math.abs(groundAt(px, pz + 1) - y) > 0.6 || list.some((q) => Math.hypot(q.x - px, q.z - pz) < q.r + 1.7)) continue; return [px, pz]; } return [x, z]; };
+  const found = (id) => {
+    const L = LANDS[id], [sx, sz] = L.start, S = L.sights, at = { cook: [sx - 7, sz + 8], smith: [sx + 7.5, sz + 7], ally: [sx + 5.5, sz - 2], sage: [S.mesa[0] + 2, S.mesa[1] + 3], diver: [S.isle2[0] + 3, S.isle2[1] + 3] }; let k = 0, taken = [];
+    return FOLK[id].map((p) => { const [x0, z0] = at[p.job] ?? [sx + (k ? 11 : -11), sz + 14 + k++ * 2]; let [x, z] = clear(x0, z0); if (taken.some((q) => Math.hypot(q[0] - x, q[1] - z) < 2.6)) [x, z] = clear(x + 3.4, z + 2); taken.push([x, z]); const n = { ...p, land: id, home: { x, z }, x, z, y: 0, yaw: yawTo(p.job === 'sage' || p.job === 'diver' ? -x : sx - x, p.job === 'sage' || p.job === 'diver' ? -z : sz - 4 - z), t: rnd(9), go: null, fear: 0 }; n.rest = n.yaw; if (p.job === 'ally') { n.h = createHero(scene, { land() {}, dead() {}, fell() {}, alight() {}, slash: (i) => on.swing(n.h, i, 0.42) }, p.look); n.h.wield(p.look.arm); n.h.bang = new THREE.Sprite(bang); n.h.bang.position.y = 2.6; n.h.bang.scale.set(0.42, 0.62, 1); n.h.root.add(n.h.bang); n.h.pos.set(x, groundAt(x, z), z); n.h.yaw = n.yaw; } else { Object.assign(n, person(p, mat, bang)); scene.add(n.g); } return n; });
+  };
+  const see = (n, v) => { if (n.seen === v) return; n.seen = v; if (n.h) n.h.show(v); else n.g.visible = v; };
+  const F = {
+    get ally() { return ally; }, get list() { return towns[here] ?? []; }, spent,
+    settle(id) { if (here === id) return; for (const n of towns[here] ?? []) if (n !== ally) see(n, false); here = id; towns[id] ??= found(id); for (const n of towns[id]) if (n !== ally) { n.seen = null; see(n, false); if (n.h) { n.h.reset(); n.h.pos.set(n.home.x, groundAt(n.home.x, n.home.z), n.home.z); n.h.yaw = n.rest; } } },
+    /** 새 판: 받은 것도 따라오던 이도 처음으로. */
+    fresh() { spent.clear(); if (ally) F.leave(); },
+    leave() { const n = ally; ally = null; if (!n) return; n.h.reset(); n.h.pos.set(n.home.x, groundAt(n.home.x, n.home.z), n.home.z); n.h.yaw = n.rest; n.seen = null; see(n, false); },
+    join(n) { if (ally) F.leave(); ally = n; rest = 0.5; see(n, true); },
+    /** 따라오던 이를 곁으로 옮긴다. */
+    beside(hero) { if (!ally) return; ally.h.reset(); ally.h.pos.set(hero.pos.x + 2.5, hero.pos.y, hero.pos.z + 1.5); ally.h.fly = hero.fly; ally.h.ground = !hero.fly; },
+    /** 말을 걸 수 있는 가장 가까운 이. */
+    near(p) { let best = null, far = 4.6; for (const n of F.list) { if (n === ally) continue; const d = Math.hypot(n.x - p.x, n.z - p.z) + Math.abs(n.y - p.y) * 0.5; if (d < far) { far = d; best = n; } } return best; },
+    key: (n) => `${n.land}.${n.job}`, has: (n) => n.job !== 'folk' && !spent.has(F.key(n)),
+    update(dt, t, hero, boss, awake, talking, title) {
+      for (const n of F.list) {
+        if (n === ally) continue; const d = Math.hypot(n.x - hero.pos.x, n.z - hero.pos.z), v = !title && d < (n.h ? 60 : 95); see(n, v); if (!v) continue; n.t += dt;
+        const scared = awake && Math.hypot(boss.pos.x - n.x, boss.pos.z - n.z) < 34; n.fear = damp(n.fear, scared && talking !== n ? 1 : 0, 5, dt); let yaw = n.rest, walk = 0;
+        // 이야기꾼들은 어슬렁거린다
+        if (n.job === 'folk' && !scared && talking !== n && d > 5) { if (!n.go && n.t > 4) { n.t = 0; const a = rnd(6.28), x = n.home.x + Math.cos(a) * 4, z = n.home.z + Math.sin(a) * 4; if (Math.abs(groundAt(x, z) - n.y) < 1 && waterAt(x, z) < -50 && !on.ruins().list.some((q) => q.alive && Math.hypot(q.x - x, q.z - z) < q.r + 1)) n.go = [x, z]; } if (n.go) { const x = n.go[0] - n.x, z = n.go[1] - n.z, l = Math.hypot(x, z); if (l < 0.2 || n.t > 6) { n.go = null; n.t = 0; n.rest = n.yaw; } else { walk = 1; n.x += (x / l) * 1.3 * dt; n.z += (z / l) * 1.3 * dt; yaw = yawTo(x, z); } } }
+        if (d < 9 || talking === n) yaw = yawTo(hero.pos.x - n.x, hero.pos.z - n.z); n.yaw += wrap(yaw - n.yaw) * (1 - Math.exp(-6 * dt)); n.y = groundAt(n.x, n.z);
+        if (n.h) { n.h.yaw = n.yaw; n.h.update(dt, still, 0, away, t); n.h.bang.visible = F.has(n); continue; }
+        n.g.position.set(n.x, n.y + (walk ? Math.abs(Math.sin(n.t * 7)) * 0.05 : 0), n.z); n.g.rotation.set(n.fear * 0.35, n.yaw, walk ? Math.sin(n.t * 7) * 0.05 : n.fear * Math.sin(t * 38) * 0.03); const s = n.look.size ?? 1; n.g.scale.set(s, s * (1 - n.fear * 0.3) * (1 + Math.sin(t * 2 + n.home.x) * 0.008), s);
+        n.arm.rotation.set(n.fear > 0.3 ? 2.6 : n.job === 'smith' && talking !== n && d > 5 ? 1.2 + Math.max(0, Math.sin(t * 5)) * 1.1 : talking === n ? 1 + Math.sin(t * 6) * 0.35 : d < 14 && F.has(n) ? 2.7 : 0.1, 0, n.fear > 0.3 ? -0.3 : d < 14 && F.has(n) && talking !== n ? 0.35 + Math.sin(t * 9) * 0.35 : 0.25); n.bang.visible = F.has(n) && n.fear < 0.5; n.bang.position.y = 2.45 + Math.sin(t * 3) * 0.06;
+      }
+      if (!ally) return; const h = ally.h; h.bang.visible = false; see(ally, !title); if (title) return; h.safe = 9; h.hp = 100; h.breath = 1;
+      const sn = Math.sin(hero.yaw), cs = Math.cos(hero.yaw), gx = hero.pos.x + cs * 3.2 + sn * 2.4, gz = hero.pos.z - sn * 3.2 + cs * 2.4, x = gx - h.pos.x, z = gz - h.pos.z, l = Math.hypot(x, z) || 1; if (l > 45 || Math.abs(h.pos.y - hero.pos.y) > 45) F.beside(hero);
+      const fight = awake && Math.hypot(boss.pos.x - h.pos.x, boss.pos.z - h.pos.z) < 75, m = clamp((l - (fight ? 5 : 1.6)) / 3); h.swift = Math.max(hero.swift, l > 12 ? 1.7 : 1.05); if (hero.fly !== h.fly && (hero.fly || l < 14)) h.soar(); if (l > 9 && h.ground && !fight && hero.dashT > 0) h.dash(0); if (!h.fly && !h.swim && h.ground && hero.pos.y - h.pos.y > 2 && l < 6) h.jump();
+      const lift = h.fly ? clamp((hero.pos.y + 0.4 - h.pos.y) / 2, -1, 1) : h.swim ? clamp((hero.pos.y - h.pos.y) / 1.5, -1, 1) : 0; h.update(dt, { x: (x / l) * m, y: (-z / l) * m }, 0, fight ? boss.pos : away, t, h.fly && lift < 0 && hero.fly && h.pos.y < groundAt(h.pos.x, h.pos.z) + 3 ? 0 : lift);
+      rest -= dt; if (fight && rest < 0 && !hero.dead) { h.attack(boss.pos); if (rest < -2.2) rest = 1.3; } ally.x = h.pos.x; ally.z = h.pos.z; ally.y = h.pos.y;
+    },
+  };
+  return F;
+}

@@ -1,6 +1,7 @@
 // 주인공: 흰 도포에 갓을 쓴 젊은 무인. 앞은 -z.
 import * as THREE from '../vendor/three.module.min.js';
 import { ARENA, CROSS, POND, waterAt, clamp, lerp, damp, wrap, yawTo, smooth, toon, shape, Ribbon, groundAt } from './util.js';
+import { armOf, forge } from './arms.js';
 
 export const HERO = { hp: 100, qi: 100, dashes: 3, gourds: 5, speed: 9.5, edge: CROSS + 8, breath: 26, parry: 0.42, guard: 0.95, sky: 70, soar: 20, climb: 9 };
 
@@ -41,6 +42,9 @@ export function createHero(scene, on, dye = {}) {
   shape(new THREE.BoxGeometry(0.15, 0.028, 0.05), gold, sword, { at: [0, 0.14, 0], line: 0.007 }); shape(new THREE.CylinderGeometry(0.018, 0.02, 0.24, 7), red, sword, { at: [0, 0.01, 0], line: 0.007 });
   const tip = limb(sword, [0, 1.25, 0]), mid = limb(sword, [0, 0.35, 0]);
 
+  /** 든 무기를 바꾼다. 처음 드는 것은 이때 만든다. */
+  const kit = { sword: { parts: [{ g: sword }], tip, mid } }, wield = (id) => { const A = armOf(id); if (h.arm === A) return; kit[A.id] ??= forge(A.id, { eR, eL, torso }); for (const k in kit) for (const q of kit[k].parts) q.g.visible = k === A.id; h.arm = A; h.cutT = 0; h.chain = 0; };
+
   // 어검비행: 발밑에 띄워 타는 큰 검
   const board = new THREE.Group(); board.visible = false; root.add(board); const lit = toon('#cfeaf2', { emissive: '#3b8ea6' });
   shape(new THREE.CylinderGeometry(0.27, 0.27, 2.1, 4).rotateX(Math.PI / 2).scale(1, 0.16, 1), lit, board, { at: [0, 0, -0.25], line: 0.018 }); shape(new THREE.ConeGeometry(0.27, 0.75, 4).rotateX(-Math.PI / 2).scale(1, 0.16, 1), lit, board, { at: [0, 0, -1.67], line: 0.018 });
@@ -63,14 +67,16 @@ export function createHero(scene, on, dye = {}) {
     stand: [0.15, 0.22, 0.55, 0.1, -0.2, 0.35, 0, -0.12, 0], run: [-0.5, 0.35, 0.5, -0.4, -0.35, 0.5, -0.32, 0, -0.03], fly: [-0.35, 0.75, 0.3, 0.5, -1.05, 0.35, -0.16, -0.3, -0.13], air: [0.5, 1.1, 0.5, 0.4, -1.2, 0.4, -0.12, 0, 0], dash: [-1, 0.4, 0.2, -1, -0.4, 0.2, -0.75, 0, -0.2],
     guard: [1.5, -0.55, 1.1, 1.45, 0.4, 1.2, 0.05, 0.1, -0.1], palm: [-0.4, 0.4, 0.8, 1.6, 0, 0.05, -0.22, -0.5, -0.12], sky: [3, 0.15, 0.1, 0.9, -0.5, 1.4, 0.12, 0, 0], seal: [1.2, -0.45, 1.5, 1.2, 0.45, 1.5, 0, 0, 0], drink: [0.1, 0.25, 0.4, 1.9, 0.3, 1.8, 0.2, 0, 0], hurt: [-0.6, 0.7, 0.4, -0.5, -0.7, 0.4, 0.4, 0.2, -0.08], dead: [0.6, 1.2, 0.2, 0.6, -1.2, 0.2, 0, 0, -0.72],
   };
+  Object.assign(P, { twin: [1.5, -0.12, 0.06, 1.5, 0.12, 0.06, -0.06, 0, -0.04], rifle: [0.95, -0.1, 0.75, 1.35, 0.62, 0.25, -0.08, -0.2, -0.05], draw: [1.35, 0.75, 1.5, 1.55, -0.1, 0.02, 0, 0.35, -0.04], tube: [1.5, 0.25, 1.35, 1.7, 0.35, 0.8, -0.05, 0, -0.08] }); P.aim = P.palm;
   P.swim = P.fly.slice(); P.tread = P.air.slice();
   const cuts = [[[2.7, 0.9, 0.6, 0.3, -0.6, 0.6, 0.1, -0.8, -0.05], [0.6, -0.9, 0.1, -0.5, -0.6, 0.4, -0.3, 0.9, -0.12]], [[0.9, -1.1, 0.9, 0.2, -0.5, 0.6, -0.1, 1, -0.1], [1.7, 1.3, 0.05, -0.4, -0.7, 0.4, -0.12, -0.8, -0.05]], [[3.2, 0.1, 0.9, 2.6, -0.1, 0.9, 0.3, 0, 0.05], [0.4, -0.1, 0.05, 0.4, 0.1, 0.4, -0.55, 0, -0.22]]];
+  const jab = [[[-0.9, 0.35, 1.3, 0.9, -0.3, 0.9, -0.1, -0.7, -0.12], [1.35, -0.1, 0.1, -0.4, -0.5, 0.5, -0.35, 0.65, -0.18]], [[-0.6, 0.2, 1.4, 1, -0.3, 0.8, -0.05, -0.6, -0.08], [1.55, 0, 0.05, -0.5, -0.5, 0.5, -0.28, 0.6, -0.12]], [[-1.2, 0.5, 1.5, 1.2, -0.2, 0.8, 0.1, -1, -0.16], [1.4, -0.15, 0, -0.7, -0.6, 0.4, -0.5, 0.9, -0.26]]];
   const cur = P.stand.slice(), want = P.stand.slice();
 
   const v3 = () => new THREE.Vector3(), tmp = v3(), side = v3(), wind = new THREE.Vector3(1, 0, 0.35);
   const h = {
     root, pos: root.position, vel: v3(), yaw: 0, hp: HERO.hp, qi: HERO.qi, dashes: HERO.dashes, gourds: HERO.gourds, cd: { palm: 0, bolt: 0, array: 0, guard: 0 },
-    ground: true, jumps: 0, safe: 0, dashT: 0, guardT: -1, castT: 0, cast: '', cutT: 0, cut: 0, chain: 0, queued: 0, stun: 0, dead: false, fly: false, alt: 0, step: 0, swim: false, under: false, breath: 1, hurtT: 0, swift: 1, tip, chest: v3(),
+    ground: true, jumps: 0, safe: 0, dashT: 0, guardT: -1, castT: 0, cast: '', cutT: 0, cut: 0, chain: 0, queued: 0, stun: 0, dead: false, fly: false, alt: 0, step: 0, swim: false, under: false, breath: 1, lung: 1, hurtT: 0, swift: 1, arm: null, wield, tip, chest: v3(),
     reset() { Object.assign(h, { hp: HERO.hp, qi: HERO.qi, dashes: HERO.dashes, gourds: HERO.gourds, yaw: 0, safe: 0, dashT: 0, guardT: -1, castT: 0, cutT: 0, chain: 0, stun: 0, dead: false, fly: false, alt: 0, ground: true, jumps: 0, hurtT: 0, queued: 0 }); for (const k in h.cd) h.cd[k] = 0; h.swim = h.under = false; h.breath = 1; h.pos.set(0, 0, 44); h.vel.set(0, 0, 0); past.forEach((q) => { q.k = 0; }); },
     get parrying() { return h.guardT >= 0 && h.guardT < HERO.parry; }, get guarding() { return h.guardT >= 0; },
     busy() { return h.dead || h.stun > 0; },
@@ -89,7 +95,7 @@ export function createHero(scene, on, dye = {}) {
     mirror(dt, s, late, t) {
       const f = s.flags, k = Math.min(late, 0.3); tmp.set(s.x + s.vx * k, s.y + (f & 1 ? 0 : s.vy * k), s.z + s.vz * k); if (h.pos.distanceToSquared(tmp) > 200) h.pos.copy(tmp); else h.pos.lerp(tmp, 1 - Math.exp(-14 * dt)); h.vel.set(s.vx, s.vy, s.vz); h.yaw += wrap(s.yaw - h.yaw) * (1 - Math.exp(-16 * dt));
       h.ground = Boolean(f & 1); h.fly = Boolean(f & 2); h.swim = Boolean(f & 4); h.under = Boolean(f & 8); h.dead = Boolean(f & 16); h.dashT = f & 32 ? 0.1 : 0; h.guardT = f & 64 ? 0.5 : -1; h.hurtT = f & 128 ? 0.1 : 0; h.hp = s.hp; h.cutT -= dt; h.castT -= dt; const now = { cut: false, pose: '' };
-      if (h.cuts !== s.cuts) { now.cut = h.cuts !== undefined; h.cuts = s.cuts; h.cut = s.cut; h.cutLen = h.cut === 2 ? 0.44 : 0.32; h.cutT = now.cut ? h.cutLen : 0; } if (h.poses !== s.poses) { if (h.poses !== undefined && Object.hasOwn(P, s.pose)) { now.pose = s.pose; h.cast = s.pose; h.castT = 0.5; } h.poses = s.poses; }
+      if (h.cuts !== s.cuts) { now.cut = h.cuts !== undefined; h.cuts = s.cuts; h.cut = s.cut; h.cutLen = h.arm.pace[h.cut]; h.cutT = now.cut ? h.cutLen : 0; } if (h.poses !== s.poses) { if (h.poses !== undefined && Object.hasOwn(P, s.pose)) { now.pose = s.pose; h.cast = s.pose; h.castT = 0.5; } h.poses = s.poses; }
       const gy = groundAt(h.pos.x, h.pos.z); if (h.ground) h.pos.y = damp(h.pos.y, gy, 20, dt); h.alt = h.swim ? Math.max(5, h.pos.y - gy) : Math.max(0, h.pos.y - gy); h.chest.copy(h.pos); h.chest.y += 1.25; animate(dt, t); return now;
     },
     show(v) { root.visible = trail.visible = v; for (const r of [...sashes, ...strings]) { r.mesh.visible = v; r.fresh = true; } },
@@ -102,7 +108,7 @@ export function createHero(scene, on, dye = {}) {
       // (화면 위로 미는 것이 보는 쪽으로 가는 것)
       h.wish = m > 0.1 && !h.busy() ? { x: dx, z: dz } : null;
       if (h.dashT > 0) { /* 경공으로 날아가는 동안은 그대로 */ } else {
-        const slow = h.cutT > 0 || h.castT > 0 ? 0.4 : h.guarding ? 0.35 : 1, sp = h.wish ? (h.fly ? HERO.soar * h.swift * Math.max(slow, 0.7) : h.swim ? 10.5 * lerp(1, h.swift, 0.7) * Math.max(slow, 0.6) : HERO.speed * h.swift * slow) : 0, k = h.swim ? 4 : h.ground ? 13 : h.fly ? 5 : 4.5;
+        const slow = h.castT > 0 ? Math.max(0.4, h.arm.walk - 0.1) : h.cutT > 0 ? h.arm.walk : h.guarding ? 0.35 : 1, sp = h.wish ? (h.fly ? HERO.soar * h.swift * Math.max(slow, 0.7) : h.swim ? 10.5 * lerp(1, h.swift, 0.7) * Math.max(slow, 0.6) : HERO.speed * h.swift * slow) : 0, k = h.swim ? 4 : h.ground ? 13 : h.fly ? 5 : 4.5;
         h.vel.x = damp(h.vel.x, (h.wish?.x ?? 0) * sp, h.stun > 0 ? 3 : k, dt); h.vel.z = damp(h.vel.z, (h.wish?.z ?? 0) * sp, h.stun > 0 ? 3 : k, dt);
         if (h.wish && h.cutT <= 0 && h.castT <= 0 && !h.guarding) h.yaw += wrap(yawTo(dx, dz) - h.yaw) * (1 - Math.exp(-14 * dt));
         if (h.fly) h.vel.y = damp(h.vel.y, lift * 17, 7, dt); else if (h.swim) h.vel.y = damp(h.vel.y, h.dead ? -0.8 : h.breath <= 0 ? 7 : lift * 8 + (h.under ? 0 : 0.6), 3.4, dt); else h.vel.y -= 27 * dt;
@@ -115,14 +121,14 @@ export function createHero(scene, on, dye = {}) {
       if (h.fly) { if (h.pos.y > top) { h.pos.y = h.pos.y - top < 1 ? top : damp(h.pos.y, top, 8, dt); h.vel.y = Math.min(0, h.vel.y); } if (h.pos.y < low + 0.75) { if (lift < 0) { h.fly = false; if (!wet) on.alight(); } else if (h.pos.y > low - 1.5 || !wet) h.pos.y = damp(h.pos.y, low + 0.8, 10, dt); } h.ground = false; h.jumps = 1; }
       // 물: 가슴까지 잠기면 헤엄친다. 머리까지 잠기면 숨이 준다
       const was = h.swim; h.swim = !h.fly && wet && h.pos.y < sea - 0.95; if (h.swim && !was) { h.vel.y *= 0.35; h.jumps = 0; on.splash?.(h.pos, sea); } h.under = (h.swim || h.fly) && h.pos.y + 1.55 < sea;
-      if (h.swim && !h.dead) { if (h.pos.y > sea - 1.12 && h.vel.y > 0) { h.pos.y = Math.min(h.pos.y, sea - 1.05); h.vel.y = 0; } h.ground = false; h.breath = h.under ? Math.max(0, h.breath - dt / HERO.breath) : Math.min(1, h.breath + dt * 0.9); if (h.breath <= 0) { h.hp = Math.max(1, h.hp - 7 * dt); } } else h.breath = Math.min(1, h.breath + dt * 0.9);
+      if (h.swim && !h.dead) { if (h.pos.y > sea - 1.12 && h.vel.y > 0) { h.pos.y = Math.min(h.pos.y, sea - 1.05); h.vel.y = 0; } h.ground = false; h.breath = h.under ? Math.max(0, h.breath - dt / (HERO.breath * h.lung)) : Math.min(1, h.breath + dt * 0.9); if (h.breath <= 0) { h.hp = Math.max(1, h.hp - 7 * dt); } } else h.breath = Math.min(1, h.breath + dt * 0.9);
       h.alt = h.swim ? Math.max(5, h.pos.y - gy) : h.pos.y - gy; if (h.pos.y <= gy) { if (!h.ground && h.vel.y < -4) on.land(); h.pos.y = gy; h.vel.y = Math.max(0, h.vel.y); h.ground = !h.swim; h.jumps = 0; } else if (h.pos.y > gy + 0.05) h.ground = false;
-      if (h.cutT > 0) { h.cutT -= dt; if (!h.cutDone && h.cutT < 0.2) { h.cutDone = true; on.slash(h.cut); } if (h.cutT <= 0 && h.queued > 0) h.attack(foe); } h.queued -= dt; h.sinceCut = (h.sinceCut ?? 9) + dt;
+      if (h.cutT > 0) { h.cutT -= dt; if (!h.cutDone && h.cutT < h.arm.early) { h.cutDone = true; on.slash(h.cut); } if (h.cutT <= 0 && h.queued > 0) h.attack(foe); } h.queued -= dt; h.sinceCut = (h.sinceCut ?? 9) + dt;
       h.chest.copy(h.pos); h.chest.y += 1.25; animate(dt, t);
     },
     attack(foe) {
       if (h.busy() || h.castT > 0 || h.dashT > 0) return false; if (h.cutT > 0) { h.queued = 0.25; return false; }
-      h.chain = h.sinceCut < 0.75 ? (h.chain + 1) % 3 : 0; h.cut = h.chain; h.cutLen = h.cut === 2 ? 0.44 : 0.32; h.cutT = h.cutLen; h.cutDone = false; h.cuts = (h.cuts ?? 0) + 1; h.sinceCut = 0; h.queued = 0; h.guardT = -1; h.face(foe); h.vel.x -= Math.sin(h.yaw) * 5; h.vel.z -= Math.cos(h.yaw) * 5; return true;
+      h.chain = h.sinceCut < Math.max(0.75, h.arm.pace[0] + 0.45) ? (h.chain + 1) % 3 : 0; h.cut = h.chain; h.cutLen = h.arm.pace[h.cut]; h.cutT = h.cutLen; h.cutDone = false; h.cuts = (h.cuts ?? 0) + 1; h.sinceCut = 0; h.queued = 0; h.guardT = -1; h.face(foe); if (h.arm.hold !== 'aim') { h.vel.x -= Math.sin(h.yaw) * 5; h.vel.z -= Math.cos(h.yaw) * 5; } return true;
     },
     soar() { if (h.busy()) return false; h.fly = !h.fly; h.ground = false; h.guardT = -1; h.vel.y = h.fly ? 9 : 0; if (h.fly) h.pos.y += 0.8; return true; },
     jump() { if (h.swim && h.under) return false; if (h.swim) { if (h.busy()) return false; h.vel.y = 13; h.pos.y += 0.4; h.jumps = 1; h.swim = false; on.splash?.(h.pos, POND.water); return true; } if (h.fly || h.busy() || h.jumps >= 2 || h.dashT > 0) return false; h.vel.y = h.jumps ? 10.5 : 11.5; h.jumps++; h.ground = false; h.pos.y += 0.06; h.guardT = -1; return true; },
@@ -138,13 +144,17 @@ export function createHero(scene, on, dye = {}) {
     const sp = Math.hypot(h.vel.x, h.vel.z), going = h.ground ? clamp(sp / HERO.speed) : 0; h.step += sp * dt * 1.35;
     let to = P.stand, rate = 14;
     if (h.dead) { to = P.dead; rate = 6; } else if (h.hurtT > 0) to = P.hurt; else if (h.dashT > 0) { to = P.dash; rate = 30; }
-    else if (h.cutT > 0) { const k = 1 - h.cutT / h.cutLen, c = cuts[h.cut]; for (let i = 0; i < 9; i++) want[i] = lerp(c[0][i], c[1][i], smooth(0.28, 0.62, k)); to = want; rate = 38; }
-    else if (h.guarding) { to = P.guard; rate = 28; } else if (h.castT > 0) { to = P[h.cast]; rate = 24; } else if (h.fly) to = P.fly; else if (h.swim) { const st = Math.sin(t * (sp > 2 ? 5 : 2.2)); if (sp > 2) { P.swim.splice(0, 9, 1.75 + st * 1.25, 0.55 - st * 0.4, 0.35 - st * 0.3, 1.75 + st * 1.25, -0.55 + st * 0.4, 0.35 - st * 0.3, 0.25, 0, 0); to = P.swim; } else { P.tread.splice(0, 9, 0.7, 0.8 + st * 0.35, 0.7, 0.7, -0.8 - st * 0.35, 0.7, 0, 0, 0); to = P.tread; } } else if (!h.ground) to = P.air; else if (going > 0.15) to = P.run;
+    else if (h.cutT > 0 && h.arm.hold === 'aim') { to = P[h.arm.pose]; rate = 34; }
+    else if (h.cutT > 0) { const k = 1 - h.cutT / h.cutLen, c = (h.arm.hold === 'thrust' ? jab : cuts)[h.cut]; for (let i = 0; i < 9; i++) want[i] = lerp(c[0][i], c[1][i], smooth(0.28, 0.62, k)); to = want; rate = 38; }
+    else if (h.guarding) { to = P.guard; rate = 28; } else if (h.castT > 0) { to = P[h.cast === 'aim' ? h.arm.pose ?? 'palm' : h.cast]; rate = 24; } else if (h.fly) to = P.fly; else if (h.swim) { const st = Math.sin(t * (sp > 2 ? 5 : 2.2)); if (sp > 2) { P.swim.splice(0, 9, 1.75 + st * 1.25, 0.55 - st * 0.4, 0.35 - st * 0.3, 1.75 + st * 1.25, -0.55 + st * 0.4, 0.35 - st * 0.3, 0.25, 0, 0); to = P.swim; } else { P.tread.splice(0, 9, 0.7, 0.8 + st * 0.35, 0.7, 0.7, -0.8 - st * 0.35, 0.7, 0, 0, 0); to = P.tread; } } else if (!h.ground) to = P.air; else if (going > 0.15) to = P.run;
+    const ready = h.arm.hold === 'aim' && (h.sinceCut < 1.1 || h.cutT > 0 || (h.castT > 0 && h.cast === 'aim')); if (ready && (to === P.stand || to === P.run || to === P.air || to === P.fly)) { to = P[h.arm.pose]; rate = 20; }
     for (let i = 0; i < 9; i++) cur[i] = damp(cur[i], to[i], rate, dt);
     const s = Math.sin(h.step), w = to === P.run ? going : 0, br = Math.sin(t * 2.2) * 0.02;
     aR.rotation.set(cur[0] - s * 0.35 * w, 0, cur[1]); eR.rotation.x = cur[2]; aL.rotation.set(cur[3] + s * 0.7 * w, 0, cur[4]); eL.rotation.x = cur[5];
     torso.rotation.set(cur[6] + br, cur[7] + s * 0.12 * w, 0); head.rotation.set(-cur[6] * 0.75, -cur[7] * 0.8, 0);
     body.position.y = 0.95 + cur[8] + Math.abs(Math.cos(h.step)) * 0.06 * w; body.rotation.x = damp(body.rotation.x, h.dead ? 1.35 : h.fly ? -0.022 * Math.min(sp, 16) : h.swim ? -clamp(sp / 8) * (1.3 - clamp(h.vel.y * 0.12, -0.7, 0.9)) : 0, 6, dt);
+    // 총과 창은 팔이 어디 있든 앞을 본다
+    for (const q of kit[h.arm.id].parts) if (q.side) { const T = torso.rotation.x + body.rotation.x + (q.side === 'R' ? cur[0] - s * 0.35 * w + cur[2] : q.side === 'L' ? cur[3] + s * 0.7 * w + cur[5] : 0); q.tilt = damp(q.tilt ?? 0, q.kind === 'gun' ? (ready ? 0 : q.side === 'T' ? 0 : -0.75) : q.kind === 'pole' ? (h.cutT > 0 || h.castT > 0 ? 0.04 : 1.05) : 0, 16, dt); q.g.rotation.x = (q.kind === 'gun' ? Math.PI / 2 : q.kind === 'pole' ? -Math.PI / 2 : 0) + q.tilt - T; }
     board.visible = h.fly; if (h.fly) { body.position.y += Math.sin(t * 2.6) * 0.04; board.position.y = -0.08 + Math.sin(t * 2.6) * 0.04; board.rotation.set(-body.rotation.x * 0.5 + clamp(h.vel.y * 0.025, -0.3, 0.3), 0, Math.sin(t * 1.9) * 0.05); }
     const low = -cur[8], kick = h.swim ? Math.sin(t * (sp > 2 ? 9 : 4)) * (sp > 2 ? 0.42 : 0.3) : 0, air = h.ground || h.dead || h.fly || h.swim ? 0 : 1, split = h.cutT > 0 ? 0.45 : h.fly ? 0.38 : 0;
     lL.rotation.x = damp(lL.rotation.x, s * 0.95 * going + air * 0.8 + low * 2.2 + split + kick, 20, dt); lR.rotation.x = damp(lR.rotation.x, -s * 0.95 * going - air * 0.25 + low * 1.2 - split - kick, 20, dt);
@@ -161,9 +171,9 @@ export function createHero(scene, on, dye = {}) {
     side.set(c, 0, -n);
     sashes.forEach((b, i) => { torso.localToWorld(tmp.set(-0.12 + i * 0.05, 0.05, 0.17)); b.update(tmp, side, wind, dt); }); strings.forEach((b, i) => { head.localToWorld(tmp.set((i ? 1 : -1) * 0.12, 0.05, -0.03)); b.update(tmp, side, wind, dt); });
     // 검의 잔상
-    const live = h.cutT > 0 && h.cutT < h.cutLen * 0.78; for (let i = TN - 1; i > 0; i--) { past[i].a.copy(past[i - 1].a); past[i].b.copy(past[i - 1].b); past[i].k = past[i - 1].k; }
-    tip.getWorldPosition(past[0].a); mid.getWorldPosition(past[0].b); past[0].k = live ? 1 : 0;
+    const edge = kit[h.arm.id], live = edge.tip && h.cutT > 0 && h.cutT < h.cutLen * 0.78; for (let i = TN - 1; i > 0; i--) { past[i].a.copy(past[i - 1].a); past[i].b.copy(past[i - 1].b); past[i].k = past[i - 1].k; }
+    (edge.tip ?? tip).getWorldPosition(past[0].a); (edge.mid ?? mid).getWorldPosition(past[0].b); past[0].k = live ? 1 : 0;
     past.forEach((q, i) => { tp.setXYZ(i * 2, q.a.x, q.a.y, q.a.z); tp.setXYZ(i * 2 + 1, q.b.x, q.b.y, q.b.z); const k = q.k * (1 - i / TN); ta.setX(i * 2, k); ta.setX(i * 2 + 1, k * 0.15); }); tp.needsUpdate = ta.needsUpdate = true;
   }
-  h.reset(); return h;
+  wield('sword'); h.reset(); return h;
 }

@@ -29,11 +29,14 @@ button:focus-visible { outline: 3px solid var(--red); outline-offset: 3px; }
 #foe b { font: 400 19px/1.2 var(--title); } #foe .bar { height: 13px; margin-top: 3px; } #poise { height: 7px !important; width: 62%; margin: 3px auto 0 !important; } #poise i { background: var(--gold); }
 #sys { position: absolute; right: max(12px, env(safe-area-inset-right)); top: 10px; pointer-events: auto; }
 #sys { display: flex; gap: 8px; } #sys #lockBtn { width: 58px; border-radius: 22px; font-weight: 700; font-size: 14px; }
+#sys #armBtn { width: auto; padding: 0 12px 0 9px; border-radius: 22px; display: flex; align-items: center; gap: 5px; font-weight: 700; font-size: 14px; white-space: nowrap; } #armBtn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+#talk { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); width: min(370px, 42vw); display: grid; grid-template-columns: 1fr auto; gap: 3px 10px; text-align: left; padding: 10px 14px; background: var(--paper); color: var(--ink); text-shadow: none; box-shadow: 0 0 0 2.5px var(--ink), 0 6px 16px rgba(20, 12, 4, .45); pointer-events: auto; touch-action: none; visibility: hidden; line-height: 1.4; } #talk > * { pointer-events: none; } #talk b { font: 400 19px/1.3 var(--title); color: var(--red); } #talk i { font: 700 14px/1.7 var(--text); grid-area: 1 / 2; } #talk span { grid-column: 1 / -1; font-size: 15px; } #talk span:empty { display: none; } #talk kbd { position: absolute; right: -6px; top: -9px; min-width: 21px; padding: 3px 5px; border-radius: 5px; background: var(--ink); color: var(--paper); font: 700 13px/1 var(--text); text-align: center; }
+[data-mode=keys] #talk { bottom: 112px; } [data-mode=touch] #talk { left: 46%; width: min(370px, 39vw); }
 #sys button { width: 44px; height: 44px; border-radius: 50%; background: rgba(24, 20, 18, .55); display: grid; place-items: center; }
 #say { position: absolute; left: 50%; top: 25%; transform: translate(-50%, -50%); white-space: nowrap; font: 400 clamp(26px, 5vw, 46px)/1.1 var(--title); opacity: 0; transition: opacity .3s; text-shadow: 0 2px 10px rgba(20, 10, 4, .8); }
 #say.on { opacity: 1; animation: ink .35s; } #say.gold { color: var(--gold); } #say.red { color: #ff8a66; }
 @keyframes ink { from { transform: translate(-50%, -50%) scale(1.35); opacity: 0; } }
-#combo { position: absolute; left: max(16px, env(safe-area-inset-left)); top: 96px; font: 400 25px/1 var(--title); color: var(--gold); }
+#combo { position: absolute; left: max(16px, env(safe-area-inset-left)); top: 71px; font: 400 23px/1 var(--title); color: var(--gold); }
 #numbers b { position: absolute; opacity: 0; font: 400 21px/1 var(--title); color: #fff6e0; }
 #numbers .up { animation: rise .8s ease-out; } #numbers .big { font-size: 31px; color: #dff6ff; } #numbers .gold { font-size: 33px; color: var(--gold); } #numbers .qi { color: #9fe8f5; } #numbers .heal { color: #b9f3b3; }
 @keyframes rise { 0% { opacity: 0; transform: translate(-50%, 0) scale(1.5); } 18% { opacity: 1; transform: translate(-50%, -8px); } 100% { opacity: 0; transform: translate(-50%, -52px); } }
@@ -50,6 +53,7 @@ button:focus-visible { outline: 3px solid var(--red); outline-offset: 3px; }
 #pick [aria-pressed=true] { background: #ffe7a8; } #pick .aim { background: var(--red); color: #fff6e4; } #pick .aim i { color: #ffe0b8; }
 
 @media (max-width: 700px) { #pick { grid-template-columns: repeat(3, 1fr); } }
+#pick[data-n="2"] { grid-template-columns: 1fr 1fr; width: min(330px, calc(100vw - 16px)); }
 
 /* 무공 단추 */
 #acts button { --s: 58px; position: absolute; pointer-events: auto; touch-action: none; width: var(--s); height: var(--s); border-radius: 50%; padding: 0; display: grid; place-items: center; align-content: center; color: var(--ink); text-shadow: none; background: radial-gradient(circle at 38% 30%, #fff8e6, #e6d2a6); box-shadow: 0 0 0 2.5px var(--ink), 0 3px 9px rgba(20, 12, 4, .45); font: 700 13px/1 var(--text); }
@@ -73,7 +77,7 @@ button:focus-visible { outline: 3px solid var(--red); outline-offset: 3px; }
 [data-mode=keys] #stick { display: none; }
 [data-mode=keys] #acts { position: absolute; right: 26px; bottom: 24px; display: flex; gap: 14px; align-items: end; } [data-mode=keys] #acts button { position: relative; --s: 62px; } [data-mode=keys] #acts .attack { --s: 62px; font-size: 13px; }
 @media (max-height: 350px) { [data-mode=touch] #acts { transform: scale(.86); transform-origin: right bottom; } }
-@media (orientation: portrait) { #mates { top: 178px; } #me { width: 46vw; } #foe { top: 74px; width: 84vw; } #combo { top: 146px; } [data-mode=touch] #acts { bottom: 26px; } #stick { left: 26px; bottom: 60px; } }
+@media (orientation: portrait) { #mates { top: 178px; } #me { width: 41vw; } [data-mode] #talk { left: 50%; bottom: 312px; width: 88vw; } [data-mode=keys] #talk { bottom: 112px; } #foe { top: 74px; width: 84vw; } #combo { top: 140px; } [data-mode=touch] #acts { bottom: 26px; } #stick { left: 26px; bottom: 60px; } }
 @media (max-width: 380px) { [data-mode=touch] #acts { transform: scale(.88); transform-origin: right bottom; } }
 
 /* 표지와 알림판 */
@@ -115,10 +119,11 @@ h1 { margin: 0; font: 400 clamp(60px, 11vw, 124px)/.95 var(--title); } h2 { marg
     <button class="fly" data-act="fly" aria-label="어검비행"><svg viewBox="0 0 24 24"><path d="M21 5 7 15M9 11l4 6M8 14l-5 4M14 4c-3 0-5 1-7 3M20 12c-1 3-3 5-6 6"/></svg><span>비행</span><kbd>G</kbd></button>
     <button class="dash" data-act="dash" aria-label="경공"><svg viewBox="0 0 24 24"><path d="M3 8h9M2 13h8M4 18h7M13 6l6 6-6 6"/></svg>경공<kbd>⇧</kbd></button>
     <button class="guard" data-act="guard" aria-label="호신강기"><svg viewBox="0 0 24 24"><path d="M12 3c3 2 5 2.500 8 2.500 0 8-2 12.500-8 15.500-6-3-8-7.500-8-15.500C7 5.500 9 5 12 3z"/></svg>호신<kbd>C</kbd></button>
-    <button class="attack" data-act="attack" aria-label="검기"><svg viewBox="0 0 24 24"><path d="M20 4 9 15M7 13l4 4M8.500 15.500 4 20M20 4l-1 5M20 4l-5 1"/></svg>검기<kbd>J</kbd></button>
+    <button class="attack" data-act="attack" aria-label="검기"><svg viewBox="0 0 24 24"><path d="M20 4 9 15M7 13l4 4M8.500 15.500 4 20M20 4l-1 5M20 4l-5 1"/></svg><span>검기</span><kbd>J</kbd></button>
   </div>
   <div id="pick" role="group" aria-label="무공 고르기" hidden><button data-pick="0"></button><button data-pick="1"></button><button data-pick="2"></button><button data-pick="3"></button><button data-pick="4"></button><button data-pick="5"></button></div>
-  <div id="sys"><button id="lockBtn" data-act="lock" aria-label="겨냥 바꾸기">고정</button><button id="pauseBtn" data-act="pause" aria-label="멈춤"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button></div>
+  <button id="talk" data-act="talk"><b></b><span></span><i></i><kbd>B</kbd></button>
+  <div id="sys"><button id="armBtn" data-act="weapon">검</button><button id="lockBtn" data-act="lock" aria-label="겨냥 바꾸기">고정</button><button id="pauseBtn" data-act="pause" aria-label="멈춤"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button></div>
 </div>
 
 <div id="veil"><b></b><span></span></div>
@@ -129,11 +134,11 @@ h1 { margin: 0; font: 400 clamp(60px, 11vw, 124px)/.95 var(--title); } h2 { marg
   <p id="story"></p>
   <div class="levels" role="group" aria-label="경지"><button data-level="easy">유람</button><button data-level="normal">강호</button><button data-level="hard">고수</button></div>
   <div class="starts"><button class="go" id="start">싸우러 가기</button><button class="go" id="party" hidden>함께 싸우기</button></div><p id="partyLine"></p>
-  <dl class="how forTouch"><dt>왼쪽</dt><dd>누른 자리에서 밀어 걷기</dd><dt>오른쪽</dt><dd>빈 곳을 끌어 둘러보기</dd><dt>호신</dt><dd>금빛이 번쩍일 때 눌러 받아치기</dd><dt>무공</dt><dd>장풍, 낙뢰, 검진을 꾹 누르면 종류 고르기</dd><dt>비행</dt><dd>검을 타고 날기, 물에서는 잠수로 내려가기</dd></dl>
-  <dl class="how forKeys"><dt>W A S D</dt><dd>걷기, 마우스로 둘러보기</dd><dt>왼쪽 클릭</dt><dd>검기, 누르고 있으면 이어 베기</dd><dt>오른쪽 클릭</dt><dd>호신: 금빛이 번쩍일 때 받아치기</dd><dt>G</dt><dd>검 타고 날기, 스페이스 상승, X 하강</dd><dt>Q E R</dt><dd>무공, 꾹 누르면 종류 고르기 (1~6)</dd><dt>P / T</dt><dd>멈춤 / 겨냥 고정 바꾸기</dd></dl>
+  <dl class="how forTouch"><dt>왼쪽</dt><dd>누른 자리에서 밀어 걷기</dd><dt>오른쪽</dt><dd>빈 곳을 끌어 둘러보기</dd><dt>호신</dt><dd>금빛이 번쩍일 때 눌러 받아치기</dd><dt>무공</dt><dd>꾹 누르면 종류 고르기. 무기는 위쪽 단추</dd><dt>비행</dt><dd>검을 타고 날기, 물에서는 잠수로 내려가기</dd></dl>
+  <dl class="how forKeys"><dt>W A S D</dt><dd>걷기, 마우스로 둘러보기</dd><dt>왼쪽 클릭</dt><dd>검기, 누르고 있으면 이어 베기</dd><dt>오른쪽 클릭</dt><dd>호신: 금빛이 번쩍일 때 받아치기</dd><dt>G</dt><dd>검 타고 날기, 스페이스 상승, X 하강</dd><dt>Q E R</dt><dd>무공, 꾹 누르면 종류 고르기</dd><dt>1~6 / B</dt><dd>무기 바꾸기 / 말 걸기</dd><dt>P / T</dt><dd>멈춤 / 겨냥 고정 바꾸기</dd></dl>
   <p class="credit">patch의 〈Small Magic〉에 바치는 오마주로 새로 만든 게임입니다.</p>
 </div></section>
-<section class="page" id="paused"><div class="sheet"><h2>숨 고르기</h2><p>붉은 원은 내려칠 자리입니다. 경공으로 빠져나오거나, 금빛이 번쩍일 때 호신으로 받아치세요. 번지는 고리는 뛰어넘습니다. 땅으로 꺼진 여장군은 벨 수 없으니 솟을 자리를 벗어나세요. 무공 단추를 꾹 누르면 다른 무공으로 바꿉니다. 싸움터 밖에는 바다, 산, 절벽, 계곡이 있고 빛기둥마다 영약이 있습니다. 끝까지 가면 옆 지역의 상대가 기다립니다. 쓰러져도 유람에서는 두 번, 강호에서는 한 번 다시 일어섭니다. 장독을 깨면 체력이 조금 돌아옵니다. 위쪽 단추를 ‘자유’로 바꾸면 보는 쪽을 벱니다.</p><button class="go" id="resume">이어서 싸우기</button><button class="plain" id="mute">소리 끄기</button><button class="plain toTitle">처음 화면으로</button></div></section>
+<section class="page" id="paused"><div class="sheet"><h2>숨 고르기</h2><p>붉은 원은 내려칠 자리입니다. 경공으로 빠져나오거나, 금빛이 번쩍일 때 호신으로 받아치세요. 번지는 고리는 뛰어넘습니다. 땅으로 꺼진 여장군은 벨 수 없으니 솟을 자리를 벗어나세요. 무공 단추를 꾹 누르면 다른 무공으로 바꿉니다. 위쪽 단추로 무기를 바꾸면 무공도 달라집니다. 머리 위에 느낌표가 뜬 사람에게 말을 걸면 도와줍니다. 싸움터 밖에는 바다, 산, 절벽, 계곡이 있고 빛기둥마다 영약이 있습니다. 끝까지 가면 옆 지역의 상대가 기다립니다. 쓰러져도 유람에서는 두 번, 강호에서는 한 번 다시 일어섭니다. 장독을 깨면 체력이 조금 돌아옵니다. 위쪽 단추를 ‘자유’로 바꾸면 보는 쪽을 벱니다.</p><button class="go" id="resume">이어서 싸우기</button><button class="plain" id="mute">소리 끄기</button><button class="plain toTitle">처음 화면으로</button></div></section>
 <section class="page" id="end"><div class="sheet"><h2 id="endTitle"></h2><p id="endLine"></p><dl id="endStats"></dl><button class="go" id="next" hidden></button><button class="plain" id="roam" hidden>걸어서 둘러보기</button><button class="go" id="again">다시 싸우기</button><button class="plain toTitle">처음 화면으로</button></div></section>
 <section class="page" id="error"><div class="sheet"><h2>장승을 세우지 못했습니다</h2><p>이 브라우저에서 3D(WebGL)를 쓸 수 없습니다. 크롬이나 사파리 최신판에서 다시 열어 주세요.</p></div></section>
 <script type="module" src="./src/main.js"></script>

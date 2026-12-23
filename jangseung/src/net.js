@@ -8,7 +8,7 @@ const RATE = 1 / 15, STALE = 6000, r2 = (v) => Math.round(v * 100) / 100;
 /** 남이 보낸 것은 믿지 않는다: 쓸 것만 골라 틀에 맞춘다. */
 function read(j) {
   if (!j || typeof j !== 'object') return null; const p = Array.isArray(j.p) ? j.p : [], c = Array.isArray(j.c) ? j.c : [], b = j.b && typeof j.b === 'object' ? j.b : null;
-  return { on: j.on === 1, t0: num(j.t0, 0, 1e15), land: word(j.l), key: word(j.k), level: word(j.lv), x: num(p[0]), y: num(p[1]), z: num(p[2]), vx: num(p[3], -60, 60), vy: num(p[4], -60, 60), vz: num(p[5], -60, 60), yaw: num(p[6], -10, 10), flags: num(p[7], 0, 255) | 0, hp: num(j.hp, 0, 100), cuts: num(c[0], 0, 1e9), cut: num(c[1], 0, 2) | 0, poses: num(c[2], 0, 1e9), pose: word(c[3]), dealt: num(j.d?.[0], 0, 1e7), poise: num(j.d?.[1], 0, 1e7),
+  return { on: j.on === 1, t0: num(j.t0, 0, 1e15), land: word(j.l), key: word(j.k), level: word(j.lv), x: num(p[0]), y: num(p[1]), z: num(p[2]), vx: num(p[3], -60, 60), vy: num(p[4], -60, 60), vz: num(p[5], -60, 60), yaw: num(p[6], -10, 10), flags: num(p[7], 0, 255) | 0, arm: word(j.w) || 'sword', hp: num(j.hp, 0, 100), cuts: num(c[0], 0, 1e9), cut: num(c[1], 0, 2) | 0, poses: num(c[2], 0, 1e9), pose: word(c[3]), dealt: num(j.d?.[0], 0, 1e7), poise: num(j.d?.[1], 0, 1e7),
     boss: b && { n: num(b.n, 0, 1e9), s: word(b.s), m: word(b.m), sd: num(b.sd, 0, 1e9) | 0, x: num(b.x), y: num(b.y), z: num(b.z), w: num(b.w, -1e4, 1e4), ph: b.ph === 2 ? 2 : 1, hp: num(b.hp, 0, 1e6), po: num(b.po, 0, 100), tg: word(b.tg), e: num(b.e, 0, 1e6) } };
 }
 

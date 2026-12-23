@@ -2,7 +2,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { clamp, lerp, rnd, smooth, groundAt, toon, outline } from './util.js';
 
-const svg = (d) => `<svg viewBox="0 0 24 24">${d.split('|').map((p) => `<path d="${p}"/>`).join('')}</svg>`;
+export const svg = (d) => `<svg viewBox="0 0 24 24">${d.split('|').map((p) => `<path d="${p}"/>`).join('')}</svg>`;
 export const ARTS = {
   palm: [
     { id: 'jang', name: '장풍', line: '멀리 날아가 크게 터진다', qi: 25, cd: 4, icon: svg('M7 13V7M10 12V4.500M13 12V4.500M16 13V6.500M7 13c-2-2-4-1-3 .5L8 19c2 2 8 2 8-3v-3|M19 8c2 3 2 6 0 9') },
