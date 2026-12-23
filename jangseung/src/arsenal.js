@@ -6,6 +6,7 @@ import { clamp, lerp, rnd, smooth, groundAt, waterAt, toon, shape } from './util
 export function createArsenal(scene, g) {
   const { hero, fx } = g, V = () => new THREE.Vector3(), tmp = V(), tmp2 = V(), Z = V(), play = (n) => g.sound.play(n);
   const add = (color, opacity = 1) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+  const TAIL = { arrow: ['#ffb860', 0.16], lance: ['#4fd2ee', 0.4], missile: ['#ff8a3a', 0.3], sun: ['#ffb03a', 1.3], can: ['#c9d2a0', 0.12] }, tail = (kind, p, size) => TAIL[kind] ? fx.flair.tail(p, TAIL[kind][0], TAIL[kind][1] * size) : null;
   const M = { shot: add('#ffe6a0'), lance: add('#8fe9ff', 0.9), core: add('#ffffff'), shaft: add('#ffd08a', 0.9), wood: toon('#7a4a2c'), steel: toon('#dfe9ee', { emissive: '#4d6a78' }), olive: toon('#59663f'), dark: toon('#2b2e36'), iron: toon('#7d8590'), red: toon('#b3322a', { emissive: '#7a1c10' }), white: toon('#f1ede2') };
   const mesh = (geo, m, into, at = [0, 0, 0]) => { const q = new THREE.Mesh(geo, m); q.position.set(...at); into.add(q); return q; }, group = (f) => { const q = new THREE.Group(); f(q); return q; }, along = (geo) => geo.rotateX(Math.PI / 2);
   // 앞은 +z
@@ -26,17 +27,17 @@ export function createArsenal(scene, g) {
     laser: () => group((q) => { mesh(new THREE.CylinderGeometry(1.5, 1.5, 160, 16, 1, true), M.core, q, [0, 80, 0]); mesh(new THREE.CylinderGeometry(3.4, 3.4, 160, 18, 1, true), add('#5fd0ff', 0.42), q, [0, 80, 0]); mesh(new THREE.CylinderGeometry(5.4, 5.4, 160, 18, 1, true), add('#3a8cff', 0.16), q, [0, 80, 0]); }),
   };
   const pools = {}, live = [], jobs = [];
-  const take = (kind, max = 26) => { const P = pools[kind] ??= []; let m = P.find((q) => !q.visible); if (!m) { if (P.length >= max) { m = P[0]; P.push(P.shift()); const i = live.findIndex((s) => s.m === m); if (i >= 0) live.splice(i, 1); } else { m = make[kind](); m.traverse((o) => { o.frustumCulled = false; }); scene.add(m); P.push(m); } } m.visible = true; m.scale.setScalar(1); m.rotation.set(0, 0, 0); return m; };
+  const take = (kind, max = 26) => { const P = pools[kind] ??= []; let m = P.find((q) => !q.visible); if (!m) { if (P.length >= max) { m = P[0]; P.push(P.shift()); const i = live.findIndex((s) => s.m === m); if (i >= 0) { fx.flair.drop(live[i].tail); live.splice(i, 1); } } else { m = make[kind](); m.traverse((o) => { o.frustumCulled = false; }); scene.add(m); P.push(m); } } m.visible = true; m.scale.setScalar(1); m.rotation.set(0, 0, 0); return m; };
   /** 곧게 날아가 닿을 자리에서 hit을 부른다. */
-  const fly = (kind, from, to, speed, hit, { pass = null, trail = null, size = 1 } = {}) => { const m = take(kind); m.position.copy(from); m.scale.setScalar(size); m.lookAt(to); live.push({ m, dir: V().copy(to).sub(from).normalize(), left: from.distanceTo(to), speed, hit, pass, trail }); };
+  const fly = (kind, from, to, speed, hit, { pass = null, trail = null, size = 1 } = {}) => { const m = take(kind); m.position.copy(from); m.scale.setScalar(size); m.lookAt(to); live.push({ m, dir: V().copy(to).sub(from).normalize(), left: from.distanceTo(to), speed, hit, pass, trail, tail: tail(kind, from, size) }); };
   /** 포물선으로 던진다. */
-  const lob = (kind, from, to, T, h, hit, size = 1) => { const m = take(kind); m.position.copy(from); m.scale.setScalar(size); live.push({ m, a: V().copy(from), b: V().copy(to), T, h, t: 0, hit }); };
+  const lob = (kind, from, to, T, h, hit, size = 1) => { const m = take(kind); m.position.copy(from); m.scale.setScalar(size); live.push({ m, a: V().copy(from), b: V().copy(to), T, h, t: 0, hit, tail: tail(kind, from, size) }); };
   /** 살아 있는 상대를 쫓아간다. */
-  const seek = (kind, from, vel, speed, hit, { trail = null, size = 1, late = 0.2, to = null } = {}) => { const m = take(kind); m.position.copy(from); m.scale.setScalar(size); live.push({ m, v: V().copy(vel), speed, late, t: 0, hit, trail, to: to ?? g.target(from, 45, 1.5).clone(), off: V().set(rnd(1.6, -1.6), rnd(2, -1.5), rnd(1.6, -1.6)) }); };
+  const seek = (kind, from, vel, speed, hit, { trail = null, size = 1, late = 0.2, to = null } = {}) => { const m = take(kind); m.position.copy(from); m.scale.setScalar(size); live.push({ m, v: V().copy(vel), speed, late, t: 0, hit, trail, tail: tail(kind, from, size), to: to ?? g.target(from, 45, 1.5).clone(), off: V().set(rnd(1.6, -1.6), rnd(2, -1.5), rnd(1.6, -1.6)) }); };
   /** T초 동안 매 걸음 f(dt, 지난 시간)를 부른다. */
   const during = (T, f, end = null) => { const j = { t: 0, T, f, end, tag: '' }; jobs.push(j); return j; };
   const smoke = (p) => { if (Math.random() < 0.8) fx.emit(p, Z.set(rnd(0.6, -0.6), rnd(0.8), rnd(0.6, -0.6)), { life: rnd(0.8, 0.4), size: 0.7, grow: 1.8, color: '#d9d2c4', add: false, alpha: 0.45, drag: 1 }); fx.emit(p, Z.set(0, 0, 0), { life: 0.1, size: 1.1, color: '#ffb347' }); }, glow = (color, s = 0.6) => (p) => fx.emit(p, Z.set(0, 0, 0), { life: 0.28, size: s, color });
-  const blast = (p, r, dmg, poise, { color = '#ff9a3a', n = 18, pad = r * 0.5 } = {}) => { play('boom'); g.shake(clamp(r * 0.09, 0.2, 0.9)); fx.flash(p, color, r * 3.6); fx.sparks(p, n, '#ffd27a', 9 + r, 0.45); const gy = groundAt(p.x, p.z); g.wreck(p.x, p.z, r, 4 + r * 0.5, p.y); if (p.y < gy + r * 0.8) { fx.dust({ x: p.x, y: gy + 0.3, z: p.z }, Math.round(6 + r), r * 0.5, 2.4); fx.debris({ x: p.x, y: gy, z: p.z }, Math.round(4 + r * 0.7), 9, 0.4); g.pit(p.x, p.z, r * 0.8, 0.5); g.splash(p, r * 0.5); } if (dmg && (g.reach(p, pad) || (g.locked() && g.reach(near(p, g.aim(V()), pad), pad)))) { g.strike(dmg, poise, p.clone(), { cls: 'big', n: 12, color: '#ffd27a' }); return true; } return false; };
+  const blast = (p, r, dmg, poise, { color = '#ff9a3a', n = 18, pad = r * 0.5 } = {}) => { play('boom'); g.shake(clamp(r * 0.09, 0.2, 0.9)); fx.flash(p, color, r * 3.6); if (r < 3.4) fx.flair.nova(p, r * 0.75, color, 0.5); fx.sparks(p, n, '#ffd27a', 9 + r, 0.45); const gy = groundAt(p.x, p.z); g.wreck(p.x, p.z, r, 4 + r * 0.5, p.y); if (p.y < gy + r * 0.8) { fx.dust({ x: p.x, y: gy + 0.3, z: p.z }, Math.round(6 + r), r * 0.5, 2.4); fx.debris({ x: p.x, y: gy, z: p.z }, Math.round(4 + r * 0.7), 9, 0.4); g.pit(p.x, p.z, r * 0.8, 0.5); g.splash(p, r * 0.5); } if (dmg && (g.reach(p, pad) || (g.locked() && g.reach(near(p, g.aim(V()), pad), pad)))) { g.strike(dmg, poise, p.clone(), { cls: 'big', n: 12, color: '#ffd27a' }); return true; } return false; };
   const floor = (x, z) => Math.max(groundAt(x, z), waterAt(x, z)), muzzle = (h, side = 0.2, d = 1.1, y = 0.1) => V().set(h.chest.x - Math.sin(h.yaw) * d + Math.cos(h.yaw) * side, h.chest.y + y, h.chest.z - Math.cos(h.yaw) * d - Math.sin(h.yaw) * side);
   const burst = (p, s = 0.9) => { fx.emit(p, Z.set(0, 0, 0), { life: 0.07, size: s, color: '#ffe9a0' }); }, near = (from, to, r) => { const l = from.distanceTo(to); return l > r ? to.clone().sub(from).multiplyScalar(r / l).add(from) : to; }, spot = (d = 26) => { return g.locked() ? g.front(g.aim(V())) : g.target(hero.chest, d, 0.4).clone(); };
 
@@ -91,15 +92,15 @@ export function createArsenal(scene, g) {
   /** 같은 것을 다시 부르면 앞의 것은 거둔다. */
   function cut(tag) { for (let i = jobs.length - 1; i >= 0; i--) if (jobs[i].tag === tag) jobs.splice(i, 1); }
   return {
-    run, basic, make,
-    clear() { live.length = jobs.length = 0; for (const k in pools) for (const m of pools[k]) m.visible = false; },
+    run, basic, make, kit: { take, fly, lob, seek, during, blast, spot, floor, muzzle, smoke },
+    clear() { for (const s of live) fx.flair.drop(s.tail); live.length = jobs.length = 0; for (const k in pools) for (const m of pools[k]) m.visible = false; },
     update(dt) {
       for (let i = live.length - 1; i >= 0; i--) {
         const s = live[i], p = s.m.position; let done = false;
         if (s.dir) { const st = Math.min(s.left, s.speed * dt); s.left -= s.speed * dt; p.addScaledVector(s.dir, st); s.pass?.(p); done = s.left <= 0; }
         else if (s.T) { s.t += dt; const k = clamp(s.t / s.T); p.lerpVectors(s.a, s.b, s.h ? k : k * k); p.y = s.h ? p.y + Math.sin(k * Math.PI) * s.h : lerp(s.a.y, s.b.y, k * k); if (s.h) { s.m.rotation.x += dt * 11; s.m.rotation.z += dt * 5; } else s.m.lookAt(s.b); done = k >= 1; }
         else { s.t += dt; if (g.locked()) g.aim(s.to).add(s.off); tmp.copy(s.to).sub(p); const l = tmp.length() || 1; if (s.t > s.late) { tmp.multiplyScalar((s.speed * (1 + s.t * 0.6)) / l); s.v.lerp(tmp, 1 - Math.exp(-(3 + s.t * 7) * dt)); } p.addScaledVector(s.v, dt); p.y = Math.max(p.y, groundAt(p.x, p.z) + 0.3); s.m.lookAt(tmp2.copy(p).add(s.v)); done = l < 2.4 || s.t > 4 || (s.t > s.late + 0.15 && g.reach(p)); }
-        s.trail?.(p); if (done) { live.splice(i, 1); const at = p.clone(); s.m.visible = false; s.hit(at); }
+        s.trail?.(p); s.tail?.at.copy(p); if (done) { fx.flair.drop(s.tail); live.splice(i, 1); const at = p.clone(); s.m.visible = false; s.hit(at); }
       }
       for (const j of [...jobs]) { if (!jobs.includes(j)) continue; j.t += dt; if (j.f(dt, j.t) === true || j.t >= j.T) { const i = jobs.indexOf(j); if (i >= 0) jobs.splice(i, 1); j.end?.(); } }
     },
