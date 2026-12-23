@@ -1,6 +1,7 @@
 // 온 세계의 지도: 구석의 작은 지도와, 누르면 펼쳐지는 큰 지도. 한 번 그린 그림 위에 지금 자리만 얹는다.
 import { MAP, NX, NZ, X0, Z0, CELL, ORG, SHARE, PLAN, shares } from './wilds.js';
 import { LANDS } from './lands.js';
+import { groundOf, noise, ARENA } from './util.js';
 
 const S = 2, W = Math.floor(NX / S), H = Math.floor(NZ / S), rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 /** 온 세계의 자리를 그림 위의 0..1로. */
@@ -8,10 +9,12 @@ export const spot = (X, Z) => [(X - X0) / CELL / NX, (Z - Z0) / CELL / NZ];
 let sheet = null;
 function draw() {
   if (sheet) return sheet; sheet = document.createElement('canvas'); sheet.width = W; sheet.height = H; const x = sheet.getContext('2d'), im = x.createImageData(W, H), d = im.data, w = [], ink = { cheon: '#cdb26c', yeo: '#c67442', yong: '#8fb57a', bul: '#5f504c', gu: '#e9eff8', san: '#9ab35a' }, C = SHARE.map((id) => rgb(ink[id]));
+  // (싸움터 안의 둔덕과 못은 다른 그림에 적혀 있어서 따로 얹는다)
+  const T = MAP.H.slice(); for (const id of SHARE) { const g = groundOf(id), [X, Z] = ORG[id], n = Math.ceil(ARENA / CELL); for (let b = -n; b <= n; b++) for (let a = -n; a <= n; a++) if (Math.hypot(a, b) * CELL <= ARENA) T[((Z - Z0) / CELL + b) * NX + (X - X0) / CELL + a] = g(a * CELL, b * CELL) + 9 * noise((X + a * CELL) * 0.03, (Z + b * CELL) * 0.03, 2) * Math.min(1, (ARENA - Math.hypot(a, b) * CELL) / 20); }
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
-    const a = i * S, b = j * S, k = b * NX + a, h = MAP.H[k], o = (j * W + i) * 4; let c = [0, 0, 0];
+    const a = i * S, b = j * S, k = b * NX + a, h = T[k], o = (j * W + i) * 4; let c = [0, 0, 0];
     if (h < -0.42) { const q = Math.min(1, (-h - 0.4) / 9); c = MAP.lava[k] > 0.4 ? [255, 128, 32] : [120 - 72 * q, 170 - 72 * q, 178 - 50 * q]; }
-    else { shares(X0 + a * CELL, Z0 + b * CELL, w); for (let n = 0; n < 6; n++) if (w[n]) for (let m = 0; m < 3; m++) c[m] += C[n][m] * w[n]; if (MAP.frost[k] > 0.5) c = [168, 208, 232]; const r = Math.min(k + 1, NX * NZ - 1), u = Math.min(k + NX, NX * NZ - 1), sx = (MAP.H[r] - h) / CELL, sz = (MAP.H[u] - h) / CELL, l = Math.min(1.25, Math.max(0.45, (1 + 0.8 * sx + 0.8 * sz) / Math.sqrt(1 + sx * sx + sz * sz))); c = c.map((v) => v * l); if (MAP.worn[k] > 0.5) c = [240, 222, 178]; }
+    else { shares(X0 + a * CELL, Z0 + b * CELL, w); for (let n = 0; n < 6; n++) if (w[n]) for (let m = 0; m < 3; m++) c[m] += C[n][m] * w[n]; if (MAP.frost[k] > 0.5) c = [168, 208, 232]; const r = Math.min(k + 1, NX * NZ - 1), u = Math.min(k + NX, NX * NZ - 1), sx = (T[r] - h) / CELL, sz = (T[u] - h) / CELL, l = Math.min(1.25, Math.max(0.45, (1 + 0.8 * sx + 0.8 * sz) / Math.sqrt(1 + sx * sx + sz * sz))); c = c.map((v) => v * l); if (MAP.worn[k] > 0.5) c = [240, 222, 178]; }
     d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; d[o + 3] = 255;
   } x.putImageData(im, 0, 0); return sheet;
 }

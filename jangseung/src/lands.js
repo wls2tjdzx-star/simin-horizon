@@ -3,7 +3,7 @@
 import { sights } from './wilds.js';
 export const LANDS = {
   cheon: {
-    id: 'cheon', foe: '장승 한 쌍', name: '억새벌', line: '오름과 고분이 솟은 끝없는 들판. 억새가 눕는다', start: [0, 44], seed: 1.3,
+    id: 'cheon', foe: '장승 한 쌍', name: '억새벌', line: '벽 하나 없이 트인 들. 오름 위로 억새가 눕는다', start: [0, 44], seed: 1.3,
     pond: { x: 82, z: 14, r: 20, d: 6.5 }, isles: [], tombs: [[-30, -90, 17, 3.4], [6, -101, 14, 2.7], [-60, -72, 14, 2.6]], yards: [[0, 88, 15], [-24, 84, 9], [25, 90, 9], [50, -74, 13]],
     look: { haze: '#e9d3ad', top: '#33617a', mid: '#9fb9ae', sun: '#ffe6bd', sunK: 2.6, sky: '#dfe9f2', rock: '#9a8a68', earth: '#9a7a4c', soil: ['#a98c4c', '#7c7b3e', '#6f7f3d'], path: '#b39a76', tipA: '#cda761', tipB: '#adA25b', plume: '#e6d3b2', low: '#746d3b', size: 1, mist: '#f4e4c6', peaks: ['#7fa3a0', '#4f7f80', '#3d6660'], rim: '#ffd9a0', leaf: ['#c8452c', '#e0a23a', '#f0dcae'], deep: '#17505a' },
     pagodas: [[-22, 24, 5], [27, 8, 4], [-29, -20, 4], [19, -32, 5], [38, -66, 5], [60, -62, 5], [-64, 50, 4], [96, -34, 5], [-20, -66, 3], [70, 62, 4]],
@@ -15,7 +15,7 @@ export const LANDS = {
     bamboo: [-88, 8, 23], trees: { wild: 0.42, high: 70, near: 34, leaf: ['#33543a', '#41643f'], bark: '#5c4334', name: '소나무', flat: 0.34 },
   },
   yeo: {
-    id: 'yeo', foe: '저승사자', name: '단풍골', line: '붉은 고원이 갈라져 깊은 협곡이 되었다', start: [0, 44], seed: 4.1,
+    id: 'yeo', foe: '저승사자', name: '단풍골', line: '붉은 고원을 큰 협곡이 가로지른다', start: [0, 44], seed: 4.1,
     pond: { x: -78, z: 40, r: 17, d: 6 }, isles: [], tombs: [[50, -48, 22, 5.5], [-54, -46, 24, 6.5], [74, 40, 20, 5], [-22, 92, 20, 5], [34, 94, 19, 4.4], [0, -104, 22, 6]], yards: [[0, -68, 14]],
     look: { haze: '#e6bfa0', top: '#4d4f7c', mid: '#cfa796', sun: '#ffcf9a', sunK: 2.7, sky: '#e6d5e0', rock: '#b8623a', earth: '#8a5a3c', soil: ['#a3713f', '#8a6a35', '#9c5a30'], path: '#b08a68', tipA: '#d08a45', tipB: '#a88a45', plume: '#f0c79a', low: '#6d4f2e', size: 0.62, mist: '#f3cfae', peaks: ['#94809a', '#8a5f66', '#7c4a3c'], rim: '#ffb27a', leaf: ['#d2391f', '#ee8a22', '#f3c23c'], deep: '#3a4a4a' },
     pagodas: [[-24, 20, 4], [27, -14, 5], [-13, -56, 4], [13, -56, 4], [62, 4, 3], [-62, -4, 5], [96, -36, 4]],
@@ -27,7 +27,7 @@ export const LANDS = {
     bamboo: null, trees: { wild: 1.25, high: 96, near: 78, leaf: ['#b8391f', '#dd7a24'], bark: '#54382c', name: '단풍나무', flat: 0.62 },
   },
   yong: {
-    id: 'yong', foe: '이무기', name: '용소', line: '얕은 바다에 돌기둥 섬이 숲처럼 섰다', start: [0, 76], seed: 7.7,
+    id: 'yong', foe: '이무기', name: '용소', line: '먼바다에 돌기둥이 숲처럼 섰다', start: [0, 76], seed: 7.7,
     pond: { x: 0, z: -6, r: 62, d: 14 }, isles: [[-27, -16, 7], [22, -28, 10], [30, 14, 6], [-20, 24, 6.5], [2, -44, 5]], tombs: [[-92, -34, 20, 5], [90, 44, 20, 5], [54, 88, 16, 3]], yards: [[0, 92, 12]],
     look: { haze: '#b6cfc9', top: '#1f4460', mid: '#7faab0', sun: '#e9f3e2', sunK: 2.3, sky: '#cfe6ee', rock: '#93a39a', earth: '#4f6b52', soil: ['#6f8150', '#587145', '#5f7d4c'], path: '#a79f82', tipA: '#94a862', tipB: '#6f935c', plume: '#d9e2c8', low: '#4b6242', size: 0.7, mist: '#dcebe6', peaks: ['#6f9aa6', '#3f7280', '#2c5a62'], rim: '#bff0ff', leaf: ['#e88aa0', '#f3c6d0', '#cfe3b8'], deep: '#0d4a5e' },
     pagodas: [[-8, -12, 5], [14, 2, 4], [-16, 4, 4], [-20, 74, 4], [24, 74, 4], [-76, -46, 4], [76, -44, 5], [-84, 10, 3]],
@@ -39,7 +39,7 @@ export const LANDS = {
     bamboo: [80, 74, 21], trees: { wild: 1.0, high: 96, near: 40, leaf: ['#2c5a4a', '#3d7055'], bark: '#4c423a', name: '소나무', flat: 0.34 },
   },
   bul: {
-    id: 'bul', foe: '불가사리', name: '쇠골', line: '불 뿜는 산 아래로 용암이 흐른다', start: [0, 44], seed: 2.6,
+    id: 'bul', foe: '불가사리', name: '쇠골', line: '한쪽이 무너진 화산에서 용암이 흐른다', start: [0, 44], seed: 2.6,
     pond: { x: 80, z: -34, r: 16, d: 5.5 }, isles: [], tombs: [[-80, 40, 20, 5], [70, 62, 18, 4.5], [-50, -84, 18, 4]], yards: [[0, 0, 30], [-40, 66, 13], [46, -70, 12]],
     look: { haze: '#d9a98c', top: '#3d3442', mid: '#b98672', sun: '#ffc08a', sunK: 2.5, sky: '#e3cfc6', rock: '#4a403e', earth: '#6f4a38', soil: ['#7d6a5c', '#6a5a50', '#8a5f45'], path: '#8f8078', tipA: '#b07a4c', tipB: '#8a7a62', plume: '#d8c0ac', low: '#54443a', size: 0.55, mist: '#e6c4ae', peaks: ['#8a6f74', '#6a4a4c', '#4e3436'], rim: '#ff9a5a', leaf: ['#ff8a3a', '#6d625c', '#c9bdb4'], deep: '#3b3f44' },
     pagodas: [[-24, 22, 4], [28, 12, 4], [-26, -26, 3], [24, -30, 4], [58, 34, 3], [-60, -8, 5]],
@@ -51,7 +51,7 @@ export const LANDS = {
     bamboo: null, trees: { wild: 0.34, high: 60, near: 30, leaf: ['#7a4a34', '#5e5648'], bark: '#3c3230', name: '그을린 나무', flat: 0.4 },
   },
   gu: {
-    id: 'gu', foe: '구미호', name: '달고개', line: '칼날 같은 설산과 얼어붙은 호수', start: [0, 44], seed: 5.4,
+    id: 'gu', foe: '구미호', name: '달고개', line: '얼어붙은 호숫가에 흰 뿔 같은 봉우리가 섰다', start: [0, 44], seed: 5.4,
     pond: { x: -76, z: -30, r: 18, d: 6 }, isles: [], tombs: [[60, -60, 24, 6.5], [-60, 60, 22, 6], [84, 24, 20, 5], [10, -100, 22, 6]], yards: [[0, 0, 24], [40, 70, 12]],
     look: { haze: '#a9b9d4', top: '#121a38', mid: '#5b6f9c', sun: '#cfe0ff', sunK: 2.3, sky: '#bccbe8', rock: '#a3b2cc', earth: '#5a6688', soil: ['#e6edf6', '#cfdaea', '#dfe7f2'], path: '#c2cbdc', tipA: '#dfe8f4', tipB: '#b8c6dc', plume: '#ffffff', low: '#8293b0', size: 0.6, mist: '#d5e0f2', peaks: ['#8fa2c4', '#6a7ea6', '#4c5d84'], rim: '#dceaff', leaf: ['#ffffff', '#e6effa', '#ccdcf0'], deep: '#1f3a5e' },
     pagodas: [[-24, 20, 5], [27, -16, 4], [-20, -34, 4], [62, 6, 4], [-58, 10, 3], [20, -70, 5]],
@@ -63,7 +63,7 @@ export const LANDS = {
     bamboo: null, trees: { wild: 0.95, high: 64, near: 66, leaf: ['#e3ecf6', '#8fa8b4'], bark: '#4a4450', name: '눈 덮인 소나무', flat: 0.4 },
   },
   san: {
-    id: 'san', foe: '장길손', name: '큰뫼', line: '층층이 깎인 땅 끝에 가장 높은 산이 섰다', start: [0, 66], seed: 9.2,
+    id: 'san', foe: '장길손', name: '큰뫼', line: '가장 높은 산이 하늘을 막고 그 밑은 층층 다랑이다', start: [0, 66], seed: 9.2,
     pond: { x: 88, z: 30, r: 15, d: 5.5 }, isles: [], tombs: [[-88, 40, 17, 4], [-84, -44, 18, 4.5]], yards: [[0, 0, 40]],
     look: { haze: '#cfe3ea', top: '#2a6fb4', mid: '#8cc3de', sun: '#fff1cc', sunK: 2.7, sky: '#e2f0f6', rock: '#98957e', earth: '#7d6a48', soil: ['#8c9c4a', '#6f8c42', '#7f9a4c'], path: '#c2ab82', tipA: '#a9b552', tipB: '#86a34a', plume: '#f6d84e', low: '#5b7236', size: 0.72, mist: '#f0f6f4', peaks: ['#8db4cc', '#5f8fae', '#4c7a86'], rim: '#fff2c4', leaf: ['#f6d84e', '#ffffff', '#f7b8c8'], deep: '#1a5a74' },
     pagodas: [[-58, 40, 4], [62, -40, 5], [-66, -20, 4], [34, 84, 4]],

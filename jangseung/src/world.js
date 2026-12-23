@@ -156,7 +156,7 @@ export function createWorld(scene, Q) {
   const soft = new THREE.CanvasTexture(cv), mists = [];
   for (let i = 0; i < Q.mist; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: soft, color: '#f4e4c6', transparent: true, opacity: 0.3, depthWrite: false })); const a = (i / Q.mist) * 6.28; s.userData = { a, R: 46 + r() * 96 }; s.scale.set(46 + r() * 26, 9 + r() * 7, 1); mists.push(s); scene.add(s); }
 
-  // ---- 구름바다: 보스가 숨어 있는 동안 싸움터를 덮어, 하늘에서 내려다봐도 보이지 않는다 ----
+  // ---- 분화구 연기: 보스가 숨어 있는 동안 쇠골의 싸움터를 덮는다 ----
   const shroud = Array.from({ length: Q.rich ? 16 : 9 }, (_, i) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: soft, color: '#ffffff', transparent: true, opacity: 0, depthWrite: false })), a = i * 2.4, R = 26 * Math.sqrt(i); s.position.set(Math.cos(a) * R, 40 + (i % 3) * 7, Math.sin(a) * R); s.scale.set(150, 62, 1); s.visible = false; s.userData = { x: s.position.x, z: s.position.z, y: s.position.y }; scene.add(s); return s; }); let veil = 0;
   const water = createWater(scene, Q, { uTime, uHaze, uRage, uFog, soft });
   // ---- 빛깔: 있는 자리의 지역 빛을 몫만큼 섞는다 ----
