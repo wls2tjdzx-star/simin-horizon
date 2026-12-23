@@ -72,8 +72,6 @@ export function createBoss(scene, on, glow) {
       if (b.phase === 1 && b.hp < BOSS.hp * 0.5 && !b.down && b.state !== 'leap') { b.phase = 2; clear(); go('turn'); on.rage(); }
       return d;
     },
-    /** 하던 것을 멈추고 숨을 고른다. (지역을 넘어 쫓아갈 때) */
-    halt() { clear(); Object.assign(b, { poise: 0, next: 1e9, tilt: 0, lean: 0, squash: 0, far: false, wake: 1 }); b.act.length = 0; b.pos.y = 0; go('idle'); },
     start() { go('wake'); on.wake(); }, update,
   };
   const go = (s) => { b.state = s; b.t = 0; b.k = 0; };
