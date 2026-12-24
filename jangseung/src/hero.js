@@ -31,7 +31,10 @@ export function createHero(scene, on, dye = {}) {
   /** 든 무기를 바꾼다. 처음 드는 것은 이때 만든다. 결(skin)이 바뀌면 새로 벼린다. */
   const own = dye.own ? relic(dye.own, { eR, eL }) : null, base = own ?? { parts: [{ g: sword }], tip, mid }; let kit = {}, edge = 'iron';
   const build = (id) => { if (own) return own; if (bare) return id === 'sword' ? base : { parts: [], tip, mid }; const k = forge(id, { eR, eL, torso, sword }, edge); if (edge !== 'iron' && k.glow) lightOf(EDGE[edge].glow, id === 'pistol' ? 0.5 : 0.95, k.glow[0], [0, k.glow[1], 0]).material.opacity = 0.5; return k; };
-  const wield = (id) => { const A = armOf(id); if (h.arm === A && kit[A.id]) return; kit[A.id] ??= build(A.id); for (const k in kit) for (const q of kit[k].parts) q.g.visible = k === A.id; h.arm = A; h.cutT = 0; h.chain = 0; };
+  let held = null; const sheathe = () => { if (held && kit[h.arm.id]) for (const q of kit[h.arm.id].parts) q.g.visible = false; };
+  /** 무기 대신 다른 것을 쥔다. null이면 놓는다. */
+  const hold = (m) => { held?.removeFromParent(); held = m; if (m) { m.position.set(0, -0.31, 0); m.rotation.x = -1.35; m.rotation.z = 0; eR.add(m); sheathe(); } else for (const q of kit[h.arm.id]?.parts ?? []) q.g.visible = true; };
+  const wield = (id) => { const A = armOf(id); if (h.arm === A && kit[A.id]) return; kit[A.id] ??= build(A.id); for (const k in kit) for (const q of kit[k].parts) q.g.visible = k === A.id; h.arm = A; sheathe(); h.cutT = 0; h.chain = 0; };
   const temper = (id) => { if (id === edge || own || bare) return; edge = EDGE[id] ? id : 'iron'; for (const k in kit) for (const q of kit[k].parts) { q.g.removeFromParent(); q.g.traverse((o) => { if (o.isMesh) o.geometry.dispose(); }); } kit = {}; tint(); if (h.arm) wield(h.arm.id); };
 
   // 하늘을 나는 것: 든 무기에 따라 큰 검, 큰 창, 날개
@@ -72,7 +75,7 @@ export function createHero(scene, on, dye = {}) {
   const v3 = () => new THREE.Vector3(), tmp = v3(), side = v3(), wind = new THREE.Vector3(1, 0, 0.35);
   const h = {
     root, rides, garb, beast, parts: { torso, head, body }, get rideName() { return RIDES[rides.kind][0]; }, get offLine() { return RIDES[rides.kind][1]; }, pos: root.position, vel: v3(), yaw: 0, hp: HERO.hp, qi: HERO.qi, dashes: HERO.dashes, gourds: HERO.gourds, cd: { palm: 0, bolt: 0, array: 0, guard: 0 },
-    ground: true, jumps: 0, safe: 0, dashT: 0, guardT: -1, castT: 0, cast: '', cutT: 0, cut: 0, chain: 0, queued: 0, stun: 0, dead: false, fly: false, alt: 0, step: 0, swim: false, under: false, breath: 1, lung: 1, hurtT: 0, swift: 1, mad: 0, arm: null, wield, dress, get wear() { return wear; }, tip, chest: v3(),
+    ground: true, jumps: 0, safe: 0, dashT: 0, guardT: -1, castT: 0, cast: '', cutT: 0, cut: 0, chain: 0, queued: 0, stun: 0, dead: false, fly: false, alt: 0, step: 0, swim: false, under: false, breath: 1, lung: 1, hurtT: 0, swift: 1, mad: 0, arm: null, wield, hold, big: 1, dress, get wear() { return wear; }, tip, chest: v3(),
     /** 각성한다: 정해진 시간 동안 이어진다. 0이면 푼다. 혼신의 몸이라 밀려도 멈칫하지 않는다. */
     ascend(sec) { h.mad = mad ? sec : 0; },
     reset() { h.mad = 0; Object.assign(h, { hp: HERO.hp, qi: HERO.qi, dashes: HERO.dashes, gourds: HERO.gourds, yaw: 0, safe: 0, dashT: 0, guardT: -1, castT: 0, cutT: 0, chain: 0, stun: 0, dead: false, fly: false, alt: 0, ground: true, jumps: 0, hurtT: 0, queued: 0 }); for (const k in h.cd) h.cd[k] = 0; h.swim = h.under = h.deckOn = false; h.deck = -99; h.breath = 1; h.pos.set(0, 0, 44); h.vel.set(0, 0, 0); past.forEach((q) => { q.k = 0; }); },
@@ -84,7 +87,7 @@ export function createHero(scene, on, dye = {}) {
     strike(dmg, from, { parry = true, push = 9 } = {}) {
       if (h.dead) return 'miss'; if (h.dashT > 0 || h.safe > 0) return h.dashT > 0 ? 'dodge' : 'miss';
       if (parry && h.parrying) { h.safe = 0.5; h.qi = Math.min(HERO.qi, h.qi + 30); h.cd.guard = 0; h.guardT = -1; return 'parry'; }
-      const block = h.guarding, away = tmp.copy(h.pos).sub(from).setY(0).normalize(); h.vel.addScaledVector(away, block ? push * 0.6 : push); h.hp = Math.max(0, h.hp - dmg * (h.soak ?? 1) * (block ? 0.3 : 1) * (h.mad > 0 ? MAD.ward : 1)); h.safe = block ? 0.35 : 0.85;
+      if (h.big > 1.5) { h.hp = Math.max(1, h.hp - dmg * (h.soak ?? 1) * 0.25); h.safe = 0.4; h.hurtT = 0.1; return 'block'; } const block = h.guarding, away = tmp.copy(h.pos).sub(from).setY(0).normalize(); h.vel.addScaledVector(away, block ? push * 0.6 : push); h.hp = Math.max(0, h.hp - dmg * (h.soak ?? 1) * (block ? 0.3 : 1) * (h.mad > 0 ? MAD.ward : 1)); h.safe = block ? 0.35 : 0.85;
       if (!block && h.mad > 0) { h.hurtT = 0.16; h.vel.multiplyScalar(0.5); } else if (!block) { h.stun = 0.38; h.hurtT = 0.4; h.cutT = 0; h.castT = 0; h.ground = false; if (h.fly) { h.fly = false; on.fell(); } h.vel.y = 4.5; }
       if (h.hp <= 0) { h.dead = true; h.mad = 0; h.fly = false; h.guardT = -1; on.dead(); } return block ? 'block' : 'hit';
     },
@@ -110,7 +113,7 @@ export function createHero(scene, on, dye = {}) {
       // (화면 위로 미는 것이 보는 쪽으로 가는 것)
       h.wish = m > 0.1 && !h.busy() ? { x: dx, z: dz } : null;
       if (h.dashT > 0) { /* 경공으로 날아가는 동안은 그대로 */ } else {
-        const slow = h.castT > 0 ? Math.max(0.4, h.arm.walk - 0.1) : h.cutT > 0 ? h.arm.walk : h.guarding ? 0.35 : 1, sp = h.wish ? (h.fly || h.glide ? HERO.soar * h.swift * Math.max(slow, 0.7) : h.swim ? 10.5 * lerp(1, h.swift, 0.7) * Math.max(slow, 0.6) : HERO.speed * (h.mount ? 2.05 : 1) * h.swift * (h.mount ? Math.max(slow, 0.8) : slow)) : 0, k = h.swim ? 4 : h.ground ? (h.mount ? 6 : 13) : h.fly ? 5 : 4.5;
+        const slow = h.castT > 0 ? Math.max(0.4, h.arm.walk - 0.1) : h.cutT > 0 ? h.arm.walk : h.guarding ? 0.35 : 1, sp = h.wish ? (h.fly || h.glide ? HERO.soar * h.swift * Math.max(slow, 0.7) : h.swim ? 10.5 * lerp(1, h.swift, 0.7) * Math.max(slow, 0.6) : HERO.speed * (h.mount ? 2.05 : 1 + (h.big - 1) * 0.16) * h.swift * (h.mount ? Math.max(slow, 0.8) : slow)) : 0, k = h.swim ? 4 : h.ground ? (h.mount ? 6 : 13) : h.fly ? 5 : 4.5;
         h.vel.x = damp(h.vel.x, (h.wish?.x ?? 0) * sp, h.stun > 0 ? 3 : k, dt); h.vel.z = damp(h.vel.z, (h.wish?.z ?? 0) * sp, h.stun > 0 ? 3 : k, dt);
         if (h.wish && h.cutT <= 0 && h.castT <= 0 && !h.guarding) h.yaw += wrap(yawTo(dx, dz) - h.yaw) * (1 - Math.exp(-14 * dt));
         if (h.fly) h.vel.y = damp(h.vel.y, lift * 17, 7, dt); else if (h.swim) h.vel.y = damp(h.vel.y, h.dead ? -0.8 : h.breath <= 0 ? 7 : lift * 8 + (h.under ? 0 : 0.6), 3.4, dt); else { h.vel.y -= 27 * dt; if (h.glide) h.vel.y = Math.max(h.vel.y, -6.5); }
@@ -126,14 +129,14 @@ export function createHero(scene, on, dye = {}) {
       if (h.swim && !h.dead) { if (h.pos.y > sea - 1.12 && h.vel.y > 0) { h.pos.y = Math.min(h.pos.y, sea - 1.05); h.vel.y = 0; } h.ground = false; h.breath = h.under ? Math.max(0, h.breath - dt / (HERO.breath * h.lung)) : Math.min(1, h.breath + dt * 0.9); if (h.breath <= 0) { h.hp = Math.max(1, h.hp - 7 * dt); } } else h.breath = Math.min(1, h.breath + dt * 0.9);
       h.alt = h.swim ? Math.max(5, h.pos.y - soil) : h.pos.y - soil; if (h.pos.y <= gy) { if (!h.ground && h.vel.y < -4) on.land(h.vel.y); h.pos.y = gy; h.vel.y = Math.max(0, h.vel.y); h.ground = !h.swim; h.jumps = 0; } else if (h.pos.y > gy + 0.05) h.ground = false;
       if (h.cutT > 0) { h.cutT -= dt * (h.mad > 0 ? MAD.haste : 1) * (h.quick ?? 1); if (!h.cutDone && h.cutT < h.arm.early) { h.cutDone = true; on.slash(h.cut); } if (h.cutT <= 0 && h.queued > 0) h.attack(foe); } h.queued -= dt; h.sinceCut = (h.sinceCut ?? 9) + dt;
-      h.chest.copy(h.pos); h.chest.y += 1.25; animate(dt, t);
+      h.chest.copy(h.pos); h.chest.y += 1.25 * h.big; animate(dt, t);
     },
     attack(foe) {
       if (h.busy() || h.castT > 0 || h.dashT > 0) return false; if (h.cutT > 0) { h.queued = 0.25; return false; }
       h.chain = h.sinceCut < Math.max(0.75, h.arm.pace[0] + 0.45) ? (h.chain + 1) % 3 : 0; h.cut = h.chain; h.cutLen = h.arm.pace[h.cut]; h.cutT = h.cutLen; h.cutDone = false; h.cuts = (h.cuts ?? 0) + 1; h.sinceCut = 0; h.queued = 0; h.guardT = -1; h.face(foe); if (h.arm.hold !== 'aim') { h.vel.x -= Math.sin(h.yaw) * 5; h.vel.z -= Math.cos(h.yaw) * 5; } return true;
     },
-    soar() { if (h.busy()) return false; if (h.tires && !h.fly && h.qi < HERO.lift) { on.weary?.(); return false; } h.fly = !h.fly; h.ground = false; h.guardT = -1; h.vel.y = h.fly ? 9 : 0; if (h.fly) h.pos.y += 0.8; return true; },
-    jump() { if (h.swim && h.under) return false; if (h.swim) { if (h.busy()) return false; h.vel.y = 13; h.pos.y += 0.4; h.jumps = 1; h.swim = false; on.splash?.(h.pos, POND.water); return true; } if (h.fly || h.busy()) return false; if (!h.ground && h.wall?.t > 0) { const w = h.wall; h.vel.set(w.x * 14 + h.vel.x * 0.25, 13, w.z * 14 + h.vel.z * 0.25); h.dashT = 0; h.jumps = 1; h.dashes = Math.min(HERO.dashes, h.dashes + 0.5); h.yaw = yawTo(w.x, w.z); w.t = 0; on.kick?.(w); return true; } if (h.jumps >= 2 || h.dashT > 0) return false; h.vel.y = (h.jumps ? 10.5 : 11.5) * (h.mount ? 1.32 : 1); h.jumps++; h.ground = false; h.pos.y += 0.06; h.guardT = -1; return true; },
+    soar() { if (h.busy() || h.big > 1.5) return false; if (h.tires && !h.fly && h.qi < HERO.lift) { on.weary?.(); return false; } h.fly = !h.fly; h.ground = false; h.guardT = -1; h.vel.y = h.fly ? 9 : 0; if (h.fly) h.pos.y += 0.8; return true; },
+    jump() { if (h.swim && h.under) return false; if (h.swim) { if (h.busy()) return false; h.vel.y = 13; h.pos.y += 0.4; h.jumps = 1; h.swim = false; on.splash?.(h.pos, POND.water); return true; } if (h.fly || h.busy()) return false; if (!h.ground && h.wall?.t > 0) { const w = h.wall; h.vel.set(w.x * 14 + h.vel.x * 0.25, 13, w.z * 14 + h.vel.z * 0.25); h.dashT = 0; h.jumps = 1; h.dashes = Math.min(HERO.dashes, h.dashes + 0.5); h.yaw = yawTo(w.x, w.z); w.t = 0; on.kick?.(w); return true; } if (h.jumps >= 2 || h.dashT > 0) return false; h.vel.y = (h.jumps ? 10.5 : 11.5) * (h.mount ? 1.32 : h.big > 1.5 ? 1.75 : 1); h.jumps++; h.ground = false; h.pos.y += 0.06; h.guardT = -1; return true; },
     dash(camYaw) {
       if (h.dead || h.stun > 0.15 || h.dashes < 1 || h.dashT > 0) return false; h.dashes -= 1; h.dashT = 0.3; h.stun = 0; h.cutT = 0; h.castT = 0; h.guardT = -1;
       const d = h.wish ?? { x: Math.sin(camYaw), z: Math.cos(camYaw) }, l = Math.hypot(d.x, d.z) || 1; h.vel.set((d.x / l) * 29, h.swim ? h.vel.y : Math.max(0, h.ground ? 0 : 1.5), (d.z / l) * 29); h.yaw = yawTo(d.x, d.z); return true;
@@ -143,7 +146,7 @@ export function createHero(scene, on, dye = {}) {
   };
 
   function animate(dt, t) {
-    const sp = Math.hypot(h.vel.x, h.vel.z), going = h.ground ? clamp(sp / HERO.speed) : 0; h.step += sp * dt * 1.35;
+    const sp = Math.hypot(h.vel.x, h.vel.z), going = h.ground ? clamp(sp / HERO.speed) : 0; h.step += (sp * dt * 1.35) / (1 + (h.big - 1) * 0.6);
     let to = P.stand, rate = 14;
     if (h.dead) { to = P.dead; rate = 6; } else if (h.hurtT > 0) to = P.hurt; else if (h.dashT > 0) { to = P.dash; rate = 30; }
     else if (h.cutT > 0 && h.arm.hold === 'aim') { to = P[h.arm.pose]; rate = 34; }
@@ -164,7 +167,7 @@ export function createHero(scene, on, dye = {}) {
     lL.rotation.x = damp(lL.rotation.x, s * 0.95 * going + air * 0.8 + low * 2.2 + split + kick, 20, dt); lR.rotation.x = damp(lR.rotation.x, -s * 0.95 * going - air * 0.25 + low * 1.2 - split - kick, 20, dt);
     kL.rotation.x = damp(kL.rotation.x, -(0.15 + Math.max(0, -Math.cos(h.step)) * 1.3 * going + air * 1.2 + low * 3.6 + split * 0.6), 20, dt); kR.rotation.x = damp(kR.rotation.x, -(0.15 + Math.max(0, Math.cos(h.step)) * 1.3 * going + air * 0.6 + low * 3.6), 20, dt);
     if (h.mount && !h.dead) { lL.rotation.x = lR.rotation.x = 0.95; kL.rotation.x = kR.rotation.x = -1.25; } lL.rotation.z = -0.62 * astride; lR.rotation.z = 0.62 * astride;
-    if (mad) { const was = mad.k > 0.5; mad.update(dt, t, h.mad > 0); if (mad.k > 0.5 !== was) { garb.awaken(!was); tint(); } if (mad.k > 0) root.scale.setScalar(1 + 0.14 * mad.k); }
+    if (mad) { const was = mad.k > 0.5; mad.update(dt, t, h.mad > 0); if (mad.k > 0.5 !== was) { garb.awaken(!was); tint(); } } root.scale.setScalar((1 + 0.14 * (mad?.k ?? 0)) * h.big);
     root.rotation.y = h.yaw; root.updateMatrixWorld(true);
     // 자락
     const c = Math.cos(h.yaw), n = Math.sin(h.yaw), vx = h.vel.x * c - h.vel.z * n, vz = h.vel.x * n + h.vel.z * c;

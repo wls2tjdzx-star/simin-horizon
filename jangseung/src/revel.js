@@ -15,7 +15,7 @@ export function createRevel(scene, on) {
   const figure = (G, id, rank, scale) => { const B = muster(G, id, rank), g = new THREE.Group(), tilt = new THREE.Group(); g.add(tilt); const F = { g, tilt, B, body: part(B.body, [0, 0, 0], tilt, 0.016), arm: part(B.arm, [B.wide, B.high, 0], tilt), armL: part(B.armL, [-B.wide, B.high, 0], tilt), legs: [-0.13, 0.13].map((x) => part(B.leg, [x, 0.76, 0], tilt)) }; g.scale.setScalar(scale); g.visible = false; scene.add(g); return F; };
   /** 마을 언저리의 빈 땅. */
   const flat = (x, z, r) => { const y = groundAt(x, z); return waterAt(x, z) < y - 0.6 && [[r, 0], [-r, 0], [0, r], [0, -r]].every(([a, b]) => Math.abs(groundAt(x + a, z + b) - y) < 0.32 * r + 0.3) && on.clear(x, z, r); };
-  const spot = ([sx, sz], turn, r, far) => { for (let d = far; d < far + 60; d += 5) for (let i = 0; i < 12; i++) { const a = turn + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.52, x = sx + Math.sin(a) * d, z = sz + Math.cos(a) * d; if (flat(x, z, r)) return { x, z }; } return null; };
+  const spot = ([sx, sz], turn, r, far, ok = () => true) => { for (let d = far; d < far + 60; d += 5) for (let i = 0; i < 12; i++) { const a = turn + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.52, x = sx + Math.sin(a) * d, z = sz + Math.cos(a) * d; if (ok(x, z) && flat(x, z, r)) return { x, z }; } return null; };
 
   // ==== 범 타기 ====
   const cat = (() => { const G = build(['tiger', '순한 범', '#e09a3c', '#fff4dc', '#7fd6a0']), g = new THREE.Group(), tilt = new THREE.Group(); g.add(tilt); part(G.body, [0, 0, 0], tilt, 0.016); const limbs = G.limbs.map(([geo, at, name]) => ({ q: part(geo, at, tilt, name === 'leg' ? 0 : 0.013), name }));
@@ -79,7 +79,7 @@ export function createRevel(scene, on) {
   // ==== 자리 ====
   let look = 0; const place = () => { const id = on.here(); if ((look -= 1) > 0 && home === id) return; look = 45; if (riding || bout) { home = id; return; } let s = null, low = 1e9; PLAN[id].sites.forEach((q, i) => { const d = Math.hypot(q[0] - H.pos.x, q[1] - H.pos.z); if (d < low) { low = d; s = i; } }); if (home === id && (site?.i === s || low > 200)) return; if (site && site.i === s && home === id) return; if (low > 200 && home === id) return; home = id; const p = PLAN[id].sites[s]; site = { i: s, cat: spot(p, 2.4 + s, 2, 17), ring: spot(p, 5.4 + s, 5, 24) }; if (site.cat) { cat.x = site.cat.x; cat.z = site.cat.z; cat.yaw = Math.atan2(cat.x - p[0], cat.z - p[1]); cat.left = 0; } };
   const X = {
-    get riding() { return riding; }, get on() { return bout !== null; }, get imp() { return m; }, get site() { return site; }, get bout() { return bout; }, get wins() { return wins; }, ring, press, lure, mount, dismount, stop: () => stop('씨름을 그만두었다'), cat, foe,
+    get riding() { return riding; }, get on() { return bout !== null; }, get imp() { return m; }, get site() { return site; }, get bout() { return bout; }, get wins() { return wins; }, ring, spot, figure, press, lure, mount, dismount, stop: () => stop('씨름을 그만두었다'), cat, foe,
     near(p) {
       if (bout) return { name: '씨름', hint: () => '그만두기', use: X.stop }; if (site?.ring && ring.visible && Math.hypot(p.x - site.ring.x, p.z - site.ring.z) < 6.2 && Math.abs(p.y - ring.position.y) < 4) return { name: wins ? `씨름꾼 도깨비 · ${wins}연승` : '씨름꾼 도깨비', hint: () => '씨름하기', use: start };
       if (!riding && cat.g.visible && Math.hypot(p.x - cat.x, p.z - cat.z) < 4.4 && Math.abs(p.y - cat.g.position.y) < 4) return { name: '순한 범', hint: () => '올라타기', use: mount }; return null;
