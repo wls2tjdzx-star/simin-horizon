@@ -75,7 +75,7 @@ export function createArts(scene, g) {
     giant() { hero.pose('sky', 0.8); g.sound.play('array'); g.sound.play('charge'); sword = { t: 0, to: g.front(g.target(hero.chest, 26, 0).clone()), hit: false }; },
     clone() { const q = mold(hero.root); body_.geo?.dispose(); body_.geo = q; clones.forEach((c) => { c.m.geometry = q; }); hero.pose('seal', 0.5); g.sound.play('soar'); split = 8; clones.forEach((c) => { c.m.position.copy(hero.pos); }); fx.sparks(hero.chest, 26, '#69d8f2', 9); },
     lotus() { hero.pose('seal', 0.6); g.sound.play('open'); g.sound.play('drink'); bloom = 8; bloomTick = 0; fx.flash(hero.chest, '#ff9ec4', 8); },
-    ward() { hero.pose('seal', 0.4); g.sound.play('array'); g.sound.play('guard'); ward = { t: 9, n: 2, tick: 0 }; fx.flash(hero.chest, '#8fe9ff', 7); },
+    ward() { hero.pose('seal', 0.4); g.sound.play('array'); g.sound.play('guard'); ward = { t: 9, n: 2, tick: 0 }; fx.flash(hero.chest, '#8fe9ff', 7); fx.flair.efk.at('hex', hero.pos, 4.6, { follow: hero.pos }); },
   };
   return {
     run, get warded() { return ward.t > 0 && ward.n > 0; },

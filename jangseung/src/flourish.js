@@ -16,8 +16,12 @@ const ART = {
 };
 const ULT = { sword: 'sword', spear: 'water', bow: 'fire', pistol: 'gun', rifle: 'blast', rocket: 'fire', cheong: 'volt', baek: 'sword', ju: 'fire', hyeon: 'ice' }, HAND = { sword: '#7fe0ff', spear: '#a9efff', bow: '#ffd27a', pistol: '#ffc060', rifle: '#ffb648', rocket: '#ff9a3a' };
 
+/** 자료실 이펙트로 바꾼 모습. 펼칠 때: [이름, 너비, 따라다니나] / 맞을 때: [이름, 너비, 세기만큼 더, 비틀기, 물들이기] */
+const CAST = { sword: ['power', 3.4, 1], fire: ['flame', 6], ice: ['frost', 4.4], volt: ['thunder', 3.6], wind: ['tornado', 5, 1], water: ['water', 5], venom: ['aura', 4.4, 1], dark: ['herald', 2.6, 1], gold: ['rise', 4.4, 1], petal: ['feather', 6], blast: ['burst', 2.4], heal: ['heal', 4, 1] };
+const HIT = { sword: ['slash', 2.6, 4, 1, 1], fire: ['burst', 1.8, 2.6], ice: ['frost', 3, 4], volt: ['thunder', 2.4, 3], wind: ['boom', 4, 6, 0, 1], water: ['water', 3, 4], venom: ['aura', 3, 4], dark: ['phantom', 4, 6], gold: ['spark', 4, 6, 1, 1], petal: ['feather', 5, 6], gun: ['redhit', 1.6, 3, 1], blast: ['fireball', 4, 7], heal: ['spark', 3, 4, 0, 1] };
+
 export function createFlourish(scene, { hero, fx, Q }) {
-  const blaze = fx.flair.blaze, put = blaze.put, low = !Q.shadow, V = () => new THREE.Vector3(), tmp = V(), W = '#ffffff', soft = { soft: true }; let look = null, now = 0, nip = 0, hold = null, tick = 0;
+  const blaze = fx.flair.blaze, efk = fx.flair.efk, put = blaze.put, low = !Q.shadow, V = () => new THREE.Vector3(), tmp = V(), W = '#ffffff', soft = { soft: true }; let look = null, now = 0, nip = 0, hold = null, tick = 0;
   const around = (p, r, a, y = 0) => ({ x: p.x + Math.cos(a) * r, y: p.y + y, z: p.z + Math.sin(a) * r }), foot = () => { const p = hero.pos, y = hero.alt > 2.5 ? p.y - 0.1 : Math.max(groundAt(p.x, p.z), waterAt(p.x, p.z)) + 0.15; return { x: p.x, y, z: p.z }; };
   // 몸을 타고 오르는 기운 한 줄기
   const lick = (cell, e, r, c, o = {}) => { const a = rnd(6.283); put(cell, around(e, r, a, rnd(0.4)), rnd(0.5, 0.32), c, { rot: rnd(0.3, -0.3), to: rnd(1.15, 0.7), tall: 2, T: rnd(0.55, 0.32), rise: rnd(4.5, 2.4), near: 0.1, a: 0.85, ...soft, ...o }); };
@@ -62,11 +66,11 @@ export function createFlourish(scene, { hero, fx, Q }) {
   const F = {
     EL, get look() { return look; },
     /** 무공을 펼친다. n은 단추. */
-    cast(id, n = 'palm') { const A = ART[id]; if (!A) return; look = { el: A[0], c: EL[A[0]], to: now + A[1] }; hold = A[2] ? { el: A[0], t: A[2] } : null; tick = 0.12; const r = n === 'array' ? 2.5 : n === 'bolt' ? 2.1 : 1.7; GATHER[A[0]](foot(), hero.chest, r, EL[A[0]]); },
-    ult(id, color) { const el = ULT[id] ?? 'gold'; look = { el, c: color, to: now + 5 }; hold = { el, t: 1 }; const e = foot(); GATHER[el](e, hero.chest, 3.2, color); g_(e, color); },
+    cast(id, n = 'palm') { const E0 = ART[id] && CAST[ART[id][0]]; if (E0) efk.at(E0[0], foot(), E0[1] * (n === 'palm' ? 1 : 1.25), { follow: E0[2] ? hero.pos : null }); const A = ART[id]; if (!A) return; look = { el: A[0], c: EL[A[0]], to: now + A[1] }; hold = A[2] ? { el: A[0], t: A[2] } : null; tick = 0.12; const r = n === 'array' ? 2.5 : n === 'bolt' ? 2.1 : 1.7; GATHER[A[0]](foot(), hero.chest, r, EL[A[0]]); },
+    ult(id, color) { efk.at('bless', foot(), 11); efk.at('power', foot(), 5, { tint: color, follow: hero.pos }); const el = ULT[id] ?? 'gold'; look = { el, c: color, to: now + 5 }; hold = { el, t: 1 }; const e = foot(); GATHER[el](e, hero.chest, 3.2, color); g_(e, color); },
     /** 때린 빛깔: 따로 정하지 않은 것은 지금 기운이나 쥔 무기의 빛을 띤다. */
     tint(color) { return color ?? (look && now < look.to ? look.c : HAND[hero.arm.id] ?? '#a9efff'); },
-    hit(p, w, s, big) { if (!look || now > look.to || (!big && w < 0.12)) return; if (now - nip < (big ? 0.03 : 0.08)) return; nip = now; STRIKE[look.el](p, (1.4 + 2.5 * w) * s ** 0.7, w, look.c); },
+    hit(p, w, s, big) { if (!look || now > look.to || (!big && w < 0.12)) return; if (now - nip < (big ? 0.03 : 0.08)) return; nip = now; if (w > 0.3) { const H = HIT[look.el]; if (efk.at(H[0], p, (H[1] + H[2] * w) * s ** 0.6, { roll: rnd(6.28) * (H[3] ?? 0), tint: H[4] ? look.c : null, soft: true })) return; } STRIKE[look.el](p, (1.4 + 2.5 * w) * s ** 0.7, w, look.c); },
     /** 날아가는 것 뒤에 남는 결. */
     wake(kind, p, size, dt) { if (kind === 'bullet' || !look || now > look.to || Math.random() > dt * (low ? 14 : 30)) return; const c = look.c, z = clamp(size, 0.7, 2) * 0.55; switch (look.el) { case 'fire': case 'blast': if (kind !== 'missile' || Math.random() < 0.5) put('ember', p, z, c, { to: z * 1.8, T: 0.32, rise: 1, ...soft }); break; case 'ice': put('mist', p, z, '#d8f6ff', { to: z * 2, T: 0.45, a: 0.6, cover: 0.5, ...soft }); put('gem', p, z * 0.8, W, { to: 0.05, T: 0.4, spin: 5, ...soft }); break; case 'volt': put('volt2', p, z * 1.3, c, { to: z * 1.6, T: 0.12, ...soft }); break; case 'wind': put('twirl2', p, z, c, { to: z * 2.6, T: 0.35, spin: 14, ...soft }); break; case 'venom': put('mist', p, z, c, { to: z * 2, T: 0.5, cover: 0.3, ...soft }); break; case 'dark': put('twirl3', p, z * 1.8, c, { to: z * 0.4, T: 0.3, spin: -12, ...soft }); break; default: put('gem', p, z * 0.7, c, { rot: 0, to: z * 0.15, T: 0.28, ...soft }); } },
     /** 총구의 불. */

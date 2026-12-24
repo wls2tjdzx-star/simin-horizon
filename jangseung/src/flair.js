@@ -2,6 +2,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { clamp, rnd, smooth, groundAt, waterAt } from './util.js';
 import { createBlaze } from './blaze.js';
+import { createEfk } from './efk.js';
 
 const NOISE = `float h3(vec3 p) { p = fract(p * 0.3183 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
   float n3(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(h3(i), h3(i + vec3(1, 0, 0)), f.x), mix(h3(i + vec3(0, 1, 0)), h3(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(h3(i + vec3(0, 0, 1)), h3(i + vec3(1, 0, 1)), f.x), mix(h3(i + vec3(0, 1, 1)), h3(i + vec3(1, 1, 1)), f.x), f.y), f.z); }`;
@@ -14,7 +15,7 @@ export const fireball = (color) => new THREE.ShaderMaterial({
 });
 const paint = (n, f) => { const c = document.createElement('canvas'); c.width = c.height = n; f(c.getContext('2d'), n); const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return t; };
 
-export function createFlair(scene, Q) {
+export function createFlair(scene, Q, gl) {
   const V = () => new THREE.Vector3(), tmp = V(), side = V(), seg = V(), eye = V(), low = !Q.shadow, many = Q.rich ? 1.5 : low ? 0.6 : 1, count = (n) => Math.max(2, Math.round(n * many));
   // ---- 진법: 팔괘를 두른 원 ----
   const sealT = paint(512, (x, n) => { x.translate(n / 2, n / 2); x.strokeStyle = x.fillStyle = '#fff'; const ring = (r, w) => { x.lineWidth = w; x.beginPath(); x.arc(0, 0, r, 0, 7); x.stroke(); }; ring(248, 5); ring(236, 2); ring(176, 4); ring(150, 2); ring(74, 3); for (let i = 0; i < 72; i++) { x.save(); x.rotate((i / 72) * 6.2832); x.fillRect(-1, -236, 2, i % 6 ? 7 : 15); x.restore(); }
@@ -42,8 +43,8 @@ export function createFlair(scene, Q) {
   // ---- 번쩍임이 비추는 빛 ----
   const lamp = low ? null : new THREE.PointLight('#ffb060', 0, 62, 1.25); if (lamp) scene.add(lamp); let glowT = 0, glowF = 1, glowK = 0; const shocks = [];
 
-  const blaze = createBlaze(scene, Q), F = {
-    shocks, lamp, blaze,
+  const efk = createEfk(gl, scene, Q), blaze = createBlaze(scene, Q, efk), F = {
+    shocks, lamp, blaze, efk,
     light(p, color, k = 1, t = 0.35) { k = Math.min(k, 45); if (!lamp || (glowT > 0 && k < glowK * (glowT / glowF) * 0.8)) return; lamp.position.set(p.x, p.y + 1.6, p.z); lamp.color.set(color); glowT = glowF = t; glowK = k; },
     nova(p, r, color, T = 0.75) { const q = novas[ni++ % novas.length]; q.t = 0; q.T = T; q.r = r * 0.72; q.m.position.copy(p); q.m.rotation.set(rnd(6), rnd(6), 0); q.U.seed.value = rnd(40); q.U.c.value.set(color); q.m.visible = true; q.U.k.value = 0; q.m.scale.setScalar(r * 0.3); F.light(p, color, r * 34, 0.5); blaze.bang(p, r, color); if (r > 2.6) { F.ring(p, r * 2.7, color); shocks.push({ p: V().copy(p), t: 0, r: r * 5, k: clamp(r / 8, 0.25, 1) }); if (shocks.length > 3) shocks.shift(); } },
     ring(p, r, color, T = 0.45) { const q = rings[ri++ % rings.length]; q.t = 0; q.T = T; q.m.position.copy(p); q.m.scale.setScalar(r); q.m.material.uniforms.c.value.set(color); q.m.visible = true; },
@@ -53,9 +54,9 @@ export function createFlair(scene, Q) {
     crack(x, z, r, color, T = 5) { const q = cracks[ci++ % cracks.length]; Object.assign(q, { on: true, t: 0, T }); drape(q, x, z, r); q.m.renderOrder = 2; q.U.c.value.set(color); q.m.visible = true; q.U.k.value = 0; },
     tail(p, color, w = 0.3) { const q = tails.find((o) => !o.on && o.gone <= 0); if (!q) return null; q.on = true; q.gone = 1; q.w = w; q.m.material.uniforms.c.value.set(color); q.pts.forEach((o) => o.copy(p)); q.at = V().copy(p); q.m.visible = true; return q; },
     drop(q) { if (q) q.on = false; },
-    clear() { blaze.clear(); for (const l of [seals, cracks, tails]) for (const q of l) { q.on = false; q.gone = 0; q.m.visible = false; } for (const l of [novas, rings]) for (const q of l) { q.t = 9; q.m.visible = false; } stars.forEach((q) => { q.t = 0; q.s.visible = false; }); shocks.length = 0; glowT = 0; if (lamp) lamp.intensity = 0; },
+    clear() { blaze.clear(); efk.clear(); for (const l of [seals, cracks, tails]) for (const q of l) { q.on = false; q.gone = 0; q.m.visible = false; } for (const l of [novas, rings]) for (const q of l) { q.t = 9; q.m.visible = false; } stars.forEach((q) => { q.t = 0; q.s.visible = false; }); shocks.length = 0; glowT = 0; if (lamp) lamp.intensity = 0; },
     update(dt, cam) {
-      blaze.update(dt, cam);
+      blaze.update(dt, cam); efk.update(dt, cam);
       cam.getWorldPosition(eye); for (const q of novas) if (q.t < 5) { q.t += dt; const k = q.t / q.T; if (k >= 1) { q.t = 9; q.m.visible = false; continue; } q.U.k.value = k; q.m.scale.setScalar(q.r * (0.3 + 0.8 * (1 - (1 - k) ** 3))); q.m.position.y += dt * q.r * 0.35; }
       for (const q of rings) if (q.t < 5) { q.t += dt; const k = q.t / q.T; if (k >= 1) { q.t = 9; q.m.visible = false; continue; } q.m.material.uniforms.k.value = 1 - (1 - k) ** 2; q.m.quaternion.copy(cam.quaternion); }
       for (const q of stars) if (q.t > 0) { q.t -= dt; const k = Math.max(0, q.t / q.T); q.s.scale.setScalar(q.size * 0.62); q.s.quaternion.copy(cam.quaternion); q.s.rotateZ(q.turn); q.s.material.uniforms.k.value = 1 - k; q.s.visible = q.t > 0; }

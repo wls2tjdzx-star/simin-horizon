@@ -4,8 +4,8 @@ import { floorAt, clamp, lerp, rnd, toon, groundAt, stone, smooth } from './util
 import { createFlair } from './flair.js';
 import { PICK, atlas } from './blaze.js';
 
-export function createFx(scene, world, Q) {
-  const flair = createFlair(scene, Q), blaze = flair.blaze;
+export function createFx(scene, world, Q, gl) {
+  const flair = createFlair(scene, Q, gl), blaze = flair.blaze;
   const v = () => new THREE.Vector3(), tmp = v(), up = new THREE.Vector3(0, 1, 0), glow = world.soft;
   // ---- 알갱이: 더하는 빛과 덮는 먼지를 한 번에 그린다 ----
   const N = Q.parts, pos = new Float32Array(N * 3), col = new Float32Array(N * 4), size = new Float32Array(N), P = Array.from({ length: N }, () => ({ life: 0 })), g = new THREE.BufferGeometry(); let head = 0;
@@ -103,7 +103,7 @@ export function createFx(scene, world, Q) {
     fan(p, yaw, r, time) { fan = { t: 0, time }; fanM.position.set(p.x, floorAt(p.x, p.z) + 0.13, p.z); fanM.rotation.y = yaw; fanM.scale.setScalar(r); fanM.visible = true; },
     glint(p) { star.position.copy(p); starT = 0.36; star.visible = true; },
     /** 원점이 옮겨 가면 떠 있는 알갱이도 함께 옮긴다. */
-    shift(dx, dz) { blaze.shift(dx, dz); for (const q of P) { q.x += dx; q.z += dz; } for (const q of R) { q.x += dx; q.z += dz; } for (const q of TT) { q.x += dx; q.z += dz; } for (const f of flashes) { f.s.position.x += dx; f.s.position.z += dz; } },
+    shift(dx, dz) { blaze.shift(dx, dz); flair.efk.shift(dx, dz); for (const q of P) { q.x += dx; q.z += dz; } for (const q of R) { q.x += dx; q.z += dz; } for (const q of TT) { q.x += dx; q.z += dz; } for (const f of flashes) { f.s.position.x += dx; f.s.position.z += dz; } },
     clear() { for (const q of TT) q.life = 0; flair.clear(); this.unmark(); fallers.forEach((f) => { if (f.on) free(f.M); f.on = false; f.m.visible = false; }); flung.forEach((f) => { f.on = false; f.m.visible = false; }); shots.splice(0).forEach((s) => s.m.userData.free()); waves.forEach((w) => { w.on = false; w.m.visible = false; }); blades.forEach((b) => { b.on = false; b.m.visible = false; }); },
     update(dt, t, hero) {
       fly(dt);
