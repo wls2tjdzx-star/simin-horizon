@@ -212,7 +212,7 @@ patch의 〈Small Magic〉에 바치는 오마주이며, 코드와 소리는 모
 - `src/net.js` 함께 싸우기(주고받는 자료)
 - `src/flair.js` 폭발, 진법, 갈라진 땅, 꼬리 빛, 충격파. `src/ultimate.js` 비기 여섯 가지
 - `src/arms.js` 무기 여섯 가지와 그 무공 목록, 생김새. `src/arsenal.js` 새 무기들의 기본 공격과 무공
-- `src/people.js` 얼굴, 머리, 손, 옷감 같은 사람 몸의 조각. 얼굴과 손(`models/faces.js`)은 MakeHuman/MPFB의 CC0 모델을 `tools/faces.mjs`로 줄인 것
+- `src/people.js` 얼굴, 머리, 손, 옷감 같은 사람 몸의 조각. 얼굴은 코드로 빚고, 손(`models/faces.js`)은 MakeHuman/MPFB의 CC0 모델을 `tools/faces.mjs`로 줄인 것
 - `src/wardrobe.js` 옷과 장신구, `src/smithy.js` 무기의 생김새
 - `src/folk.js` 마을 사람과 따라오는 무사
 - `src/mobs.js` 산채의 적들 · `src/prowl.js` 떠도는 짐승과 요괴

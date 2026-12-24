@@ -135,7 +135,9 @@ export function ink(width) {
 /** 같은 자리의 꼭짓점을 하나로 묶는다. 틈 없이 우그러뜨리고 먹선을 두르려면 있어야 한다. */
 export function weld(geo) {
   const g = geo.index ? geo.toNonIndexed() : geo, p = g.attributes.position, at = new Map(), pos = [], idx = [];
+  const skip = geo.userData.skip ?? []; // (얼굴에 그린 눈과 입에는 먹선을 두르지 않는다)
   for (let i = 0; i < p.count; i++) {
+    if (skip.some(([a, b]) => i >= a && i < b)) continue;
     const k = `${Math.round(p.getX(i) * 500)},${Math.round(p.getY(i) * 500)},${Math.round(p.getZ(i) * 500)}`;
     if (!at.has(k)) { at.set(k, pos.length / 3); pos.push(p.getX(i), p.getY(i), p.getZ(i)); }
     idx.push(at.get(k));

@@ -15,7 +15,7 @@ export const HERO = { hp: 100, qi: 100, dashes: 3, gourds: 5, speed: 9.5, breath
 
 export function createHero(scene, on, dye = {}) {
   const root = new THREE.Group(), body = new THREE.Group(), torso = new THREE.Group(), head = new THREE.Group(); scene.add(root); root.add(body); body.add(torso); torso.add(head);
-  const wildling = BRUTES[dye.brute]; body.position.y = 0.95; torso.position.y = 0.08; head.position.y = 0.68; if (wildling) head.position.set(...wildling.neck);
+  const wildling = BRUTES[dye.brute]; body.position.y = 0.95; torso.position.y = 0.08; head.position.y = 0.645; if (wildling) head.position.set(...wildling.neck);
   const plainly = dye.look === 'gat', bare = Boolean(wildling), skinM = toon('#ffffff', { vertexColors: true, side: THREE.DoubleSide }), hemM = toon('#a3151f', { side: THREE.DoubleSide });
 
   // 팔다리
@@ -37,7 +37,7 @@ export function createHero(scene, on, dye = {}) {
   const gust = dye.cloud ? whirl(root, dye.cloud) : null, rides = bare || gust ? { kind: 'sword', open: 0, board: new THREE.Group(), update(dt, t, fly) { gust?.(dt, t, fly); }, tail: (v) => v.set(0, 0.1, 0.3).applyQuaternion(root.quaternion).add(root.position) } : createRides(root, torso, dye), board = rides.board, beast = bare ? flesh(dye.brute, { root, torso, head, aL, eL, aR, eR, lL, kL, lR, kR }, dye.glow) : null, garb = plainly || bare ? null : demonGarb(scene, { head, body }, dye), mad = plainly || bare ? null : createAscend({ torso, head, body });
 
   // 도포 자락: 달리면 뒤로 날린다
-  const RS = 20, RH = 6, prof = [[0.2, 0.06], [0.235, -0.06], [0.285, -0.2], [0.33, -0.36], [0.375, -0.52], [0.41, -0.66]], rg = new THREE.CylinderGeometry(1, 1, 1, RS, RH - 1, true), rp = rg.attributes.position;
+  const RS = 20, RH = 6, prof = [[0.176, 0.06], [0.206, -0.06], [0.248, -0.2], [0.29, -0.36], [0.335, -0.52], [0.385, -0.68]], rg = new THREE.CylinderGeometry(1, 1, 1, RS, RH - 1, true), rp = rg.attributes.position;
   rg.setAttribute('color', new THREE.BufferAttribute(new Float32Array(rp.count * 3), 3)); const robe = shape(rg, skinM, body, {}); robe.frustumCulled = false; const hem = shape(new THREE.BufferGeometry(), hemM, body, { cast: false }); hem.frustumCulled = false; hem.geometry.setAttribute('position', rp); hem.geometry.setAttribute('normal', rg.attributes.normal); { const ix = [], a = (RH - 2) * (RS + 1); for (let i = 0; i < RS; i++) ix.push(a + i, a + i + RS + 1, a + i + 1, a + i + 1, a + i + RS + 1, a + i + RS + 2); hem.geometry.setIndex(ix); } hem.scale.setScalar(1.012); if (bare) robe.visible = hem.visible = false;
   const drag = new THREE.Vector3();
   const sashes = bare ? [] : [new Ribbon(scene, { n: 8, len: 0.1, width: 0.045, color: dye.trim }), new Ribbon(scene, { n: 7, len: 0.1, width: 0.04, color: dye.trim })], strings = (plainly ? [-1, 1] : []).map(() => new Ribbon(scene, { n: 5, len: 0.075, width: 0.012, color: '#22242b' }));
@@ -46,8 +46,8 @@ export function createHero(scene, on, dye = {}) {
   const worn = []; let cutOf = { len: 1, wide: 1 }, wear = null;
   const dress = (w) => {
     if (bare) return; w = { ...START, ...w }; const was = wear; wear = w; if (was && Object.keys(w).every((k) => w[k] === was[k])) return; temper(w.blade); if (was && Object.keys(w).every((k) => k === 'blade' || w[k] === was[k])) return;
-    for (const m of worn) { m.removeFromParent(); m.traverse((o) => o.geometry?.dispose()); } worn.length = 0; const F = outfit(w, dye, { who: dye.who, iris: dye.own ? dye.glow : undefined }), put = (into, list) => { if (!list.length) return; const m = new THREE.Mesh(sew(list), skinM); m.castShadow = true; outline(m, 0.009); into.add(m); worn.push(m); };
-    put(torso, F.torso); put(head, F.head); put(body, F.body); [[aL, F.upper(-1)], [aR, F.upper(1)], [eL, F.fore(-1)], [eR, F.fore(1)], [lL, F.thigh(-1)], [lR, F.thigh(1)], [kL, F.shin(-1)], [kR, F.shin(1)]].forEach(([g, l]) => put(g, l));
+    for (const m of worn) { m.removeFromParent(); m.traverse((o) => o.geometry?.dispose()); } worn.length = 0; const F = outfit(w, dye, { who: dye.who, iris: dye.own ? dye.glow : undefined }), put = (into, list, w_ = 0.009) => { if (!list.length) return; const m = new THREE.Mesh(sew(list), skinM); m.castShadow = true; outline(m, w_); into.add(m); worn.push(m); };
+    put(torso, F.torso); put(head, F.head, 0.006); put(body, F.body); [[aL, F.upper(-1)], [aR, F.upper(1)], [eL, F.fore(-1)], [eR, F.fore(1)], [lL, F.thigh(-1)], [lR, F.thigh(1)], [kL, F.shin(-1)], [kR, F.shin(1)]].forEach(([g, l]) => put(g, l));
     cutOf = F.skirt; const c = rg.attributes.color; for (let j = 0; j < RH; j++) for (let i = 0; i <= RS; i++) { const q = F.skirt.skin(j, i % RS); c.setXYZ(j * (RS + 1) + i, q.r, q.g, q.b); } c.needsUpdate = true; hem.visible = Boolean(F.skirt.hem); if (F.skirt.hem) hemM.color.set(F.skirt.hem); for (const r of sashes) r.mesh.material.color.set(F.skirt.trim); garb?.cape(F.cape);
   };
 
@@ -63,7 +63,7 @@ export function createHero(scene, on, dye = {}) {
     guard: [1.5, -0.55, 1.1, 1.45, 0.4, 1.2, 0.05, 0.1, -0.1], palm: [-0.4, 0.4, 0.8, 1.6, 0, 0.05, -0.22, -0.5, -0.12], sky: [3, 0.15, 0.1, 0.9, -0.5, 1.4, 0.12, 0, 0], seal: [1.2, -0.45, 1.5, 1.2, 0.45, 1.5, 0, 0, 0], drink: [0.1, 0.25, 0.4, 1.9, 0.3, 1.8, 0.2, 0, 0], hurt: [-0.6, 0.7, 0.4, -0.5, -0.7, 0.4, 0.4, 0.2, -0.08], dead: [0.6, 1.2, 0.2, 0.6, -1.2, 0.2, 0, 0, -0.72],
   };
   Object.assign(P, { twin: [1.5, -0.12, 0.06, 1.5, 0.12, 0.06, -0.06, 0, -0.04], rifle: [0.95, -0.1, 0.75, 1.35, 0.62, 0.25, -0.08, -0.2, -0.05], draw: [1.35, 0.75, 1.5, 1.55, -0.1, 0.02, 0, 0.35, -0.04], tube: [1.5, 0.25, 1.35, 1.7, 0.35, 0.8, -0.05, 0, -0.08] }); P.aim = P.palm;
-  Object.assign(P, { maul: [2.75, 0.55, 0.5, 2.75, -0.55, 0.5, 0.28, 0, 0], pound: [0.75, 0.25, 0.15, 0.75, -0.25, 0.15, -0.62, 0, -0.26], roar: [-0.55, 1, 0.6, -0.55, -1, 0.6, 0.18, 0, -0.08], spread: [0.15, 1.55, 0.05, 0.15, -1.55, 0.05, 0, 0, 0] }); P.prowl = [0.55, 0.62, 0.75, 0.55, -0.62, 0.75, -0.12, 0, 0]; P.model = [-0.35, 0.42, 0, 0.12, -0.3, 0.3, 0, 0, 0]; P.swim = P.fly.slice(); P.tread = P.air.slice();
+  Object.assign(P, { maul: [2.75, 0.55, 0.5, 2.75, -0.55, 0.5, 0.28, 0, 0], pound: [0.75, 0.25, 0.15, 0.75, -0.25, 0.15, -0.62, 0, -0.26], roar: [-0.55, 1, 0.6, -0.55, -1, 0.6, 0.18, 0, -0.08], spread: [0.15, 1.55, 0.05, 0.15, -1.55, 0.05, 0, 0, 0] }); P.prowl = [0.55, 0.62, 0.75, 0.55, -0.62, 0.75, -0.12, 0, 0]; P.model = [-0.35, 0.42, 0, 0.12, -0.3, 0.3, 0, 0, 0]; P.rest = [-0.42, 0.36, 0, 0.12, -0.26, 0.2, 0, 0, 0]; P.swim = P.fly.slice(); P.tread = P.air.slice();
   const cuts = [[[2.7, 0.9, 0.6, 0.3, -0.6, 0.6, 0.1, -0.8, -0.05], [0.6, -0.9, 0.1, -0.5, -0.6, 0.4, -0.3, 0.9, -0.12]], [[0.9, -1.1, 0.9, 0.2, -0.5, 0.6, -0.1, 1, -0.1], [1.7, 1.3, 0.05, -0.4, -0.7, 0.4, -0.12, -0.8, -0.05]], [[3.2, 0.1, 0.9, 2.6, -0.1, 0.9, 0.3, 0, 0.05], [0.4, -0.1, 0.05, 0.4, 0.1, 0.4, -0.55, 0, -0.22]]];
   const jab = [[[-0.9, 0.35, 1.3, 0.9, -0.3, 0.9, -0.1, -0.7, -0.12], [1.35, -0.1, 0.1, -0.4, -0.5, 0.5, -0.35, 0.65, -0.18]], [[-0.6, 0.2, 1.4, 1, -0.3, 0.8, -0.05, -0.6, -0.08], [1.55, 0, 0.05, -0.5, -0.5, 0.5, -0.28, 0.6, -0.12]], [[-1.2, 0.5, 1.5, 1.2, -0.2, 0.8, 0.1, -1, -0.16], [1.4, -0.15, 0, -0.7, -0.6, 0.4, -0.5, 0.9, -0.26]]];
   const cur = P.stand.slice(), want = P.stand.slice();
@@ -147,7 +147,7 @@ export function createHero(scene, on, dye = {}) {
     if (h.dead) { to = P.dead; rate = 6; } else if (h.hurtT > 0) to = P.hurt; else if (h.dashT > 0) { to = P.dash; rate = 30; }
     else if (h.cutT > 0 && h.arm.hold === 'aim') { to = P[h.arm.pose]; rate = 34; }
     else if (h.cutT > 0) { const k = 1 - h.cutT / h.cutLen, c = (h.arm.hold === 'thrust' ? jab : cuts)[h.cut]; for (let i = 0; i < 9; i++) want[i] = lerp(c[0][i], c[1][i], smooth(0.28, 0.62, k)); to = want; rate = 38; }
-    else if (h.guarding) { to = P.guard; rate = 28; } else if (h.castT > 0) { to = P[h.cast === 'aim' ? h.arm.pose ?? 'palm' : h.cast]; rate = 24; } else if (h.fly) to = bare ? P.prowl : rides.kind === 'wings' ? P.wing : P.fly; else if (h.swim) { const st = Math.sin(t * (sp > 2 ? 5 : 2.2)); if (sp > 2) { P.swim.splice(0, 9, 1.75 + st * 1.25, 0.55 - st * 0.4, 0.35 - st * 0.3, 1.75 + st * 1.25, -0.55 + st * 0.4, 0.35 - st * 0.3, 0.25, 0, 0); to = P.swim; } else { P.tread.splice(0, 9, 0.7, 0.8 + st * 0.35, 0.7, 0.7, -0.8 - st * 0.35, 0.7, 0, 0, 0); to = P.tread; } } else if (!h.ground) to = P.air; else if (going > 0.15) to = P.run;
+    else if (h.guarding) { to = P.guard; rate = 28; } else if (h.castT > 0) { to = P[h.cast === 'aim' ? h.arm.pose ?? 'palm' : h.cast]; rate = 24; } else if (h.fly) to = bare ? P.prowl : rides.kind === 'wings' ? P.wing : P.fly; else if (h.swim) { const st = Math.sin(t * (sp > 2 ? 5 : 2.2)); if (sp > 2) { P.swim.splice(0, 9, 1.75 + st * 1.25, 0.55 - st * 0.4, 0.35 - st * 0.3, 1.75 + st * 1.25, -0.55 + st * 0.4, 0.35 - st * 0.3, 0.25, 0, 0); to = P.swim; } else { P.tread.splice(0, 9, 0.7, 0.8 + st * 0.35, 0.7, 0.7, -0.8 - st * 0.35, 0.7, 0, 0, 0); to = P.tread; } } else if (!h.ground) to = P.air; else if (going > 0.15) to = P.run; else if (h.arm.id === 'sword' && !bare && !dye.own && (h.sinceCut ?? 9) > 2.5) { to = P.rest; rate = 7; } /* (쉴 때는 칼을 내려 들어 얼굴이 보인다) */
     const ready = h.arm.hold === 'aim' && (h.sinceCut < 1.1 || h.cutT > 0 || (h.castT > 0 && h.cast === 'aim')); if (ready && (to === P.stand || to === P.run || to === P.air || to === P.fly || to === P.wing || to === P.prowl)) { to = P[h.arm.pose]; rate = 20; }
     for (let i = 0; i < 9; i++) cur[i] = damp(cur[i], to[i], rate, dt);
     const s = Math.sin(h.step), w = to === P.run ? going : 0, br = Math.sin(t * 2.2) * 0.02;
@@ -166,12 +166,12 @@ export function createHero(scene, on, dye = {}) {
     const c = Math.cos(h.yaw), n = Math.sin(h.yaw), vx = h.vel.x * c - h.vel.z * n, vz = h.vel.x * n + h.vel.z * c;
     drag.x = damp(drag.x, clamp(-vx * 0.03, -0.5, 0.5), 9, dt); drag.z = damp(drag.z, clamp(-vz * 0.034, -0.55, 0.55), 9, dt); drag.y = damp(drag.y, clamp(-h.vel.y * 0.03, -0.12, 0.35), 9, dt);
     if (!bare) for (let j = 0; j < RH; j++) for (let i = 0; i <= RS; i++) {
-      const a = (i / RS) * Math.PI * 2, k = j / (RH - 1), q = prof[j], rr = (0.2 + (q[0] - 0.2) * cutOf.wide) * (1 + k * (0.1 * Math.sin(a * 5) + 0.05 * Math.sin(a * 3 + t * 6)) + drag.y * k * 0.8), stride = k * 0.2 * going * Math.max(0, -Math.cos(a)) * Math.abs(s);
+      const a = (i / RS) * Math.PI * 2, k = j / (RH - 1), q = prof[j], rr = (0.176 + (q[0] - 0.176) * cutOf.wide) * (1 + k * (0.1 * Math.sin(a * 5) + 0.05 * Math.sin(a * 3 + t * 6)) + drag.y * k * 0.8), stride = k * 0.2 * going * Math.max(0, -Math.cos(a)) * Math.abs(s);
       rp.setXYZ(j * (RS + 1) + i, Math.sin(a) * rr + drag.x * k * k, 0.06 + (q[1] - 0.06) * cutOf.len + k * k * (Math.abs(drag.z) * 0.4 + drag.y * 0.7 + 0.03 * Math.sin(t * 5 + a * 2)), Math.cos(a) * rr * 0.9 + drag.z * k * k - stride);
     }
     rp.needsUpdate = true; if (garb) { garb.veil(!(rides.kind === 'wings' && rides.open > 0.3)); garb.update(dt, t, h.fly && rides.kind === 'wings' ? 0 : -vz, vx, h.vel.y); }
     side.set(c, 0, -n);
-    sashes.forEach((b, i) => { torso.localToWorld(tmp.set(-0.12 + i * 0.05, 0.05, 0.17)); b.update(tmp, side, wind, dt); }); strings.forEach((b, i) => { head.localToWorld(tmp.set((i ? 1 : -1) * 0.12, 0.05, -0.03)); b.update(tmp, side, wind, dt); });
+    sashes.forEach((b, i) => { torso.localToWorld(tmp.set(-0.12 + i * 0.05, 0.05, 0.19)); b.update(tmp, side, wind, dt); }); strings.forEach((b, i) => { head.localToWorld(tmp.set((i ? 1 : -1) * 0.12, 0.05, -0.03)); b.update(tmp, side, wind, dt); });
     // 검의 잔상
     const edge = kit[h.arm.id], live = edge.tip && h.cutT > 0 && h.cutT < h.cutLen * 0.78; for (let i = TN - 1; i > 0; i--) { past[i].a.copy(past[i - 1].a); past[i].b.copy(past[i - 1].b); past[i].k = past[i - 1].k; }
     (edge.tip ?? tip).getWorldPosition(past[0].a); (edge.mid ?? mid).getWorldPosition(past[0].b); past[0].k = live ? 1 : 0;

@@ -1,9 +1,9 @@
-// 사람 모델에서 얼굴과 손만 따서 models/faces.js로 굽는다. 놀이에서는 쓰지 않는다.
+// 사람 모델에서 손만 따서 models/faces.js로 굽는다. 놀이에서는 쓰지 않는다.
 // 쓰는 법: node tools/faces.mjs <glb가 있는 폴더> models/faces.js   (@gltf-transform/core, @gltf-transform/extensions, meshoptimizer, sharp가 있어야 한다)
 import { NodeIO } from '@gltf-transform/core'; import { ALL_EXTENSIONS } from '@gltf-transform/extensions'; import { MeshoptSimplifier as MS } from 'meshoptimizer'; import sharp from 'sharp'; import fs from 'fs';
 await MS.ready; const io = new NodeIO().registerExtensions(ALL_EXTENSIONS), [dir, out] = process.argv.slice(2);
-/** 이름: [파일, 얼굴 삼각형 수, 손 삼각형 수, 살빛 밝기, 진하기] */
-const WHO = { hero: ['0428', 1500, 300, 1.12], youth: ['0144', 900, 0, 1.12], man: ['0411', 900, 0, 1.08], monk: ['0252', 900, 0, 1.05], elder: ['0346', 1100, 0, 1.28, 0.62], lady: ['0443', 1000, 0, 1.12], dame: ['0460', 900, 0, 1.1], granny: ['0040', 1100, 0, 1.1] };
+/** 이름: [파일, (안 씀), 손 삼각형 수, 살빛 밝기, 진하기] */
+const WHO = { hero: ['0428', 0, 300, 1.12] };
 const S = 1.3, sub = (a, b) => a.map((v, i) => v - b[i]), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit = (a) => { const l = Math.hypot(...a) || 1; return a.map((v) => v / l); };
 const spin = (p, o, k, a) => { const v = sub(p, o), c = Math.cos(a), s = Math.sin(a), x = cross(k, v), d = dot(k, v) * (1 - c); return v.map((q, i) => q * c + x[i] * s + k[i] * d + o[i]); };
 const b64 = (a) => Buffer.from(a.buffer, a.byteOffset, a.byteLength).toString('base64');
@@ -24,11 +24,7 @@ const all = {}; for (const [id, [file, nf, nh, glow, sat = 1.12]] of Object.entr
   // 눈알: 양쪽의 가운데와 크기. 눈의 가운데가 원점 앞에 오도록 머리를 옮긴다.
   const E = read(part(/high-poly/), 'POSITION'), eye = [-1, 1].map((s) => { const q = E.filter((p) => p[0] * s > 0), a = [0, 1, 2].map((k) => [Math.min(...q.map((p) => p[k])), Math.max(...q.map((p) => p[k]))]); return [...a.map(([l, h]) => (l + h) / 2), (a[1][1] - a[1][0]) / 2]; }), ey = (eye[0][1] + eye[1][1]) / 2, ez = (eye[0][2] + eye[1][2]) / 2;
   const put = (p) => [-p[0] * S, (p[1] - ey) * S + 0.131, -(p[2] - ez) * S - 0.088], W = share(/^(head|neck_01)$/); console.log(id, file); const H = P.map(put);
-  // 눈썹: 그림이 진한 데를 따라 가운뎃줄을 뽑는다.
-  const bp = part(/eyebrow/), B = read(bp, 'POSITION'), BU = read(bp, 'TEXCOORD_0'), bi = await sharp(Buffer.from(bp.getMaterial().getBaseColorTexture().getImage())).ensureAlpha().raw().toBuffer({ resolveWithObject: true }), bx = bp.getIndices().getArray(), bins = [-1, 1].map(() => Array.from({ length: 5 }, () => [0, 0, 0, 0, 1e9, -1e9])), lim = [Math.min(...B.map((p) => Math.abs(p[0]))), Math.max(...B.map((p) => Math.abs(p[0])))];
-  for (let t = 0; t < bx.length; t += 3) for (let k = 0; k < 40; k++) { let a = Math.random(), b = Math.random(); if (a + b > 1) { a = 1 - a; b = 1 - b; } const mix = (A) => A[bx[t]].map((v, i) => v + (A[bx[t + 1]][i] - v) * a + (A[bx[t + 2]][i] - v) * b), p = mix(B), u = mix(BU), al = bi.data[(Math.min(bi.info.height - 1, Math.floor(u[1] * bi.info.height)) * bi.info.width + Math.min(bi.info.width - 1, Math.floor(u[0] * bi.info.width))) * 4 + 3]; if (al < 110) continue; const q = put(p), g = bins[p[0] < 0 ? 0 : 1][Math.min(4, Math.floor(((Math.abs(p[0]) - lim[0]) / (lim[1] - lim[0])) * 5))]; g[0] += q[0]; g[1] += q[1]; g[2] += q[2]; g[3]++; g[4] = Math.min(g[4], q[1]); g[5] = Math.max(g[5], q[1]); }
-  const brow = bins.map((l) => l.filter((g) => g[3] > 3).map((g) => [g[0] / g[3], g[1] / g[3], g[2] / g[3], (g[5] - g[4]) / 2].map((v) => +v.toFixed(4))));
-  all[id] = { face: pack(H, C, some(W, 0.55), nf), eyes: eye.map((e) => [...put(e), e[3] * S].map((v) => +v.toFixed(4))), brow }; if (!nh) continue;
+  all[id] = {}; if (!nh) continue;
   // 손: 손목을 원점에, 손가락은 -y, 검지는 -z(앞), 손바닥은 -x(안쪽). 쥔 손과 편 손.
   const at = (n) => joints[J.indexOf(n)].getWorldTranslation(), off = nodes[0].getWorldTranslation(), L = (n) => sub(at(n), off), w = L('hand_r'), f = unit(sub(L('middle_01_r'), w)), t0 = unit(sub(L('index_01_r'), L('pinky_01_r'))), n0 = unit(cross(f, t0)), t = unit(cross(n0, f)), hw = share(/^(hand|index|middle|ring|pinky|thumb)_?(0\d_)?r$/), ht = some(hw, 0.45);
   for (const [name, curl, thumb] of [['fist', [1.45, 1.7, 1.0], 0.95], ['open', [0.22, 0.32, 0.22], 0.2]]) {
@@ -39,4 +35,4 @@ const all = {}; for (const [id, [file, nf, nh, glow, sat = 1.12]] of Object.entr
     all[id][name] = pack(moved.map((p) => { const v = sub(p, w); return [-dot(v, n0) * S * 0.94, -dot(v, f) * S * 0.94, -dot(v, t) * S * 0.94]; }), C, ht, nh); void sign;
   }
 }
-fs.writeFileSync(out, `// 얼굴과 손. MakeHuman(MPFB)의 CC0 사람 모델에서 tools/faces.mjs로 따서 구웠다. 손으로 고치지 않는다.\nexport default ${JSON.stringify(all)};\n`); console.log(fs.statSync(out).size);
+fs.writeFileSync(out, `// 손. MakeHuman(MPFB)의 CC0 사람 모델에서 tools/faces.mjs로 따서 구웠다. 손으로 고치지 않는다.\nexport default ${JSON.stringify(all)};\n`); console.log(fs.statSync(out).size);
