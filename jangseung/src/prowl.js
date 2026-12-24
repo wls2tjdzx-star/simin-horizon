@@ -1,5 +1,6 @@
 // 떠도는 짐승과 요괴: 산채와 달리 정해진 집 없이, 돌아다니다 보면 이따금 마주친다. 몸은 bestiary.js에 있고, 여기에는 저마다의 걸음과 재주가 있다.
 // 산채의 적과 같은 꼴(aim, reach, graze, spot, hurt)을 갖추어서, 모든 무기와 무공이 그대로 통한다.
+import { menace } from './menace.js';
 import * as THREE from '../vendor/three.module.min.js';
 import { clamp, damp, wrap, yawTo, rnd, smooth, groundAt, waterAt, toon, outline } from './util.js';
 import { build } from './bestiary.js';
@@ -48,6 +49,7 @@ const SEAS = [['shark', '귀상어', '#46606e', '#dbe6e6', '#ffe04a'], ['jelly',
  */
 export function createProwl(scene, on) {
   const mat = toon('#ffffff', { vertexColors: true }), hot = new THREE.MeshBasicMaterial({ color: '#fff3df' }), herds = [], spare = new Map(), P = V(), Q = V(), W = V(), last = V(); let wait = 14, land = '';
+  menace(mat, '#ff9a5a', { deep: 0.4, rim: 0.25 });
   const tex = (() => { const c = document.createElement('canvas'); c.width = 8; c.height = 2; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 8, 2); return new THREE.CanvasTexture(c); })(), strip = (color, opacity = 1) => new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color, opacity, depthTest: false, transparent: true }));
   const go = (m, s) => { m.state = s; m.t = 0; m.hit = false; m.k = 0; }, rouse = (c) => { if (c.up) return; c.up = true; on.alarm(c); for (const m of c.mobs) if (m.alive) { if (m.state !== 'heap') go(m, 'hunt'); m.next = rnd(1.6, 0.6); } };
   // ---- 날아가는 것들과 바닥에 남는 것들 ----

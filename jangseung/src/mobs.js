@@ -1,5 +1,6 @@
 // 보스를 만나기 전의 적들: 산채마다 졸개와 던지는 놈이 무리 짓고, 두 곳에는 두목이 있다. 산채를 비우면 보스의 흔적을 하나 알게 된다.
 // 하나하나가 보스와 같은 꼴(aim, reach, graze, spot, hurt)을 갖추어서, 모든 무기와 무공이 그대로 통한다.
+import { menace } from './menace.js';
 import * as THREE from '../vendor/three.module.min.js';
 import { clamp, damp, wrap, yawTo, rnd, smooth, groundAt, waterAt, toon, outline } from './util.js';
 import { muster } from './bestiary.js';
@@ -45,7 +46,7 @@ export function createMobs(scene, on, glow, soft) {
       reset() { Object.assign(m, { hp: m.max, poise: 0, alive: true, state: 'idle', t: rnd(3), next: rnd(1.4, 0.3), flash: 0, down: false, cold: 0, hit: false, spin: 0, wake: 0, air: 0, n: 0, held: null, jam: 0 }); m.push.set(0, 0, 0); m.pos.copy(home); m.pos.y = groundAt(home.x, home.z); tilt.rotation.set(0, 0, 0); tilt.position.y = 0; tilt.scale.setScalar(1); m.unmark(); },
       unmark() { if (m.mark) { on.free(m.mark); m.mark = null; } }, show(v) { g.visible = v; if (v) m.wear(); }, /** 처음 보일 때 자료실 모델을 입는다. 불러오지 못하면 손으로 빚은 몸 그대로다. */ async wear() {
         if (m.dressed) return; m.dressed = true; try {
-          const [name, tall, tint, armed, lift = 1] = HIDES[id][rank], H = await hide(name), key = name + tint; if (!coats.has(key)) coats.set(key, coatOf(H, { color: new THREE.Color(tint).multiplyScalar(lift * 1.3) })); m.coat = coats.get(key); const w = drape(H, m, tall, m.coat); m.hide = w; body.geometry = NONE; for (const o of [body, arm, armL, ...legs]) { o.geometry = NONE; for (const c of o.children) c.visible = false; }
+          const [name, tall, tint, armed, lift = 1] = HIDES[id][rank], H = await hide(name), key = name + tint; if (!coats.has(key)) { const c = coatOf(H, { color: new THREE.Color(tint).multiplyScalar(lift * 1.3) }); menace(c, tint, { deep: 0.3, rim: 0.35 }); coats.set(key, c); } m.coat = coats.get(key); const w = drape(H, m, tall, m.coat); m.hide = w; body.geometry = NONE; for (const o of [body, arm, armL, ...legs]) { o.geometry = NONE; for (const c of o.children) c.visible = false; }
           if (armed && B.gear) { const t = part(B.gear, [0, 0.6 - w.long, 0], arm, 0.014); m.gear = t; } if (B.hat && name === 'zombie') m.hat = part(B.hat, [0, 0.93 * tall - 1.84, -0.06], tilt, 0.012);
         } catch { m.hide = null; }
       },

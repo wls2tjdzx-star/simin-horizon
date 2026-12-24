@@ -1,4 +1,5 @@
 // 추격자의 몸: 땅마다 그곳에서 태어난 사람 꼴 괴물. 뼈대의 움직임은 hero.js가 맡고, 여기서는 관절마다 붙일 살을 빚는다. 앞은 -z.
+import { menace } from './menace.js';
 import * as THREE from '../vendor/three.module.min.js';
 import { toon, shape, damp } from './util.js';
 import { loft, meld, pair, many } from './bestiary.js';
@@ -158,7 +159,7 @@ export function flesh(id, J, glow) {
   const [name, tall, tint, lift = 1] = HIDES[id] ?? []; if (!name) return shapes(id, J, glow);
   const gust = whirl(J.root, BRUTES[id].wind), hot = new THREE.Color('#7a1208'), wild = new THREE.Color('#ff4a30').lerp(new THREE.Color(glow), id === 'noe' || id === 'gu' ? 0.6 : 0.2), base = new THREE.Color(tint).multiplyScalar(lift * 1.15); let mat = null, old = null, asked = false, k = 0, open = 0;
   const me = { frenzy: false, hunch: 0, worn: null, async wear() {
-    if (asked) return; asked = true; try { const H = await pelt(name); mat = coatOf(H, { color: tint }); me.worn = clothe(H, J, tall, mat); } catch { me.hunch = BRUTES[id].hunch; old = shapes(id, J, glow, false); }
+    if (asked) return; asked = true; try { const H = await pelt(name); mat = coatOf(H, { color: tint }); menace(mat, glow, { deep: 0.35, rim: 0.6 }); me.worn = clothe(H, J, tall, mat); } catch { me.hunch = BRUTES[id].hunch; old = shapes(id, J, glow, false); }
   }, update(dt, t, fly, act, sp, dead) {
     gust(dt, t, fly); if (old) { old.frenzy = me.frenzy; return old.update(dt, t, fly, act, sp, dead); } if (!mat) return;
     // 노하면 몸이 부풀고 속에서 달아오른다. 덤빌 때는 고개를 내민다

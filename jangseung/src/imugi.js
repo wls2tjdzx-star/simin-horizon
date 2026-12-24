@@ -1,6 +1,6 @@
 // 용소의 이무기: 긴 몸이 머리가 지나간 길을 그대로 따라온다. 절반쯤 지면 뿔이 돋고 하늘로 오른다.
+import { menace, glare } from './menace.js';
 import * as THREE from '../vendor/three.module.min.js';
-import { dressImugi } from './guise.js';
 import { grand, dare } from './grand.js';
 import { ROAM, clamp, lerp, damp, smooth, wrap, rnd, yawTo, groundAt, waterAt, toon, shape, outline, Ribbon, POND, ARENA, puppetry } from './util.js';
 
@@ -31,11 +31,11 @@ function scales() {
 }
 
 export function createImugi(scene, on, glow) {
-  const N = 88, map = scales(), skin = toon('#ffffff', { map }), teal = toon('#2f7a78'), dark = toon('#1b4f58'), cream = toon('#e9dcb6'), red = toon('#a8322a', { side: THREE.DoubleSide }), bone = toon('#f1e8d0'), eyeM = new THREE.MeshBasicMaterial({ color: '#223' }), finM = toon('#c4563a', { side: THREE.DoubleSide }), skins = [skin, teal, dark, finM];
+  const N = 88, map = scales(), skin = toon('#ffffff', { map }), teal = toon('#2f7a78'), dark = toon('#1b4f58'), cream = toon('#e9dcb6'), red = toon('#a8322a', { side: THREE.DoubleSide }), bone = toon('#f1e8d0'), eyeM = new THREE.MeshBasicMaterial({ color: '#223' }), finM = toon('#c4563a', { side: THREE.DoubleSide }), skins = [skin, teal, dark, finM]; for (const m of [skin, teal, dark]) menace(m, '#6fe6ff', { deep: 0.45, rim: 0.6 });
   const body = tube(N, 14, skin, scene), tail = tube(18, 12, skin, scene), NF = 41, fins = new THREE.InstancedMesh(meld([[loft([[0, -0.3, 0, 0.12, 0.62], [0, 0.45, 0.12, 0.1, 0.5], [0, 1.2, 0.02, 0.07, 0.24], [0, 2, 0.3, 0.012]], 7, 2), '#fff'], [loft([[0, -0.2, 0.5, 0.07, 0.3], [0, 0.6, 0.75, 0.05, 0.2], [0, 1.15, 0.85, 0.01]], 6, 2), '#fff']]), finM, NF + 8), o = new THREE.Object3D(), M = new THREE.Matrix4(), back = V(); fins.frustumCulled = false; fins.castShadow = true; scene.add(fins);
 
   // ---- 머리 ----
-  const root = new THREE.Group(), jaw = new THREE.Group(), horns = new THREE.Group(); scene.add(root); jaw.position.set(0, -0.45, 0.4); root.add(jaw, horns);
+  const root = new THREE.Group(), jaw = new THREE.Group(), horns = new THREE.Group(); scene.add(root); const gaze = glare(root, [1.02, 0.72, -1.15], '#6fe6ff', 0.55, 1.6); jaw.position.set(0, -0.45, 0.4); root.add(jaw, horns);
   shape(loft([[0, 0.05, 2, 1.05, 1.05], [0, 0.15, 1.1, 1.42, 1.25], [0, 0.28, 0.1, 1.4, 1.12], [0, 0.18, -0.8, 1.05, 0.86], [0, 0.02, -1.7, 0.76, 0.58], [0, 0.08, -2.5, 0.82, 0.54], [0, 0.12, -3.1, 0.74, 0.46], [0, 0.06, -3.5, 0.42, 0.28], [0, 0, -3.65, 0.1]], 18, 4), teal, root, { line: 0.06 });
   shape(loft([[0, 0.05, 0.5, 0.95, 0.3], [0, -0.1, -0.6, 0.9, 0.32], [0, -0.14, -2, 0.66, 0.24], [0, -0.04, -3, 0.5, 0.2], [0, 0.04, -3.4, 0.14, 0.08]], 13, 3), cream, jaw, { line: 0.05 }); shape(loft([[0, 0.14, 0, 0.5, 0.1], [0, 0.14, -1.4, 0.42, 0.1], [0, 0.22, -2.5, 0.3, 0.08], [0, 0.34, -3, 0.03]], 8, 3), red, jaw, { cast: false }); shape(meld(many(9, (i, u) => { const a = (u - 0.5) * 2; return [loft([[a * 0.45, -0.26, -3 + a * a * 1.1, 0.13], [a * 0.6, -0.8, -2.8 + a * a * 1.1, 0.17, 0.1], [a * 0.5, -1.7 + a * a * 0.6, -1.9 + a * a, 0.01]], 6, 2), '#fff']; })), bone, jaw, { line: 0.04 });
   for (const s of [-1, 1]) {
@@ -50,7 +50,6 @@ export function createImugi(scene, on, glow) {
   shape(loft([[0, 1.1, -0.9, 0.12, 0.3], [0, 1.5, 0, 0.17, 0.5], [0, 2.1, 0.9, 0.12, 0.4], [0, 2.6, 1.9, 0.01]], 8), finM, root, { line: 0.045 });
   // 갈기와 꼬리털은 바람에 나부끼고, 발 넷이 허공을 움킨다
   const mane = Array.from({ length: 9 }, (_, i) => ({ n: 1 + i * 2, s: (i % 3) - 1, r: new Ribbon(scene, { n: 9, len: 0.5, width: 0.24, color: i % 2 ? '#e2a43c' : '#c4422e' }) })), tuft = [-1, 0, 1].map((s) => ({ s, r: new Ribbon(scene, { n: 10, len: 0.6, width: 0.3, color: s ? '#c4422e' : '#e2a43c' }) }));
-  const suit = dressImugi({ root, jaw, keep: [horns, finM], src: skin });
   const legs = [[13, -1], [13, 1], [40, -1], [40, 1]].map(([n, s]) => { const g = new THREE.Group(), knee = new THREE.Group(), paw = new THREE.Group(); scene.add(g); g.add(knee); knee.position.y = -2.1; knee.add(paw); paw.position.y = -1.9; shape(loft([[0, 0.5, 0, 0.6, 0.75], [0, 0, 0, 0.8, 0.95], [0, -0.9, 0.05, 0.66, 0.76], [0, -1.7, 0, 0.42, 0.46], [0, -2.25, 0.02, 0.42, 0.46]], 12), teal, g, { line: 0.055 }); shape(loft([[0, 0.2, 0.05, 0.4, 0.44], [0, -0.35, 0, 0.45, 0.52], [0, -1.2, 0, 0.28, 0.3], [0, -1.9, 0, 0.3, 0.32]], 10), teal, knee, { line: 0.05 }); for (let i = 0; i < 3; i++) shape(loft([[0, -i * 0.35, 0.3, 0.12, 0.22], [(i - 1) * 0.15, 0.1 - i * 0.4, 0.95, 0.09, 0.2], [(i - 1) * 0.3, 0.45 - i * 0.45, 1.75 - i * 0.25, 0.01]], 6, 2), finM, knee, { line: 0.035 }); shape(loft([[0, 0.25, 0, 0.3], [0, -0.05, -0.02, 0.44, 0.42], [0, -0.32, -0.05, 0.3, 0.3]], 10), teal, paw, { line: 0.045 });
     for (let i = 0; i < 4; i++) { const a = i < 3 ? (i - 1) * 0.7 : Math.PI, x = Math.sin(a), z = -Math.cos(a); shape(loft([[x * 0.15, -0.1, z * 0.15, 0.2], [x * 0.55, -0.08, z * 0.55, 0.2, 0.18], [x * 0.85, -0.38, z * 0.85, 0.14]], 7, 2), teal, paw, { line: 0.04 }); shape(loft([[x * 0.8, -0.28, z * 0.8, 0.15], [x * 1.08, -0.6, z * 1.08, 0.11], [x * 0.98, -1.2, z * 0.98, 0.01]], 6, 2), bone, paw, { line: 0.03 }); } return { g, knee, paw, n, s }; });
   // 여의주: 늘 머리 앞을 떠다닌다
@@ -164,7 +163,7 @@ export function createImugi(scene, on, glow) {
     { const r = Math.hypot(b.pos.x, b.pos.z); if (r > ARENA + 45 && !ROAM.out) { b.pos.x *= (ARENA + 45) / r; b.pos.z *= (ARENA + 45) / r; } if (!b.far && st !== 'die' && st !== 'wake' && !(st === 'move' && b.move === 'rise')) b.pos.y = Math.max(b.pos.y, groundAt(b.pos.x, b.pos.z) + 1.3); }
 
     // ---- 몸: 머리가 지나온 길 ----
-    root.rotation.set(b.pitch, b.yaw, clamp(-b.vel.x * Math.cos(b.yaw) * 0.012 + b.vel.z * Math.sin(b.yaw) * 0.012, -0.4, 0.4) + (b.alive ? 0 : 1.1 * (b.over ?? 0)), 'YXZ'); suit(root.visible, 0, 0); jaw.rotation.x = -b.mouth * 0.62; root.updateMatrixWorld(true);
+    root.rotation.set(b.pitch, b.yaw, clamp(-b.vel.x * Math.cos(b.yaw) * 0.012 + b.vel.z * Math.sin(b.yaw) * 0.012, -0.4, 0.4) + (b.alive ? 0 : 1.1 * (b.over ?? 0)), 'YXZ'); jaw.rotation.x = -b.mouth * 0.62; root.updateMatrixWorld(true);
     if (!trail.length || trail[0].distanceToSquared(b.pos) > 0.2) { const q = trail.length > 190 ? trail.pop() : V(); trail.unshift(q.copy(b.pos)); } back.set(0, -0.1, 1).applyQuaternion(root.quaternion);
     { let i = 0, acc = 0; Q.copy(b.pos); for (let n = 0; n < N; n++) {
       const s = (n / (N - 1)) * LEN; while (i < trail.length - 1) { const l = Q.distanceTo(trail[i]); if (acc + l >= s) break; acc += l; Q.copy(trail[i]); i++; } const l = Q.distanceTo(trail[i]) || 1, k = clamp((s - acc) / l), p = body.P[n].lerpVectors(Q, trail[i], k); const nk = Math.exp(-s / 3.6); P.copy(b.pos).addScaledVector(back, s + 0.9); p.lerp(P, nk);
@@ -186,7 +185,7 @@ export function createImugi(scene, on, glow) {
       p.addScaledVector(q.v, dt); q.g.scale.setScalar(smooth(0, 0.3, q.t) * (1 + 0.1 * Math.sin(t * 9 + p.x))); if (Math.random() < 0.4) on.gleam(p, '#6fe0ee'); if (gone) { q.on = false; q.g.visible = false; on.splash(p, 0.5); }
     }
     // ---- 빛 ----
-    const rg = b.phase === 2 ? 1 : 0, lit = Math.max(b.wake, 0) * (st === 'die' ? clamp(2 - b.t) : 1), pulse = 0.5 + 0.5 * Math.sin(t * (rg ? 7 : 2.4)); hot.set(rg ? '#ffd34a' : '#57f0d8'); eyeM.color.copy(idleC).lerp(hot, lit); halo.forEach((s, i) => { s.material.color.copy(hot); s.material.opacity = i < 2 ? lit * 0.6 : b.mouth > 0.4 ? (b.mouth - 0.4) * 0.9 : 0; s.scale.setScalar(i < 2 ? 2.8 : 5 + pulse); }); const hs = horns.scale.x; horns.scale.setScalar(damp(hs, rg ? 1.5 : 0.6, 2.4, dt)); b.gold = damp(b.gold ?? 0, rg, 1.6, dt); finM.color.copy(red0).lerp(gold0, b.gold); skin.color.setRGB(1 + 0.35 * b.gold, 1 + 0.2 * b.gold, 1 - 0.12 * b.gold); gemM.color.copy(hot).multiplyScalar(1.7); gemS.material.color.copy(hot); gemS.scale.setScalar(2.9 + pulse * 0.5); for (const m of skins) m.emissive.setRGB(0.57 * b.flash + 0.03 * rg * pulse, 0.49 * b.flash + 0.05 * rg * pulse, 0.38 * b.flash + 0.05 * rg);
+    const rg = b.phase === 2 ? 1 : 0, lit = Math.max(b.wake, 0) * (st === 'die' ? clamp(2 - b.t) : 1), pulse = 0.5 + 0.5 * Math.sin(t * (rg ? 7 : 2.4)); hot.set(rg ? '#ffd34a' : '#57f0d8'); gaze(t, lit * 0.8, hot); eyeM.color.copy(idleC).lerp(hot, lit); halo.forEach((s, i) => { s.material.color.copy(hot); s.material.opacity = i < 2 ? lit * 0.6 : b.mouth > 0.4 ? (b.mouth - 0.4) * 0.9 : 0; s.scale.setScalar(i < 2 ? 2.8 : 5 + pulse); }); const hs = horns.scale.x; horns.scale.setScalar(damp(hs, rg ? 1.5 : 0.6, 2.4, dt)); b.gold = damp(b.gold ?? 0, rg, 1.6, dt); finM.color.copy(red0).lerp(gold0, b.gold); skin.color.setRGB(1 + 0.35 * b.gold, 1 + 0.2 * b.gold, 1 - 0.12 * b.gold); gemM.color.copy(hot).multiplyScalar(1.7); gemS.material.color.copy(hot); gemS.scale.setScalar(2.9 + pulse * 0.5); for (const m of skins) m.emissive.setRGB(0.57 * b.flash + 0.03 * rg * pulse, 0.49 * b.flash + 0.05 * rg * pulse, 0.38 * b.flash + 0.05 * rg);
   }
   b.reset(1, 1); return b;
 }
