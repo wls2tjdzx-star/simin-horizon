@@ -29,13 +29,13 @@ export function createMobs(scene, on, glow, soft) {
     const home = V().set(camp.x + Math.cos(a) * (rank === 2 ? 0 : 5.5), 0, camp.z + Math.sin(a) * (rank === 2 ? 0 : 5.5)), s = SIZE[rank], tall = 2 * s, r = 0.55 * s;
     const m = {
       mob: true, id: 'mob', rank, land: id, camp, name: G.names[rank], full: G.names[rank], max: HP[rank], tough: TOUGH[rank], eye: 1.6, thin: true, lines: {}, pos: g.position, home, g, tilt, body, arm, armL, legs, bar, back, push: V(), yaw: rnd(6.28), phase: 1, tasks: [], act: [], mark: null, from: V(), to: V(), n: 0, air: 0,
-      reset() { Object.assign(m, { hp: m.max, poise: 0, alive: true, state: 'idle', t: rnd(3), next: rnd(1.4, 0.3), flash: 0, down: false, cold: 0, hit: false, spin: 0, wake: 0, air: 0, n: 0 }); m.push.set(0, 0, 0); m.pos.copy(home); m.pos.y = groundAt(home.x, home.z); tilt.rotation.set(0, 0, 0); tilt.position.y = 0; tilt.scale.setScalar(1); m.unmark(); },
+      reset() { Object.assign(m, { hp: m.max, poise: 0, alive: true, state: 'idle', t: rnd(3), next: rnd(1.4, 0.3), flash: 0, down: false, cold: 0, hit: false, spin: 0, wake: 0, air: 0, n: 0, held: null, jam: 0 }); m.push.set(0, 0, 0); m.pos.copy(home); m.pos.y = groundAt(home.x, home.z); tilt.rotation.set(0, 0, 0); tilt.position.y = 0; tilt.scale.setScalar(1); m.unmark(); },
       unmark() { if (m.mark) { on.free(m.mark); m.mark = null; } }, show(v) { g.visible = v; },
       aim: (o) => o.set(m.pos.x, m.pos.y + tall * 0.58, m.pos.z), spot: (_, k = 0) => m.aim(V()).add(P.set(rnd(k, -k) * 0.2, rnd(0.3, -0.3) * s, rnd(k, -k) * 0.2)),
       reach(p, pad = 1) { return m.alive && Math.hypot(p.x - m.pos.x, p.z - m.pos.z) < r + pad * 0.62 + 0.35 && p.y > m.pos.y - 1 - pad * 0.3 && p.y < m.pos.y + tall + 0.4 + pad * 0.6; },
       graze(a, c) { m.aim(Q); const x = c.x - a.x, y = c.y - a.y, z = c.z - a.z, k = clamp(((Q.x - a.x) * x + (Q.y - a.y) * y + (Q.z - a.z) * z) / (x * x + y * y + z * z || 1)); P.set(a.x + x * k, a.y + y * k, a.z + z * k); return P.distanceTo(Q) < r + 1.5 ? m.aim(V()) : null; },
       hurt(d, po = 0) {
-        if (!m.alive) return 0; if (m.down) d *= 1.6; m.hp -= d; m.flash = 0.13; m.poise += po; rouse(m.camp); if (m.hp <= 0) { m.hp = 0; m.alive = false; m.down = false; go(m, 'die'); m.unmark(); on.slain(m, m.camp.mobs.filter((q) => q.alive).length, m.camp); return d; }
+        if (!m.alive) return 0; if (m.down) d *= 1.6; m.hp -= d; m.flash = 0.13; m.poise += po; rouse(m.camp); if (m.hp <= 0) { m.hp = 0; m.alive = false; m.held = null; m.down = false; go(m, 'die'); m.unmark(); on.slain(m, m.camp.mobs.filter((q) => q.alive).length, m.camp); return d; }
         if (m.poise >= m.tough) { m.poise = 0; m.unmark(); go(m, rank === 2 ? 'fallen' : 'reel'); m.down = rank === 2; if (rank < 2) m.push.addScaledVector(P.copy(m.pos).sub(last).setY(0).normalize(), 7); } return d;
       },
     }; m.reset(); return m;
@@ -85,6 +85,8 @@ export function createMobs(scene, on, glow, soft) {
     get camps() { return camps; }, extra: [], get list() { return [...camps.flatMap((c) => c.mobs), ...X.extra]; }, clear, shots, rouse,
     left: () => camps.filter((c) => !c.wave && !clear.has(`${here}${c.i}`)), key: (c) => `${c.land}${c.i}`,
     /** 깨어 있는 가까운 적, 가까운 차례로. */
+    /** 풀려난 몸이 비틀거린다. */
+    reel(m) { m.held = null; if (m.alive) go(m, 'reel'); },
     foes: () => X.list.filter((m) => m.jt !== undefined && m.tilt),
     near(p, r = 34, any = false) { return X.list.filter((m) => m.alive && m.g.visible && (any || m.camp.up) && m.pos.distanceTo(p) < r).sort((a, b) => a.pos.distanceTo(p) - b.pos.distanceTo(p)); },
     /** 겨눈 자리에 걸리는 적. */
@@ -107,6 +109,7 @@ export function createMobs(scene, on, glow, soft) {
         for (const m of c.mobs) {
           if (m.state === 'gone') { m.show(false); continue; } const near = live && Math.hypot(hero.pos.x - m.pos.x, hero.pos.z - m.pos.z) < (c.wave ? 999 : 125); if (!near) { m.show(false); if (m.alive && m.state !== 'idle') m.reset(); else if (!m.alive) go(m, 'gone'); continue; }
           m.show(true); let d = dt * (c.pace ?? 1); if (m.cold > 0) { m.cold -= dt; d *= 0.45; if (Math.random() < 0.2) on.ember(m.aim(P), '#bff0ff'); } m.t += d; m.flash -= dt; m.poise = Math.max(0, m.poise - dt * (m.rank === 2 ? 1.6 : 0.7));
+          if (m.held) { m.unmark(); m.g.rotation.y = m.yaw; m.tilt.rotation.x = m.held.lean ?? 0; m.arm.rotation.x = m.armL.rotation.x = 2.6 + Math.sin(t * 24) * 0.4; m.legs[0].rotation.x = Math.sin(t * 19) * 0.7; m.legs[1].rotation.x = -m.legs[0].rotation.x; continue; } /* (붙들려 공중에 떠 있다) */
           const dx = hero.pos.x - m.pos.x, dz = hero.pos.z - m.pos.z, l = Math.hypot(dx, dz) || 1, dy = hero.pos.y - m.pos.y, s = SIZE[m.rank], up = Math.abs(dy) < 3.4 * s, long = (m.land === 'gu' || m.land === 'yong' ? 1.9 : 2.5) * s; let walk = 0, arm = 0.25, lean = 0, turn = true, st = m.state;
           if (st === 'march') { const { D } = c; turn = false; walk = 1.5; m.yaw += wrap(yawTo(D.dx, D.dz) - m.yaw) * (1 - Math.exp(-8 * d)); m.pos.x += D.dx * 10 * d; m.pos.z += D.dz * 10 * d; if ((m.pos.x - D.x) * D.dx + (m.pos.z - D.z) * D.dz > m.far || l < 6) go(m, 'chase'); }
           else if (st === 'idle') { turn = false; if (!siege && !hero.dead && far < 25 && hero.pos.y - m.pos.y < 16) rouse(c); m.yaw += Math.sin(t * 0.5 + m.home.x) * dt * 0.6; }

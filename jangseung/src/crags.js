@@ -52,7 +52,9 @@ export function* createCrags(root, Q, on, land) {
   const BN = Q.rich ? 26 : 14, bird = new THREE.BufferGeometry(); bird.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(BN * 18), 3)); const flock = new THREE.Mesh(bird, new THREE.MeshBasicMaterial({ color: id === 'gu' || id === 'yong' ? '#eef4f6' : '#2b2a2e', side: THREE.DoubleSide })); flock.frustumCulled = false; flock.visible = false; scene.add(flock); let turn = 0, now = 0; const gone = new Set(), none = new THREE.Matrix4().makeScale(0, 0, 0);
   const show = (it, v) => { it.S.m.setMatrixAt(it.k, v ? it.S.list[it.k] : none); it.S.m.instanceMatrix.needsUpdate = true; };
   return {
-    items,
+    items, spots: spots_,
+    /** 통째로 뽑아 든다. */
+    lift(it) { it.alive = false; gone.add(it); show(it, false); const g = new THREE.Group(), m = new THREE.Mesh(it.S.geo, it.S.mat); m.matrixAutoUpdate = false; m.matrix.makeTranslation(-it.x, -it.y, -it.z).multiply(it.S.list[it.k]); g.add(m); return g; },
     /** 둥근 자리 안의 바위와 덤불을 친다. y: 친 높이. 부서진 수를 돌려준다. */
     smash(x, z, R, power, y) { let n = 0; spots_.near(x, z, R, (it) => { if (!it.alive || it.cool > now || y > it.y + it.h + 1.2 || y < it.y - it.h - 3) return; it.hp -= power; it.cool = now + 0.16; if (it.hp > 0) { on.chip(it); return; } it.alive = false; gone.add(it); show(it, false); on.broke(it); n++; }); return n; },
     reset() { for (const it of gone) { it.alive = true; it.hp = it.full; show(it, true); } gone.clear(); for (const it of items) it.hp = it.full; },
