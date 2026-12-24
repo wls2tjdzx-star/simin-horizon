@@ -2,6 +2,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { damp, toon, shape } from './util.js';
 import { fuse, cyl, ball } from './folk.js';
+import { HAIR, sew } from './people.js';
 
 /** 각성이 이어지는 시간, 힘, 받는 피해, 빠르기, 무공이 도는 빠르기. */
 export const MAD = { time: 20, might: 1.45, ward: 0.62, swift: 1.28, haste: 1.35, cool: 1.8 };
@@ -13,9 +14,9 @@ export function createAscend({ torso, head, body }) {
   const make = () => {
     const bone = toon('#ffffff', { vertexColors: true, side: THREE.DoubleSide }), hot = toon('#ffffff', { vertexColors: true, emissive: '#a01018' }), crown = new THREE.Group(), sun = new THREE.Group(); head.add(crown); root.add(sun); sun.position.set(0, 0.62, 0.5);
     // 흰 머리와 뒤로 굽은 뿔 한 쌍, 이마의 붉은 눈
-    const w = '#f1edf4', hl = [[new THREE.SphereGeometry(0.172, 16, 12, 0, 6.29, 0, 1.78), w, [0, 0.16, 0.036], [0.34, 0, 0]], [new THREE.SphereGeometry(0.165, 12, 9).scale(1, 1.55, 0.6), w, [0, 0.0, 0.128]], [new THREE.SphereGeometry(0.17, 12, 9).scale(0.95, 0.8, 0.5), w, [0, 0.13, 0.2]], ...[-3, -2, -1, 0, 1, 2, 3].map((i) => [cone(0.062, 0.62 - Math.abs(i) * 0.05 - (i % 2 ? 0.1 : 0), 5).rotateX(Math.PI), i % 2 ? '#d9d2e2' : w, [i * 0.05, -0.12 + Math.abs(i) * 0.02 + (i % 2 ? 0.05 : 0), 0.27 - Math.abs(i) * 0.016], [0.12, 0, i * 0.07]]), [ball(0.02, 0.7, 1.5, 0.5), GLOW, [0, 0.215, -0.146]]];
-    for (const s of [-1, 1]) { hl.push([cone(0.036, 0.46, 5).rotateX(Math.PI), w, [s * 0.138, 0.04, -0.062], [0.05, 0, s * -0.1]]); let x = 0.09, y = 0.24, a = 0.75; for (let i = 0; i < 6; i++) { const r = 0.046 * (1 - i / 6.6), l = 0.115; hl.push([cyl(r * 0.8, r, l * 1.25, 7), i % 2 ? '#2b1a20' : '#4a1c24', [s * x, y, 0.0 + i * 0.026], [0.25, 0, -s * a]]); x += Math.sin(a) * l; y += Math.cos(a) * l; a -= 0.3; } hl.push([cone(0.014, 0.12, 6), GLOW, [s * x, y, 0.15], [0.25, 0, -s * a]]); }
-    shape(fuse(hl), bone, crown, { line: 0.009 });
+    const w = '#f1edf4', hl = [...HAIR.long(w).map(([g, c]) => [g.clone().translate(0, -0.14, -0.02).scale(1.09, 1.07, 1.1).translate(0, 0.14, 0.02), c]), [ball(0.013, 0.7, 1.5, 0.5), GLOW, [0, 0.198, -0.112]]];
+    for (const s of [-1, 1]) { let x = 0.08, y = 0.24, a = 0.75; for (let i = 0; i < 6; i++) { const r = 0.046 * (1 - i / 6.6), l = 0.115; hl.push([cyl(r * 0.8, r, l * 1.25, 7), i % 2 ? '#2b1a20' : '#4a1c24', [s * x, y, 0.0 + i * 0.026], [0.25, 0, -s * a]]); x += Math.sin(a) * l; y += Math.cos(a) * l; a -= 0.3; } hl.push([cone(0.014, 0.12, 6), GLOW, [s * x, y, 0.15], [0.25, 0, -s * a]]); }
+    shape(sew(hl), bone, crown, { line: 0.009 });
     // 등 뒤의 해: 타오르는 고리, 부채처럼 선 여덟 자루 칼
     const ring = new THREE.Mesh(new THREE.PlaneGeometry(2.7, 2.7), fire('vec2 p = u * 2.0 - 1.0; float r = length(p), a = atan(p.y, p.x), f = n(vec2(a * 5.0, r * 5.0 - t * 2.4)); float e = smoothstep(0.06, 0.0, abs(r - 0.52)) * 1.4 + smoothstep(0.52 + 0.42 * f, 0.5, r) * smoothstep(0.47, 0.53, r) * 0.75 + smoothstep(0.52, 0.2, r) * 0.1; gl_FragColor = vec4(mix(vec3(1.0, 0.08, 0.1), vec3(1.0, 0.72, 0.35), clamp(e - 0.5, 0.0, 1.0)) * e, 1.0) * k;')); sun.add(ring);
     const blade = fuse([[cyl(0.05, 0.05, 0.62, 4).scale(1, 1, 0.22), '#ffd9d2', [0, 0.36, 0]], [cone(0.05, 0.2, 4).scale(1, 1, 0.22), '#ffd9d2', [0, 0.77, 0]], [cyl(0.02, 0.02, 0.17, 6), '#7a141c', [0, -0.06, 0]], [cyl(0.02, 0.02, 0.2, 6).rotateZ(Math.PI / 2), '#e0b050', [0, 0.04, 0]]]), blades = Array.from({ length: 8 }, (_, i) => { const g = new THREE.Group(), a = (i - 3.5) * 0.4; g.rotation.z = -a; sun.add(g); const m = shape(blade, hot, g, { line: 0.007, cast: false }); m.position.y = 0.78; return { g, m, a }; });

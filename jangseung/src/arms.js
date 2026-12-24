@@ -1,9 +1,7 @@
 // 무기 여섯 가지: 옛것 셋(검, 창, 활)과 요즘 것 셋(쌍권총, 기관총, 로켓포). 무기마다 기본 공격과 무공이 다르다.
-import * as THREE from '../vendor/three.module.min.js';
 import { ARTS, svg } from './arts.js';
 import { enrich } from './secrets.js';
 import { deepen } from './arcana.js';
-import { toon, shape } from './util.js';
 
 const a = (id, name, line, qi, cd, icon) => ({ id, name, line, qi, cd, icon: svg(icon) });
 /** hold: 'cut' 휘두름, 'thrust' 찌름, 'aim' 겨눔. pace: 한 번에 걸리는 시간. early: 남은 시간이 이만큼일 때 나간다. walk: 공격하며 걷는 빠르기. */
@@ -38,20 +36,3 @@ export const ARMS = [
 enrich(ARMS); deepen(ARMS);
 export const armOf = (id) => ARMS.find((q) => q.id === id) ?? ARMS[0];
 
-/** 무기의 생김새. 총은 총구가 -y, 위가 -z를 보고, 창과 활은 +y로 선다. (주인공이 그때그때 수평을 맞춘다) */
-export function forge(id, { eR, eL, torso }) {
-  const put = (into) => { const g = new THREE.Group(); into.add(g); return g; }, dark = toon('#2b2e36'), iron = toon('#6d747f'), wood = toon('#7a4a2c'), red = toon('#b3322a'), steel = toon('#dfe9ee', { emissive: '#4d6a78' }), gold = toon('#c99a3a'), olive = toon('#59663f'), L = 0.01;
-  const box = (g, m, s, at, rot) => shape(new THREE.BoxGeometry(...s), m, g, { at, rot, line: L }), rod = (g, m, r, len, at, n = 8) => shape(new THREE.CylinderGeometry(r, r, len, n), m, g, { at, line: L });
-  if (id === 'spear') {
-    const g = put(eR); g.position.y = -0.31; rod(g, wood, 0.021, 2.3, [0, 0.35, 0]); shape(new THREE.ConeGeometry(0.075, 0.46, 4).scale(1, 1, 0.35), steel, g, { at: [0, 1.73, 0], line: L }); shape(new THREE.ConeGeometry(0.1, 0.2, 9).rotateX(Math.PI), red, g, { at: [0, 1.42, 0], line: L }); shape(new THREE.SphereGeometry(0.035, 7, 5), gold, g, { at: [0, -0.82, 0], line: L });
-    const tip = put(g), mid = put(g); tip.position.y = 1.95; mid.position.y = 1.2; return { parts: [{ g, side: 'R', kind: 'pole' }], tip, mid };
-  }
-  if (id === 'bow') {
-    const g = put(eL); g.position.y = -0.31; shape(new THREE.TorusGeometry(0.62, 0.02, 6, 22, 2.3).rotateZ(-1.15 + Math.PI / 2).rotateY(Math.PI / 2).rotateX(-Math.PI / 2), wood, g, { at: [0, 0, 0.5], line: L }); rod(g, red, 0.032, 0.17, [0, 0, -0.12]); rod(g, steel, 0.005, 1.14, [0, 0, 0.24], 4); const q = put(torso); q.position.set(0.1, 0.36, 0.2); q.rotation.z = -0.4; rod(q, wood, 0.07, 0.5, [0, 0, 0]); for (let i = 0; i < 4; i++) rod(q, steel, 0.008, 0.2, [(i % 2) * 0.05 - 0.025, 0.32, (i >> 1) * 0.05 - 0.025], 4);
-    return { parts: [{ g, side: 'L', kind: 'stand' }, { g: q }] };
-  }
-  if (id === 'pistol') return { parts: [[eR, 'R'], [eL, 'L']].map(([e, side]) => { const g = put(e); g.position.y = -0.31; box(g, dark, [0.045, 0.3, 0.06], [0, -0.13, -0.05]); box(g, iron, [0.04, 0.3, 0.025], [0, -0.13, -0.09]); box(g, wood, [0.04, 0.07, 0.15], [0, 0.01, 0.03], [0.25, 0, 0]); return { g, side, kind: 'gun' }; }) };
-  if (id === 'rifle') { const g = put(eR); g.position.y = -0.31; box(g, dark, [0.08, 0.62, 0.13], [0, -0.12, -0.05]); box(g, wood, [0.06, 0.34, 0.12], [0, 0.34, 0]); rod(g, iron, 0.026, 0.62, [0, -0.72, -0.07]); rod(g, dark, 0.045, 0.3, [0, -0.52, -0.07]); box(g, olive, [0.11, 0.17, 0.2], [0, -0.1, 0.12]); box(g, dark, [0.03, 0.14, 0.05], [0, -0.05, -0.15]); return { parts: [{ g, side: 'R', kind: 'gun' }] }; }
-  if (id === 'rocket') { const g = put(torso); g.position.set(0.27, 0.68, -0.12); rod(g, olive, 0.105, 1.35, [0, 0, 0], 12); rod(g, dark, 0.135, 0.13, [0, -0.68, 0], 12); rod(g, dark, 0.13, 0.16, [0, 0.66, 0], 12); shape(new THREE.ConeGeometry(0.09, 0.26, 10).rotateX(Math.PI), red, g, { at: [0, -0.84, 0], line: L }); box(g, dark, [0.04, 0.08, 0.18], [0, -0.12, 0.15]); box(g, iron, [0.05, 0.14, 0.09], [-0.09, -0.2, -0.13]); return { parts: [{ g, side: 'T', kind: 'gun' }] }; }
-  return { parts: [] };
-}

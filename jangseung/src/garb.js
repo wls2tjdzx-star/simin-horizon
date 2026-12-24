@@ -1,47 +1,28 @@
 // 천마의 차림과 하늘을 나는 세 가지: 검은 큰 검, 창은 큰 창, 활과 총과 포는 날개. 앞은 -z.
 import * as THREE from '../vendor/three.module.min.js';
-import { clamp, damp, lerp, rnd, toon, shape, Ribbon } from './util.js';
+import { clamp, damp, lerp, rnd, toon, shape } from './util.js';
 import { fuse, cyl, ball, box } from './folk.js';
-import { loft, pair, many } from './bestiary.js';
-import { pauldron } from './regalia.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cone = (r, h, n = 6) => new THREE.ConeGeometry(r, h, n), plain = new Map();
 const dyed = (glow = '#000000') => { if (!plain.has(glow)) plain.set(glow, toon('#ffffff', { vertexColors: true, side: THREE.DoubleSide, emissive: glow })); return plain.get(glow); };
 const radial = (() => { let t = null; return () => { if (t) return t; const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, '#fff'); g.addColorStop(0.35, 'rgba(255,255,255,.45)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return (t = new THREE.CanvasTexture(c)); }; })();
-const lightOf = (color, size, into, at) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: radial(), color, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); s.scale.setScalar(size); s.position.set(...at); into.add(s); return s; };
+export const lightOf = (color, size, into, at) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: radial(), color, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); s.scale.setScalar(size); s.position.set(...at); into.add(s); return s; };
 
-/** 검은 장포 위에 얹는 것: 금관, 긴 머리, 견갑, 높은 깃, 큰 망토. dye: { cloth, trim, metal, hair, glow, mask } */
-export function demonGarb(scene, { torso, head, body }, dye) {
-  const { cloth = '#28222e', trim = '#a3151f', metal = '#d2a043', hair = '#17141b', glow = '#ff2a2a' } = dye, mat = dyed(), L = 0.013, dark = '#141217';
-  // 머리: 앞이마를 드러내고 뒤로 넘긴 긴 머리, 금관
-  const hl = [], lock = (...p) => loft(p, 7, 3);
-  hl.push([lock([0, 0.06, 0.1, 0.1, 0.07], [0, 0.17, 0.05, 0.155, 0.12], [0, 0.27, 0.02, 0.135, 0.12], [0, 0.315, 0.02, 0.05]), hair], ...many(9, (i, u) => { const a = (u - 0.5) * 2; return [lock([a * 0.05, 0.275, -0.115, 0.012], [a * 0.115, 0.31 - a * a * 0.045, -0.03, 0.036, 0.024], [a * 0.15, 0.24 - a * a * 0.04, 0.11, 0.042, 0.028], [a * 0.135, 0.06, 0.17, 0.036, 0.024], [a * 0.15, -0.14 - (i % 2) * 0.06, 0.19, 0.003]), hair]; }), ...pair((s) => [[lock([s * 0.05, 0.28, -0.11, 0.014], [s * 0.115, 0.235, -0.13, 0.026, 0.014], [s * 0.142, 0.1, -0.095, 0.026, 0.014], [s * 0.125, -0.04, -0.08, 0.018, 0.01], [s * 0.14, -0.16, -0.06, 0.002]), hair], [lock([s * 0.02, 0.285, -0.11, 0.01], [s * 0.05, 0.25, -0.15, 0.02, 0.01], [s * 0.09, 0.19, -0.14, 0.003]), hair]]));
-  hl.push(...pair((s) => [[lock([s * 0.024, 0.12, -0.127, 0.002], [s * 0.052, 0.131, -0.127, 0.007, 0.0155], [s * 0.086, 0.142, -0.106, 0.002]), '#f4efe6'], [lock([s * 0.036, 0.124, -0.133, 0.002], [s * 0.053, 0.132, -0.132, 0.006, 0.013], [s * 0.07, 0.139, -0.121, 0.002]), glow], [lock([s * 0.018, 0.137, -0.13, 0.003], [s * 0.054, 0.151, -0.131, 0.008, 0.006], [s * 0.098, 0.166, -0.102, 0.002]), '#17141b'], [lock([s * 0.014, 0.155, -0.134, 0.003], [s * 0.056, 0.181, -0.132, 0.009, 0.008], [s * 0.106, 0.2, -0.1, 0.002]), hair], [lock([s * 0.14, 0.09, 0, 0.004], [s * 0.145, 0.05, 0, 0.012], [s * 0.14, 0, 0, 0.002]), trim]]));
-  hl.push([lock([0, 0.27, 0.05, 0.07], [0, 0.31, 0.05, 0.088], [0, 0.345, 0.05, 0.092, 0.092]), metal], [loft([[-0.2, 0.345, 0.05, 0.003], [-0.1, 0.33, 0.05, 0.013], [0.1, 0.33, 0.05, 0.013], [0.2, 0.345, 0.05, 0.003]], 6, 2), metal], ...many(7, (i) => { const a = (i - 3) * 0.42, x = Math.sin(a), z = 0.05 - Math.cos(a) * 0.085, l = 0.2 - Math.abs(i - 3) * 0.035; return [lock([x * 0.085, 0.32, z, 0.022, 0.01], [x * 0.105, 0.32 + l * 0.5, z - 0.018, 0.019, 0.009], [x * 0.09, 0.33 + l, z + 0.004, 0.002]), metal]; }), [lock([0, 0.3, -0.045, 0.004], [0, 0.335, -0.055, 0.02, 0.014], [0, 0.375, -0.045, 0.002]), trim], [lock([0, 0.245, -0.128, 0.002], [0, 0.215, -0.143, 0.009, 0.006], [0, 0.18, -0.138, 0.002]), trim]);
-  if (dye.mask) hl.push([new THREE.SphereGeometry(0.139, 14, 8, 0, 6.29, 1.72, 0.95).scale(0.95, 1.1, 1.02), dye.mask, [0, 0.13, -0.004]], ...[-1, 1].map((s) => [lock([s * 0.03, 0.085, -0.13, 0.011], [s * 0.034, 0.055, -0.137, 0.009], [s * 0.028, 0.022, -0.125, 0.001]), '#fff']));
-  shape(fuse(hl), mat, head, { line: 0.009 });
-  const eyes = [-1, 1].map((s) => lightOf(glow, 0.1, head, [s * 0.05, 0.13, -0.15]));
-  // 가슴과 어깨: 겹깃, 흉갑 장식, 세 겹 견갑, 높이 선 깃
-  const tl = [[box(0.1, 0.4, 0.022), trim, [0, 0.36, -0.15], [0.12, 0, 0]], [cyl(0.07, 0.07, 0.022, 14).rotateX(Math.PI / 2), metal, [0, 0.33, -0.178], [0.1, 0, 0]], [new THREE.OctahedronGeometry(0.036).scale(1, 1, 0.5), trim, [0, 0.33, -0.194]], [cyl(0.215, 0.215, 0.045, 14).scale(1.12, 1, 0.86), metal, [0, 0.11, 0]], [cyl(0.215, 0.215, 0.03, 14).scale(1.12, 1, 0.86), metal, [0, 0.025, 0]], [loft([[-0.1, 0.09, -0.16, 0.012], [-0.06, 0.05, -0.195, 0.03, 0.05], [0, 0.06, -0.2, 0.03, 0.07], [0.06, 0.05, -0.195, 0.03, 0.05], [0.1, 0.09, -0.16, 0.012]], 8, 2), metal], [loft([[0, 0.02, -0.225, 0.003], [0, 0.065, -0.235, 0.026, 0.014], [0, 0.11, -0.225, 0.003]], 6, 2), trim], [box(0.13, 0.62, 0.02), trim, [0, -0.27, -0.235], [-0.12, 0, 0]], [box(0.15, 0.025, 0.026), metal, [0, -0.56, -0.275], [-0.12, 0, 0]]];
-  for (const s of [-1, 1]) {
-    tl.push([box(0.03, 0.42, 0.024), metal, [s * 0.062, 0.36, -0.155], [0.12, 0, s * 0.06]]);
-    tl.push(...pauldron(s, 3, 5.7, 0, 1.5, [dark, trim, dark], metal).map(([q, c]) => [q.scale(0.1, 0.1, 0.1), c]), ...many(3, (i) => [loft([[s * (0.27 + i * 0.055), 0.63 - i * 0.02, 0.01, 0.036], [s * (0.34 + i * 0.075), 0.73 - i * 0.045, 0.03, 0.026], [s * (0.35 + i * 0.1), 0.87 - i * 0.085, 0.02, 0.002]], 7, 2), metal]));
-  }
-  tl.push([new THREE.CylinderGeometry(0.25, 0.155, 0.3, 14, 1, true, -1.35, 2.7), dark, [0, 0.72, 0.01], [0.12, 0, 0]], [new THREE.CylinderGeometry(0.243, 0.15, 0.29, 14, 1, true, -1.35, 2.7), trim, [0, 0.722, 0.0], [0.12, 0, 0]]); shape(fuse(tl), mat, torso, { line: L });
-  // 등 뒤로 흐르는 머리채
-  const locks = [-0.085, -0.03, 0.03, 0.085].map((x, i) => ({ x, r: new Ribbon(scene, { n: 9, len: i % 3 ? 0.105 : 0.088, width: 0.042, color: hair }) }));
-  // 망토: 겉은 검고 안은 붉다
-  const W = 10, N = 9, g = new THREE.PlaneGeometry(1, 1, W, N), p = g.attributes.position, col = [], black = new THREE.Color(cloth).multiplyScalar(0.72), band = new THREE.Color(trim), gold = new THREE.Color(metal); for (let j = 0; j <= N; j++) for (let i = 0; i <= W; i++) { const c = j >= N ? gold : j >= N - 1 || i === 0 || i === W ? band : black; col.push(c.r, c.g, c.b); } g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  const outer = new THREE.Mesh(g, toon('#ffffff', { vertexColors: true, side: THREE.FrontSide })), inner = new THREE.Mesh(g, toon(trim, { side: THREE.BackSide })); outer.castShadow = true; for (const m of [outer, inner]) { m.frustumCulled = false; body.add(m); } let sway = 0, lift = 0, tw = 0; const side = V(1), at = V(), wind = V(0.5, 0, 0.3);
+/** 몸을 따라 흔들리는 것: 망토. */
+export function demonGarb(scene, { head, body }, dye) {
+  const { glow = '#ff2a2a' } = dye, eyes = dye.own ? [-1, 1].map((s) => lightOf(glow, 0.09, head, [s * 0.041, 0.131, -0.135])) : [];
+  // 망토: 겉과 안의 빛깔, 길이, 너비, 찢긴 끝이 차림마다 다르다
+  const W = 14, N = 11, g = new THREE.PlaneGeometry(1, 1, W, N), p = g.attributes.position, c = new THREE.Color(); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(p.count * 3), 3)); let K = null, seen = true;
+  const outer = new THREE.Mesh(g, toon('#ffffff', { vertexColors: true, side: THREE.FrontSide })), inner = new THREE.Mesh(g, toon('#a3151f', { side: THREE.BackSide })); outer.castShadow = true; for (const m of [outer, inner]) { m.frustumCulled = false; body.add(m); } let sway = 0, lift = 0, tw = 0;
   return {
-    /** 각성하면 머리채가 희어지고 망토 안이 타오른다. */
-    awaken(v) { for (const l of locks) { l.was ??= l.r.mesh.material; l.r.mesh.material = v ? (l.pale ??= toon('#f1edf4', { side: THREE.DoubleSide })) : l.was; } inner.material.emissive.set(v ? '#8a0c12' : '#000000'); },
-    show(v) { for (const l of locks) { l.r.mesh.visible = v; l.r.fresh = true; } }, veil(v) { outer.visible = inner.visible = v; },
+    /** 각성하면 망토 안이 타오른다. */
+    awaken(v) { inner.material.emissive.set(v ? '#8a0c12' : '#000000'); },
+    cape(q) { K = q; outer.visible = inner.visible = Boolean(K) && seen; if (!K) return; for (let j = 0; j <= N; j++) for (let i = 0; i <= W; i++) { c.set(K.skin(i, j, W, N)); g.attributes.color.setXYZ(j * (W + 1) + i, c.r, c.g, c.b); } g.attributes.color.needsUpdate = true; inner.material.color.set(K.inner); outer.material.emissive.set(K.glow ?? '#000000'); },
+    show() {}, veil(v) { seen = v; outer.visible = inner.visible = v && Boolean(K); },
     /** back: 앞으로 가는 빠르기, across: 옆으로 가는 빠르기. */
-    update(dt, t, back, across, fall, yaw) {
+    update(dt, t, back, across, fall) {
       sway = damp(sway, clamp(back * 0.075 + Math.max(0, -fall) * 0.05, -0.12, 1.18), 5, dt); tw = damp(tw, clamp(-across * 0.05, -0.5, 0.5), 5, dt); lift = damp(lift, clamp(-fall * 0.03, -0.1, 0.4), 5, dt); eyes.forEach((e) => { e.material.opacity = 0.55 + 0.25 * Math.sin(t * 3); });
-      if (outer.visible) { for (let j = 0; j <= N; j++) for (let i = 0; i <= W; i++) { const k = j / N, u = i / W - 0.5, a = sway * (0.55 + 0.45 * k) + lift * k, l = 1.36 * k, wave = Math.sin(t * (3 + sway * 5) - k * 4.2 + u * 5) * (0.03 + 0.11 * sway) * k, fold = Math.sin(u * 19) * 0.045 * k * (1 - 0.6 * sway), wide = lerp(0.56, 1.3, k ** 0.8) * (1 + 0.12 * sway * k); p.setXYZ(j * (W + 1) + i, u * wide + tw * k * k, 0.6 - l * Math.cos(a) + wave * Math.sin(a), 0.17 + Math.abs(u) * -0.14 * (1 - k) + 0.3 * k ** 0.7 + l * Math.sin(a) + wave * Math.cos(a) + fold + (0.25 - u * u) * 0.24 * k); } p.needsUpdate = true; g.computeVertexNormals(); }
-      side.set(Math.cos(yaw), 0, -Math.sin(yaw)); for (const l of locks) { head.localToWorld(at.set(l.x, 0.07, 0.15)); l.r.update(at, side, wind, dt); }
+      if (outer.visible) { for (let j = 0; j <= N; j++) for (let i = 0; i <= W; i++) { const k = j / N, u = i / W - 0.5, a = sway * (0.55 + 0.45 * k) + lift * k, l = 1.36 * k * (K.len ?? 1) * (1 - (K.tear ?? 0) * (j === N ? [0.1, 0.9, 0.35, 0.75][i % 4] : 0)), wave = Math.sin(t * (3 + sway * 5) - k * 4.2 + u * 5) * (0.03 + 0.11 * sway) * k, fold = Math.sin(u * 19) * 0.045 * k * (1 - 0.6 * sway), wide = (K.wide ?? 1) * lerp(0.42, 1.3, k ** 0.8) * (1 + 0.12 * sway * k); p.setXYZ(j * (W + 1) + i, u * wide + tw * k * k, 0.6 - l * Math.cos(a) + wave * Math.sin(a), 0.17 + Math.abs(u) * -0.14 * (1 - k) + 0.3 * k ** 0.7 + l * Math.sin(a) + wave * Math.cos(a) + fold + (0.25 - u * u) * 0.24 * k); } p.needsUpdate = true; g.computeVertexNormals(); }
     },
   };
 }
