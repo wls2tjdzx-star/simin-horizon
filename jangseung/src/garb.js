@@ -32,6 +32,8 @@ export function demonGarb(scene, { torso, head, body }, dye) {
   const W = 10, N = 9, g = new THREE.PlaneGeometry(1, 1, W, N), p = g.attributes.position, col = [], black = new THREE.Color(cloth).multiplyScalar(0.72), band = new THREE.Color(trim), gold = new THREE.Color(metal); for (let j = 0; j <= N; j++) for (let i = 0; i <= W; i++) { const c = j >= N ? gold : j >= N - 1 || i === 0 || i === W ? band : black; col.push(c.r, c.g, c.b); } g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   const outer = new THREE.Mesh(g, toon('#ffffff', { vertexColors: true, side: THREE.FrontSide })), inner = new THREE.Mesh(g, toon(trim, { side: THREE.BackSide })); outer.castShadow = true; for (const m of [outer, inner]) { m.frustumCulled = false; body.add(m); } let sway = 0, lift = 0, tw = 0; const side = V(1), at = V(), wind = V(0.5, 0, 0.3);
   return {
+    /** 각성하면 머리채가 희어지고 망토 안이 타오른다. */
+    awaken(v) { for (const l of locks) { l.was ??= l.r.mesh.material; l.r.mesh.material = v ? (l.pale ??= toon('#f1edf4', { side: THREE.DoubleSide })) : l.was; } inner.material.emissive.set(v ? '#8a0c12' : '#000000'); },
     show(v) { for (const l of locks) { l.r.mesh.visible = v; l.r.fresh = true; } }, veil(v) { outer.visible = inner.visible = v; },
     /** back: 앞으로 가는 빠르기, across: 옆으로 가는 빠르기. */
     update(dt, t, back, across, fall, yaw) {
