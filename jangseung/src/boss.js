@@ -184,17 +184,18 @@ export function createBoss(scene, on, glow) {
       if (b.state === 'move' && b.t > (b.cut || b.len)) { b.eyes = 0; b.pos.y = b.base; clear(); go('idle'); b.next = b.last === 'hop' ? 0.1 : (b.phase === 2 ? 0.45 : 0.85) / (b.pace ?? 1); }
     } else if (b.state === 'die') {
       hands.forEach((h) => { h.to.set(h.s * 9, 0.6, -5); h.rotTo.set(0, h.s, 0); h.curlTo = 0; h.fast = 3; }); b.pos.y = damp(b.pos.y, b.base, 5, dt); if (b.t < 3.2 && Math.random() < dt * 14) { on.dust(tmp.set(b.pos.x + rnd(5, -5), b.pos.y + rnd(22, 1), b.pos.z + rnd(5, -5)), 5); on.shake(0.18); }
-      if (b.t > 1.4) { body.position.y = -30 * ((b.t - 1.4) / 3) ** 2; hands.forEach((h) => { h.to.y = 0.6 - 4 * ((b.t - 1.4) / 2) ** 2; }); } if (b.t > 4.6) body.visible = false; if (b.t > 4.6) hands.forEach((h) => { h.g.visible = false; h.links.forEach((l) => { l.visible = false; }); });
+      // (뒤로 넘어가 큰대자로 눕는다. 몸은 그 자리에 남는다)
+      { const f = b.over = smooth(1, 2.1, b.t) ** 2; body.position.y = 2.9 * f; if (f > 0.97 && !b.thud) { b.thud = true; if (b.t < 3) on.thump(tmp.set(b.pos.x + Math.sin(b.yaw) * 13, b.pos.y, b.pos.z + Math.cos(b.yaw) * 13).clone()); } }
     }
     if (b.state !== 'move') { b.eyes = 0; rays.forEach((r) => { r.visible = false; }); }
     // 몸
-    b.tilt = damp(b.tilt, b.state === 'down' ? -0.42 : b.state === 'die' ? -0.3 : b.state === 'wake' && b.t > 1.7 ? 0.14 : b.eyes ? -0.1 : 0, b.state === 'down' ? 8 : 5, dt); b.lean = damp(b.lean, b.state === 'sleep' ? 0.05 : Math.sin(t * 1.3) * 0.02 * (awake ? 1 : 0), 4, dt);
-    body.rotation.set(b.tilt, 0, b.lean); const sq = 1 - b.squash; body.scale.set(1 / Math.sqrt(sq), sq, 1 / Math.sqrt(sq)); root.rotation.y = b.yaw; root.updateMatrixWorld(true);
+    b.tilt = damp(b.tilt, b.state === 'down' ? -0.42 : b.state === 'die' ? -0.3 : b.state === 'wake' && b.t > 1.7 ? 0.14 : b.eyes ? -0.1 : 0, b.state === 'down' ? 8 : 5, dt); b.lean = damp(b.lean, b.state === 'sleep' ? 0.05 : Math.sin(t * 1.3) * 0.02 * (awake ? 1 : 0), 4, dt); if (b.state !== 'die') { b.over = 0; b.thud = false; }
+    body.rotation.set(b.tilt - 1.22 * b.over, 0, b.lean); const sq = 1 - b.squash; body.scale.set(1 / Math.sqrt(sq), sq, 1 / Math.sqrt(sq)); root.rotation.y = b.yaw; root.updateMatrixWorld(true);
     // 손
     for (const h of hands) {
       const k = 1 - Math.exp(-h.fast * dt); h.at.lerp(h.to, k); h.rot.lerp(h.rotTo, k); h.curl = lerp(h.curl, h.curlTo, 1 - Math.exp(-12 * dt)); h.g.position.copy(h.at); h.g.rotation.set(h.rot.x, h.rot.y, h.rot.z);
       for (const [f, j] of h.fingers) { f.rotation.x = -h.curl * 1.25; j.rotation.x = -h.curl * 1.55; } h.th.rotation.x = -h.curl * 0.8;
-      h.links.forEach((l, i) => { const u = (i + 1) / 4; l.position.set(lerp(h.s * 3.6, h.at.x, u), lerp(11.8 - b.squash * 6 - (b.state === 'die' ? 30 * Math.max(0, (b.t - 1.4) / 3) ** 2 : 0), h.at.y, u) + Math.sin(t * 2 + i * 2 + h.s) * 0.18 - Math.sin(u * 3.14) * 0.9, lerp(b.tilt * -11, h.at.z, u)); l.rotation.set(t * 0.2 + i, t * 0.15, 0); });
+      h.links.forEach((l, i) => { const u = (i + 1) / 4; l.position.set(lerp(h.s * 3.6, h.at.x, u), lerp(11.8 - b.squash * 6 - 8.6 * b.over, h.at.y, u) + Math.sin(t * 2 + i * 2 + h.s) * 0.18 - Math.sin(u * 3.14) * 0.9, lerp(b.tilt * -11 + 9 * b.over, h.at.z, u)); l.rotation.set(t * 0.2 + i, t * 0.15, 0); });
     }
     // 빛
     const rage = b.phase === 2 ? 1 : 0, on1 = b.wake * (b.state === 'die' ? clamp(1 - b.t) : 1), pulse = 0.5 + 0.5 * Math.sin(t * (rage ? 7 : 2.4)); hot.set(rage ? '#ff4a1c' : '#ffc14d'); if (b.eyes) hot.lerp(WHITE, 0.5); eyeM.color.copy(idleC).lerp(hot, on1); coreM.color.copy(idleC).lerp(b.down ? WHITE : hot, on1 * (b.down ? 1 : 0.55 + 0.45 * pulse));

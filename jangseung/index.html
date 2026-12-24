@@ -58,7 +58,8 @@ button:focus-visible { outline: 3px solid var(--red); outline-offset: 3px; }
 #pick [aria-pressed=true] { background: #ffe7a8; } #pick .aim { background: var(--red); color: #fff6e4; } #pick .aim i { color: #ffe0b8; }
 
 @media (max-width: 700px) { #trail { top: 66px; left: 62%; } #pick { grid-template-columns: repeat(2, 1fr); } }
-#pick[data-n="6"] { grid-template-columns: repeat(3, 1fr); }
+#pick .shut { background: #b9ae98; color: #6d6455; } #pick .shut i { color: #6d6455; }
+#pick[data-n="6"], #pick[data-n="5"] { grid-template-columns: repeat(3, 1fr); }
 #pick[data-n="2"] { grid-template-columns: 1fr 1fr; width: min(330px, calc(100vw - 16px)); }
 
 #ult { position: absolute; left: 0; right: 0; top: 27%; display: grid; justify-items: center; gap: 6px; padding: 14px 0 12px; opacity: 0; background: linear-gradient(90deg, transparent, rgba(14, 14, 18, .82) 28% 72%, transparent); } #ult b { font: 400 clamp(44px, 9vw, 78px)/1 var(--title); color: #fff8e8; text-shadow: 0 0 18px var(--c), 0 0 4px var(--c); } #ult span { font-size: 17px; }

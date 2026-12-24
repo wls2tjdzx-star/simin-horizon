@@ -16,7 +16,7 @@ export function createInput(field, act) {
     fingers.set(e.pointerId, f);
   });
   // 무공 단추: 짧게 누르면 쓰고, 꾹 누르면 종류를 고른다
-  const HOLD = 270, SKILL = ['palm', 'bolt', 'array']; let held = null, timer = 0;
+  const HOLD = 270, SKILL = ['palm', 'bolt', 'array', 'ult']; let held = null, timer = 0;
   const press = (a, key = null) => { drop(); held = { a, key, open: false }; timer = setTimeout(() => { if (held) { held.open = true; act('menu', a); } }, HOLD); }, drop = () => { clearTimeout(timer); const h = held; held = null; return h; };
   const over = (e) => document.elementFromPoint(e.clientX, e.clientY)?.closest?.('[data-pick]');
   for (const el of document.querySelectorAll('[data-pick]')) el.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); act('pick', +el.dataset.pick); });

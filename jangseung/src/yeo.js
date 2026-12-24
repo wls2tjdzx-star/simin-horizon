@@ -180,7 +180,7 @@ export function createYeo(scene, on, glow) {
       for (const k of [...b.tasks]) if (b.state === 'move' && b.t >= k.at) { const i = b.tasks.indexOf(k); if (i >= 0) { b.tasks.splice(i, 1); k.f(); } }
       if (b.state === 'move' && b.t > (b.cut || b.len)) { clear(); go('idle'); b.next = (b.phase === 2 ? 0.45 : 0.85) / (b.pace ?? 1); }
     } else if (b.state === 'die') {
-      b.pos.y = damp(b.pos.y, b.base, 5, dt); if (b.t < 4.4) on.petals(b.pos); if (b.t < 3.2 && Math.random() < dt * 12) { on.dust(P.set(b.pos.x + rnd(5, -5), b.base + rnd(8, 1), b.pos.z + rnd(5, -5)), 4); on.shake(0.14); } if (b.t > 1.6) body.position.y = -30 * smooth(1.6, 5, b.t); if (b.t > 5) body.visible = false;
+      b.pos.y = damp(b.pos.y, b.base, 5, dt); if (b.t < 4.4) on.petals(b.pos); if (b.t < 3.2 && Math.random() < dt * 12) { on.dust(P.set(b.pos.x + rnd(5, -5), b.base + rnd(8, 1), b.pos.z + rnd(5, -5)), 4); on.shake(0.14); } { const f = b.over = smooth(1.1, 2.2, b.t) ** 2; body.position.y = 2.7 * f; if (f > 0.97 && !b.thud) { b.thud = true; if (b.t < 3) on.beat(P.set(b.pos.x + Math.sin(b.yaw) * 12, b.base, b.pos.z + Math.cos(b.yaw) * 12).clone(), 0); } }
     }
     // 뿌리
     for (const r of R) r.update(dt, t);
@@ -198,8 +198,8 @@ export function createYeo(scene, on, glow) {
       if (!k.bit && u > 0.35 && Math.hypot(me.pos.x - q.x, me.pos.z - q.z) < 1.5 && Math.abs(me.pos.y - q.y) < 2) { k.bit = true; if (on.touch(9, q, { push: 6 }) === 'parry') { k.on = false; k.g.visible = false; on.popped(q); continue; } } if (u >= 1) { k.wait = rnd(0.75, 0.4); k.hop = 0; k.g.rotation.x = 0; on.tick(q); } if (k.t > k.life) { k.on = false; k.g.visible = false; on.stab(q.x, q.z); }
     }
     // 몸과 빛
-    const st = b.state, awake = st !== 'sleep' && st !== 'die'; b.tilt = damp(b.tilt, st === 'down' ? -0.4 : st === 'die' ? -0.12 : st === 'wake' && b.t > 1.6 ? 0.12 : st === 'move' && b.move === 'pound' ? -0.07 + 0.05 * Math.sin(b.t * 6.28) : 0, st === 'down' ? 8 : 5, dt); b.lean = damp(b.lean, st === 'sleep' ? -0.04 : Math.sin(t * 1.5) * 0.035 * (awake ? 1 : 0), 4, dt);
-    body.rotation.set(b.tilt, st === 'move' && b.buried ? b.t * 4 : 0, b.lean); const sq = 1 - b.squash; body.scale.set(1 / Math.sqrt(sq), sq, 1 / Math.sqrt(sq)); root.rotation.y = b.yaw; root.updateMatrixWorld(true);
+    const st = b.state, awake = st !== 'sleep' && st !== 'die'; b.tilt = damp(b.tilt, st === 'down' ? -0.4 : st === 'die' ? -0.12 : st === 'wake' && b.t > 1.6 ? 0.12 : st === 'move' && b.move === 'pound' ? -0.07 + 0.05 * Math.sin(b.t * 6.28) : 0, st === 'down' ? 8 : 5, dt); b.lean = damp(b.lean, st === 'sleep' ? -0.04 : Math.sin(t * 1.5) * 0.035 * (awake ? 1 : 0), 4, dt); if (st !== 'die') { b.over = 0; b.thud = false; }
+    body.rotation.set(b.tilt - 1.4 * b.over, st === 'move' && b.buried ? b.t * 4 : 0, b.lean); const sq = 1 - b.squash; body.scale.set(1 / Math.sqrt(sq), sq, 1 / Math.sqrt(sq)); root.rotation.y = b.yaw; root.updateMatrixWorld(true);
     const rage = b.phase === 2 ? 1 : 0, lit = b.wake * (st === 'die' ? clamp(1 - b.t) : 1), pulse = 0.5 + 0.5 * Math.sin(t * (rage ? 7 : 2.4)); hot.set(rage ? '#ff3d4f' : '#58f09a'); eyeM.color.copy(idleC).lerp(hot, lit); coreM.color.set('#8a2c26').lerp(b.down ? WHITE : hot, lit * (b.down ? 1 : 0.4 + 0.4 * pulse));
     halo.forEach((s, i) => { const c = i === 2; s.material.color.copy(hot); s.material.opacity = lit * (c ? (b.down ? 0.95 : 0.3) : 0.6); s.scale.setScalar((c ? (b.down ? 9 + pulse * 2 : 3.2) : 3.8) * (0.9 + 0.1 * pulse)); });
     inkM.color.set('#2a1a16').lerp(hot, rage * lit * (0.6 + 0.4 * pulse)); wood.emissive.setRGB(0.49 * b.flash + 0.05 * rage * lit * pulse, 0.38 * b.flash, 0.30 * b.flash); bark.emissive.setRGB(0.12 * rage * lit * pulse, 0, 0);

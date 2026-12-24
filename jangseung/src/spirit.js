@@ -124,7 +124,7 @@ export function createSpirit(scene, on, glow, id, ex = {}) {
     } else if (st === 'move') {
       want = ''; for (const k of [...b.tasks]) if (b.state === 'move' && b.t >= k.at) { const i = b.tasks.indexOf(k); if (i >= 0) { b.tasks.splice(i, 1); k.f(); } } if (b.state === 'move') for (const a of [...b.act]) if (b.t >= a.from && b.t < a.to) { a.run(b.t); if (b.state !== 'move') break; }
       if (b.state === 'move' && b.t > b.len) { clear(); go('idle'); b.next = (b.phase === 2 ? 0.7 : 1.1) / (b.pace ?? 1); }
-    } else if (st === 'die') { want = ''; b.liftTo = 0; if (was(0.02)) play('die', { rate: 0.9 }); if (b.t < 4) on.petals(b.pos); if (b.t > 2.6 && Math.random() < 0.5) on.gleam(b.aim(P), D.mad); if (b.t > 4.2 && root.visible) { on.puff(b.aim(V())); b.show(false); shown = true; } }
+    } else if (st === 'die') { want = ''; b.liftTo = 0; if (M && playing !== 'die') play('die', { rate: 0.9 }); if (b.t < 4) on.petals(b.pos); if (b.t > 2.6 && b.t < 8 && Math.random() < 0.5) on.gleam(b.aim(P), D.mad); }
     if (want) { if (want === 'run' && b.phase === 2) want = 'idle'; if (gait !== want || (playing !== want && M && (!M.acts[playing]?.isRunning() || want !== 'idle'))) play(want, { loop: true, fade: 0.22, rate: want === 'run' ? pace / 8 : 1 }); gait = want; } else gait = '';
 
     // ---- 몸 ----

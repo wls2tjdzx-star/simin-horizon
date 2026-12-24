@@ -75,13 +75,14 @@ export function createRival(scene, on, glow) {
     thick.material.color.set(m.color); aura.material.color.set(m.color); Object.assign(m, { hp: HP, poise: 0, phase: 1, alive: true, down: false, cold: 0, hold: false }); last = ''; place(hero, 46, 24); m.h.show(true); m.h.fly = true; m.h.ground = false; go('enter'); camp.up = true; on.say(m, R.cry);
   }
   const place = (hero, r, y) => { const a = hero.yaw + rnd(0.5, -0.5), x = hero.pos.x - Math.sin(a) * r, z = hero.pos.z - Math.cos(a) * r; m.pos.set(x, Math.max(groundAt(x, z) + 3, hero.pos.y + y), z); m.h.vel.set(0, 0, 0); };
-  function clear() { wipe(); for (const q of shots) q.on = false; strikes.splice(0).forEach((s) => on.free(s.k)); m.alive = false; camp.up = false; if (m.h) m.h.show(false); go('gone'); core.visible = aura.visible = false; }
+  /** keep: 몸은 쓰러진 자리에 남긴다. */
+  let relic = false; function clear(keep = false) { relic = keep; wipe(); for (const q of shots) q.on = false; strikes.splice(0).forEach((s) => on.free(s.k)); m.alive = false; camp.up = false; if (m.h && !keep) m.h.show(false); go('gone'); core.visible = aura.visible = false; }
 
   function update(dt, t, hero, active) {
     DT = dt;
     // 벼락
     for (const s of [...strikes]) if ((s.t -= dt) <= 0) { strikes.splice(strikes.indexOf(s), 1); on.free(s.k); if (m.alive) on.zap(m, s.x, s.z); }
-    fly(dt, hero); if (m.state === 'gone') return; let d = dt; if (m.cold > 0) { m.cold -= dt; d *= 0.5; if (Math.random() < 0.3) on.ember(m.aim(P), '#bff0ff'); } T += d; const h = m.h, st = m.state; m.poise = Math.max(0, m.poise - dt * 1.6);
+    fly(dt, hero); if (m.state === 'gone') { if (relic && m.h && hero.pos.distanceTo(m.pos) < 300) { m.pos.y = damp(m.pos.y, groundAt(m.pos.x, m.pos.z), 8, dt); m.h.vel.set(0, 0, 0); m.h.dead = true; m.h.drive(dt, t); } return; } let d = dt; if (m.cold > 0) { m.cold -= dt; d *= 0.5; if (Math.random() < 0.3) on.ember(m.aim(P), '#bff0ff'); } T += d; const h = m.h, st = m.state; m.poise = Math.max(0, m.poise - dt * 1.6);
     const dx = hero.pos.x - m.pos.x, dz = hero.pos.z - m.pos.z, l = Math.hypot(dx, dz) || 1, dy = hero.pos.y - m.pos.y, far = Math.hypot(l, dy); h.fly = !m.down && st !== 'die'; h.ground = m.down && m.pos.y < groundAt(m.pos.x, m.pos.z) + 0.1; h.dead = st === 'die';
     if (st === 'enter') { h.yaw = yawTo(dx, dz); h.vel.lerp(P.set(dx, dy + 5, dz).multiplyScalar(far > 16 ? 1.5 : 0.1), 1 - Math.exp(-5 * d)); if (T > 1.7) { go('hunt'); cut = 0.3; } }
     else if (st === 'hunt') {
@@ -94,7 +95,7 @@ export function createRival(scene, on, glow) {
     } else if (st === 'reel') { h.vel.lerp(P.set((-dx / l) * 11, 1, (-dz / l) * 11), 0.12); h.hurtT = 0.1; if (T > 0.9) { go('hunt'); cut = 0.8; } }
     else if (st === 'fall') { h.vel.x *= 0.94; h.vel.z *= 0.94; h.vel.y -= 30 * d; h.hurtT = 0.1; if (T > 3.4) { m.down = false; go('hunt'); cut = 1; h.vel.y = 9; } }
     else if (st === 'rage') { h.vel.multiplyScalar(0.9); if (h.castT <= 0) h.pose('seal', 1.4); if (Math.random() < 0.6) on.burst(m.aim(P), m.color, 0.5); if (T > 1.5) { on.burst(m.aim(P), m.color, 2); go('hunt'); cut = 0.3; } }
-    else if (st === 'die') { h.vel.x *= 0.96; h.vel.z *= 0.96; h.vel.y -= 22 * d; if (T > 2.6) { on.burst(m.aim(P), m.color, 2); clear(); return; } }
+    else if (st === 'die') { h.vel.x *= 0.96; h.vel.z *= 0.96; h.vel.y -= 22 * d; if (T > 2.6) { on.burst(m.aim(P), m.color, 2); clear(true); return; } }
     m.pos.addScaledVector(h.vel, d); const gy = groundAt(m.pos.x, m.pos.z), low = Math.max(gy, waterAt(m.pos.x, m.pos.z)), fl = h.fly && T > 0 ? low + 1.1 : low; if (m.pos.y < fl) { m.pos.y = h.fly ? damp(m.pos.y, fl, 14, dt) : fl; if (h.vel.y < 0) h.vel.y = 0; } if (h.vel.lengthSq() > 16900) h.vel.setLength(130);
     h.safe = 0; h.drive(d, t); if (h.fly && h.root.visible) on.trail(h, m.color, m.phase === 2 ? 2 : 1);
   }
@@ -107,7 +108,7 @@ export function createRival(scene, on, glow) {
       core.setMatrixAt(live, M.compose(q.p, qa.setFromUnitVectors(FWD, P.copy(q.v).normalize()), W.setScalar(s))); aura.setMatrixAt(live, M.compose(q.p, on.eye(), W.setScalar(s))); live++; }
     core.visible = aura.visible = live > 0; core.count = aura.count = live; core.instanceMatrix.needsUpdate = aura.instanceMatrix.needsUpdate = true;
   }
-  return { m, shots, strikes, MOVES, summon, clear, update, get on() { return m.state !== 'gone'; }, get beam() { return beam.visible; }, get T() { return T; },
+  return { m, shots, strikes, MOVES, summon, clear, update, get on() { return m.state !== 'gone'; }, get relic() { return relic; }, get beam() { return beam.visible; }, get T() { return T; },
     /** 산을 넘어도 뒤따라온다. */
     shift(dx, dz) { for (const q of shots) q.on = false; strikes.splice(0).forEach((s) => on.free(s.k)); wipe(); if (m.h) { m.pos.x += dx; m.pos.z += dz; } if (m.alive) go('hunt'); },
     follow(hero) { if (!m.alive) return; wipe(); for (const q of shots) q.on = false; strikes.length = 0; place(hero, -70, 16); go('hunt'); cut = 2.5; } };
