@@ -2,6 +2,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { toon, shape, damp } from './util.js';
 import { loft, meld, pair, many } from './bestiary.js';
+import { hide as pelt, coatOf, clothe } from './skin.js';
 
 const PI = Math.PI, sin = Math.sin, cos = Math.cos, G = 'glow', CA = new THREE.Color(), CB = new THREE.Color(), step = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
 /** 앞(가슴, 배)과 등의 빛깔을 나누고, 무늬를 얹는다. */
@@ -148,15 +149,31 @@ export function whirl(root, wind) {
   const gust = new THREE.Group(), air = new THREE.MeshBasicMaterial({ color: '#ffffff', vertexColors: true, transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false }); root.add(gust); const rings = [0, 1, 2].map((k) => { const m = new THREE.Mesh(meld(many(3, (i) => [loft(many(7, (j, u) => { const a = u * 1.7 + i * 2.094, r = (0.62 - k * 0.16) * (1 - u * 0.18); return [sin(a) * r, u * 0.1, cos(a) * r, 0.004 + 0.036 * sin(u * PI), 0.004 + 0.016 * sin(u * PI)]; }), 5, 2), wind[(i + k) % 3]])), air); m.position.y = -k * 0.2; gust.add(m); return m; });
   let blow = 0; return (dt, t, fly) => { blow = damp(blow, fly ? 1 : 0, 6, dt); gust.visible = blow > 0.03; gust.scale.setScalar(Math.max(0.03, blow)); air.opacity = 0.75 * blow; rings.forEach((m, i) => { m.rotation.y = -t * (5 + i * 2.5); }); };
 }
-/** 관절마다 살을 붙인다. J: { torso, head, aL, eL, aR, eR, lL, kL, lR, kR, root } */
+/** 땅마다 입힐 모델(models/skin-*.js)과 키, 물들일 빛깔. 억새 허수아비(cheon)는 위에서 빚은 몸 그대로다. */
+const HIDES = {
+  yeo: ['brawler', 2.1, '#ffffff'], yong: ['fish', 2.15, '#ffffff'], bul: ['golem', 2.2, '#ffb09a'], gu: ['frost', 2.15, '#ffffff'], san: ['boar', 2.15, '#ffffff'], dok: ['troll', 2.1, '#ffffff'], sa: ['gold', 2.2, '#fff0d0', 1.45], noe: ['crystal', 2.25, '#ffffff'],
+};
+/** 자료실 모델을 입힌다. 처음 모습을 드러낼 때 불러오고, 불러오지 못하면 손으로 빚은 몸(shapes)으로 선다. */
 export function flesh(id, J, glow) {
+  const [name, tall, tint, lift = 1] = HIDES[id] ?? []; if (!name) return shapes(id, J, glow);
+  const gust = whirl(J.root, BRUTES[id].wind), hot = new THREE.Color('#7a1208'), wild = new THREE.Color('#ff4a30').lerp(new THREE.Color(glow), id === 'noe' || id === 'gu' ? 0.6 : 0.2), base = new THREE.Color(tint).multiplyScalar(lift * 1.15); let mat = null, old = null, asked = false, k = 0, open = 0;
+  const me = { frenzy: false, hunch: 0, worn: null, async wear() {
+    if (asked) return; asked = true; try { const H = await pelt(name); mat = coatOf(H, { color: tint }); me.worn = clothe(H, J, tall, mat); } catch { me.hunch = BRUTES[id].hunch; old = shapes(id, J, glow, false); }
+  }, update(dt, t, fly, act, sp, dead) {
+    gust(dt, t, fly); if (old) { old.frenzy = me.frenzy; return old.update(dt, t, fly, act, sp, dead); } if (!mat) return;
+    // 노하면 몸이 부풀고 속에서 달아오른다. 덤빌 때는 고개를 내민다
+    k = damp(k, me.frenzy && !dead ? 1 : 0, 4, dt); open = damp(open, act && !dead ? 1 : 0, 12, dt); J.torso.scale.setScalar(1 + 0.12 * k + 0.012 * sin(t * 2.4)); J.head.scale.setScalar(1 + 0.1 * k); J.head.rotation.x -= 0.22 * open; mat.emissive.copy(wild).lerp(hot, 0.3).multiplyScalar(k * (1 + 0.6 * sin(t * 7))); mat.color.copy(base).multiplyScalar(dead ? 0.55 : 1);
+  } }; me.wear(); return me;
+}
+/** 관절마다 살을 붙인다. J: { torso, head, aL, eL, aR, eR, lL, kL, lR, kR, root } */
+function shapes(id, J, glow, windy = true) {
   const B = BRUTES[id], D = B.build(), mat = toon('#ffffff', { vertexColors: true, side: THREE.DoubleSide, emissive: '#000000' }), lit = new THREE.MeshBasicMaterial({ color: glow }), calm = new THREE.Color(glow), wild = new THREE.Color('#ff3a24').lerp(calm, id === 'noe' || id === 'gu' ? 0.55 : 0.15), hot = new THREE.Color('#5a0c08');
   const put = (list, into, line = 0.012) => { const dull = list.filter((q) => q[1] !== G), bright = list.filter((q) => q[1] === G).map(([g, , ...at]) => [g, '#ffffff', ...at]); if (dull.length) shape(meld(dull), mat, into, { line }); if (bright.length) shape(meld(bright), lit, into, { cast: false }); }, hinge = (into, at) => { const g = new THREE.Group(); g.position.set(...at); into.add(g); return g; };
   put(D.torso, J.torso); put(D.head, J.head, 0.01); for (const [s, a, e, l, k] of [[-1, J.aL, J.eL, J.lL, J.kL], [1, J.aR, J.eR, J.lR, J.kR]]) { put(D.upper(s), a); put(D.low(s), e); put(D.thigh(s), l); put(D.shin(s), k); }
   const jaw = D.jaw ? hinge(J.head, D.jaw[0]) : null; if (jaw) put(D.jaw[1], jaw, 0.008); const tail = D.tail ? hinge(J.torso, B.tail) : null; if (tail) put(D.tail, tail); const rage = [hinge(J.torso, [0, 0, 0]), hinge(J.head, [0, 0, 0])]; put(D.mad.torso, rage[0]); put(D.mad.head, rage[1], 0.01);
-  const gust = whirl(J.root, B.wind);
+  const gust = windy ? whirl(J.root, B.wind) : () => {};
   let k = 0, open = 0;
-  return { frenzy: false, /** act: 0에서 1, 덤벼드는 중. */ update(dt, t, fly, act, sp, dead) {
+  return { frenzy: false, hunch: B.hunch, /** act: 0에서 1, 덤벼드는 중. */ update(dt, t, fly, act, sp, dead) {
     k = damp(k, this.frenzy && !dead ? 1 : 0, 4, dt); for (const g of rage) { g.visible = k > 0.03; g.scale.setScalar(Math.max(0.03, k)); } lit.color.copy(calm).lerp(wild, k).multiplyScalar(dead ? 0.25 : 1); mat.emissive.copy(hot).multiplyScalar(k * (0.45 + 0.25 * sin(t * 7)));
     open = damp(open, dead ? 0.35 : act ? 0.62 : 0.1 + 0.06 * sin(t * 2.2), 12, dt); if (jaw) jaw.rotation.x = open; if (tail) { tail.rotation.set(0.1 * sin(t * 2.3) + Math.min(0.3, sp * 0.012) + (id === 'sa' && act ? -0.45 : 0), 0.26 * sin(t * 1.9), 0); }
     gust(dt, t, fly);

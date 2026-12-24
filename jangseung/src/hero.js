@@ -156,7 +156,7 @@ export function createHero(scene, on, dye = {}) {
     for (let i = 0; i < 9; i++) cur[i] = damp(cur[i], to[i], rate, dt);
     const s = Math.sin(h.step), w = to === P.run ? going : 0, br = Math.sin(t * 2.2) * 0.02;
     aR.rotation.set(cur[0] - s * 0.35 * w, 0, cur[1]); eR.rotation.x = cur[2]; aL.rotation.set(cur[3] + s * 0.7 * w, 0, cur[4]); eL.rotation.x = cur[5];
-    torso.rotation.set(cur[6] + br, cur[7] + s * 0.12 * w, 0); head.rotation.set(-cur[6] * 0.75, -cur[7] * 0.8, 0); if (bare) { torso.rotation.x += wildling.hunch; head.rotation.x -= wildling.hunch * 0.85; beast.update(dt, t, h.fly, h.cutT > 0 || h.castT > 0, sp, h.dead); }
+    torso.rotation.set(cur[6] + br, cur[7] + s * 0.12 * w, 0); head.rotation.set(-cur[6] * 0.75, -cur[7] * 0.8, 0); if (bare) { torso.rotation.x += beast.hunch; head.rotation.x -= beast.hunch * 0.85; beast.update(dt, t, h.fly, h.cutT > 0 || h.castT > 0, sp, h.dead); }
     body.position.y = 0.95 + cur[8] + Math.abs(Math.cos(h.step)) * 0.06 * w; body.rotation.x = damp(body.rotation.x, h.dead ? 1.35 : h.fly ? (rides.kind === 'wings' ? -0.058 : -0.022) * Math.min(sp, 16) : h.swim ? -clamp(sp / 8) * (1.3 - clamp(h.vel.y * 0.12, -0.7, 0.9)) : 0, 6, dt);
     // 범을 타면 다리를 벌리고 앉는다
     if (h.mount && !h.dead) { body.position.y = 0.95 + h.mount + (h.saddle ?? 0) + cur[8] * 0.2; astride = 1; } else astride = damp(astride, 0, 12, dt);

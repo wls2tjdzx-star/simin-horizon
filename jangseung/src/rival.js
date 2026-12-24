@@ -7,14 +7,14 @@ import { FERAL, usable, createFeral, shotOf, kindsOf } from './feral.js';
 
 export const RIVALS = {
   cheon: { name: '억새 허수아비', full: '추격자 억새 허수아비', arm: 'sword', cry: '참새 대신… 네 놈을 쫓으마', dye: { brute: 'cheon', glow: '#ff7fae' } },
-  yeo: { name: '단풍 나무귀신', full: '추격자 단풍 나무귀신', arm: 'spear', cry: '내 뿌리에 거름이 되어라', dye: { brute: 'yeo', glow: '#ff6a2c' } },
+  yeo: { name: '단풍 원숭이장수', full: '추격자 단풍 원숭이장수', arm: 'spear', cry: '내 숲의 거름이 되어라', dye: { brute: 'yeo', glow: '#ff6a2c' } },
   yong: { name: '용소 물고기인간', full: '추격자 용소 물고기인간', arm: 'spear', cry: '물 밑으로 끌고 가 주마', dye: { brute: 'yong', glow: '#58dcff' } },
   bul: { name: '용암 바위귀신', full: '추격자 용암 바위귀신', arm: 'sword', cry: '뼈까지 녹여 주지', dye: { brute: 'bul', glow: '#ff9a2e' } },
-  gu: { name: '달고개 설인', full: '추격자 달고개 설인', arm: 'sword', cry: '크르르… 얼려서 먹어 주마', dye: { brute: 'gu', glow: '#7fd4ff' } },
+  gu: { name: '달고개 서리귀신', full: '추격자 달고개 서리귀신', arm: 'sword', cry: '크르르… 얼려서 먹어 주마', dye: { brute: 'gu', glow: '#7fd4ff' } },
   san: { name: '큰뫼 멧돼지장군', full: '추격자 큰뫼 멧돼지장군', arm: 'sword', cry: '내 산에서 나가라', dye: { brute: 'san', glow: '#ffd84a' } },
-  dok: { name: '외눈 버섯도깨비', full: '추격자 외눈 버섯도깨비', arm: 'sword', cry: '씨름 한판 하자, 지면 버섯 밥이다', dye: { brute: 'dok', glow: '#7dffe0' } },
-  sa: { name: '모래 전갈인간', full: '추격자 모래 전갈인간', arm: 'spear', cry: '한 방이면 모래에 묻힌다', dye: { brute: 'sa', glow: '#ffc24a' } },
-  noe: { name: '벼락 늑대인간', full: '추격자 벼락 늑대인간', arm: 'sword', cry: '천둥이 울면 사냥이 시작된다', dye: { brute: 'noe', glow: '#ffe45a' } },
+  dok: { name: '버섯 뿔도깨비', full: '추격자 버섯 뿔도깨비', arm: 'sword', cry: '씨름 한판 하자, 지면 버섯 밥이다', dye: { brute: 'dok', glow: '#7dffe0' } },
+  sa: { name: '모래 천산갑장수', full: '추격자 모래 천산갑장수', arm: 'spear', cry: '한 방이면 모래에 묻힌다', dye: { brute: 'sa', glow: '#ffc24a' } },
+  noe: { name: '벼락 수정술사', full: '추격자 벼락 수정술사', arm: 'sword', cry: '천둥이 울면 내 늑대들이 나선다', dye: { brute: 'noe', glow: '#ffe45a' } },
 };
 const HP = 3400, POISE = 46, SIZE = 1.3, N = 96, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 

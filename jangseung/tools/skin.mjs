@@ -1,0 +1,49 @@
+// patch 자료실 모델(가만히 선 모양)을 게임 뼈대에 입힐 수 있게 굽는다: 관절 자리를 적어 두면 살마다 무게를 매긴다.
+// 쓰는 법: node tools/skin.mjs <줄인 모델 json 폴더> <이름...>   (json: {p,n,u,c,i,img}, 키 1, 가운데 바닥이 0)
+import fs from 'fs';import path from 'path';
+// 자리는 앞(+z)을 보고 선 모양에서: x는 옆, y는 키(0에서 1), z는 앞. robe는 다리를 따로 움직이지 않는다. body는 몸통에 붙는 가지(꼬리, 날개), cut은 떼어 낼 상자
+export const RIG = {
+  frost: { neck: [0, .7, .13], sh: [.25, .7, -.03], el: [.38, .47, .08], ha: [.41, .24, .22], hip: [.11, .34, 0], kn: [.17, .2, .02], ft: [.2, .03, .02], r: .2, body: [[[0, .32, -.16], [0, .24, -.36]]] },
+  golem: { neck: [0, .76, .06], sh: [.3, .72, 0], el: [.43, .5, 0], ha: [.47, .27, .04], hip: [.15, .33, 0], kn: [.17, .18, 0], ft: [.18, .03, .02], r: .2 },
+  boar: { neck: [0, .72, .14], sh: [.24, .73, -.04], el: [.36, .56, .06], ha: [.4, .33, .26], hip: [.13, .37, 0], kn: [.2, .22, .04], ft: [.22, .03, .03], r: .19, body: [[[0, .4, -.18], [0, .3, -.4]], [[0, .3, -.4], [0, .44, -.46]]] },
+  gold: { flip: true, neck: [0, .78, .08], sh: [.24, .72, -.03], el: [.34, .52, -.04], ha: [.42, .3, .1], hip: [.1, .4, 0], kn: [.17, .22, .03], ft: [.2, .03, .02], r: .19, body: [[[0, .4, -.16], [0, .16, -.3]], [[0, .12, -.34], [.28, .1, -.36]]] },
+  crystal: { neck: [0, .82, 0], sh: [.14, .74, 0], el: [.24, .57, -.02], ha: [.34, .52, .1], hip: [.08, .47, 0], kn: [.15, .27, .02], ft: [.18, .03, 0], r: .11, body: [[[.16, .78, -.08], [.36, .9, -.12]], [[-.16, .78, -.08], [-.36, .9, -.12]], [[0, .45, .06], [0, .2, .08]]] },
+  troll: { neck: [0, .75, .12], sh: [.24, .74, -.05], el: [.35, .53, 0], ha: [.36, .28, .18], hip: [.12, .37, 0], kn: [.18, .2, .03], ft: [.2, .03, .02], r: .18, body: [[[0, .35, -.12], [0, .18, -.38]]] },
+  brawler: { neck: [0, .77, .08], sh: [.24, .74, -.04], el: [.34, .58, 0], ha: [.43, .35, .06], hip: [.1, .36, -.02], kn: [.18, .2, .04], ft: [.22, .03, .03], r: .18 },
+  fish: { neck: [0, .77, .1], sh: [.24, .75, -.04], el: [.36, .5, .03], ha: [.36, .22, .2], hip: [.11, .34, 0], kn: [.16, .18, .03], ft: [.18, .03, .02], r: .18, body: [[[0, .42, -.12], [0, .37, -.48]]] },
+  fish2: { neck: [0, .77, .06], sh: [.26, .76, 0], el: [.46, .66, 0], ha: [.72, .6, .04], hip: [.11, .34, 0], kn: [.15, .18, .03], ft: [.17, .03, .02], r: .18 },
+  slime: { neck: [0, 1, 0], sh: [.2, .66, 0], el: [.35, .66, 0], ha: [.5, .63, .03], hip: [.1, .4, 0], kn: [.12, .2, 0], ft: [.15, .02, 0], r: .2 },
+  samurai: { neck: [0, .76, .02], sh: [.13, .72, 0], el: [.19, .58, -.02], ha: [.22, .66, .13], hip: [.06, .44, 0], kn: [.09, .22, 0], ft: [.1, .03, .02], r: .1 },
+  wander: { neck: [0, .8, .03], sh: [.13, .73, 0], el: [.17, .58, 0], ha: [.2, .46, .04], hip: [.07, .45, 0], kn: [.08, .25, 0], ft: [.1, .03, 0], r: .11, robe: true },
+  wraith: { neck: [0, .78, .02], sh: [.11, .73, 0], el: [.2, .6, 0], ha: [.3, .5, .06], hip: [.07, .45, 0], kn: [.08, .25, 0], ft: [.1, .03, 0], r: .1, robe: true, cut: [[-1, -.18, -1, 2, .08, 1], [-1, -.21, -1, .3, -1, 1]] },
+  barb: { neck: [0, .81, .03], sh: [.18, .75, 0], el: [.24, .61, -.02], ha: [.25, .48, .03], hip: [.07, .44, 0], kn: [.1, .24, .02], ft: [.12, .03, .02], r: .13, cut: [[-1, -.13, -1, .435, -1, 1], [-1, -.115, -1, .22, .02, 1]] },
+  zombie: { neck: [0, .83, .03], sh: [.13, .76, -.02], el: [.19, .61, .02], ha: [.24, .47, .13], hip: [.06, .47, 0], kn: [.09, .26, .01], ft: [.1, .03, 0], r: .1 },
+  goblin: { neck: [0, .67, .02], sh: [.11, .62, 0], el: [.26, .615, 0], ha: [.4, .61, 0], hip: [.05, .38, 0], kn: [.07, .2, 0], ft: [.08, .03, .02], r: .08, body: [[[0, .4, -.1], [0, .4, -.45]]] },
+  knight: { neck: [0, .82, 0], sh: [.14, .77, 0], el: [.19, .61, 0], ha: [.24, .46, .02], hip: [.06, .47, 0], kn: [.08, .27, 0], ft: [.1, .03, .02], r: .1 },
+  hknight: { neck: [0, .84, .02], sh: [.13, .78, 0], el: [.18, .62, 0], ha: [.23, .47, .03], hip: [.06, .5, 0], kn: [.08, .28, 0], ft: [.1, .03, .02], r: .1, body: [[[-.08, .7, -.12], [-.08, .24, -.13]], [[.08, .7, -.12], [.08, .24, -.13]]] },
+  ashi: { neck: [0, .8, 0], sh: [.12, .74, 0], el: [.28, .74, 0], ha: [.43, .74, 0], hip: [.05, .42, 0], kn: [.07, .22, 0], ft: [.07, .03, .02], r: .11 },
+  ogre: { neck: [0, .85, .03], sh: [.17, .8, -.02], el: [.29, .64, -.02], ha: [.39, .49, .03], hip: [.08, .43, 0], kn: [.12, .24, 0], ft: [.13, .03, 0], r: .15 },
+};
+const sub = (a, b) => a.map((x, i) => x - b[i]), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], gap = (p, [a, b]) => { const d = sub(b, a), l = dot(d, d) || 1, u = Math.min(1, Math.max(0, dot(sub(p, a), d) / l)); return Math.hypot(...a.map((x, i) => p[i] - x - d[i] * u)); };
+export function bake(name, D) {
+  const R = RIG[name], g = (v) => [-v[0], v[1], -v[2]], m = (v) => [-v[0], v[1], v[2]]; let p = [], n = []; for (let i = 0; i < D.p.length; i += 3) { const s = R.flip ? 1 : -1; p.push([s * D.p[i], D.p[i + 1], s * D.p[i + 2]]); n.push([s * D.n[i], D.n[i + 1], s * D.n[i + 2]]); }
+  // 게임은 앞이 -z. 왼쪽(L)이 -x
+  const J = { neck: g(R.neck) }; for (const k of ['sh', 'el', 'ha', 'hip', 'kn', 'ft']) { J[k + 'L'] = g(R[k]); J[k + 'R'] = g(R[k + 'R'] ?? m(R[k])); }
+  let idx = D.i.slice(); if (R.cut) { const bad = (q) => R.cut.some(([x0, x1, y0, y1, z0, z1]) => q[0] > x0 && q[0] < x1 && q[1] > y0 && q[1] < y1 && q[2] > z0 && q[2] < z1); idx = idx.filter((_, i) => { const t = i - (i % 3); return !bad(g([0, 1, 2].map((k) => (p[D.i[t]][k] + p[D.i[t + 1]][k] + p[D.i[t + 2]][k]) / 3))); }); }
+  const S = [], add = (b, a, c, r = 0) => S.push([b, [a, c], r]), hy = R.hip[1], mid = [0, hy, 0], top = J.neck, lim = R.sh[0];
+  add(0, mid, [0, top[1] * .94, top[2] * .5], R.r); add(0, [-lim * .55, R.sh[1] - .02, -R.sh[2]], [lim * .55, R.sh[1] - .02, -R.sh[2]], R.r * .45); add(1, [0, top[1] + .06, top[2]], [0, Math.max(top[1] + .07, .94), top[2] * 1.3], .07); for (const q of R.body ?? []) add(0, g(q[0]), g(q[1]), .05); for (const q of R.handR ?? []) add(5, g(q[0]), g(q[1]), .05);
+  for (const [s, o] of [['L', 2], ['R', 4]]) { const e = J['ha' + s].map((x, i) => x + (x - J['el' + s][i]) * .3); add(o, J['sh' + s], J['el' + s], R.r * .28); add(o + 1, J['el' + s], e, R.r * .28); if (!R.robe) { add(o + 4, J['hip' + s], J['kn' + s], R.r * .3); const f = J['ft' + s]; add(o + 5, J['kn' + s], f, R.r * .3); add(o + 5, f, [f[0], f[1], f[2] - .08], .03); } }
+  // 같은 자리의 점을 하나로 보고 가까운 뼈를 고른 뒤, 이웃끼리 섞어 매끈하게 한다
+  const key = new Map(), of = p.map((v) => { const k = v.map((x) => Math.round(x * 2500)).join(); if (!key.has(k)) key.set(k, key.size); return key.get(k); }), N = key.size, pos = []; of.forEach((k, i) => { pos[k] = p[i]; }); let W = pos.map((v) => { const w = new Float32Array(10); let b = 0, d = 9; for (const [k, s, r] of S) { const q = Math.max(0, gap(v, s) - r) + gap(v, s) * .05; if (q < d) { d = q; b = k; } } w[b] = 1; return w; });
+  const near = pos.map(() => new Set()); for (let i = 0; i < idx.length; i += 3) for (const [a, b] of [[0, 1], [1, 2], [2, 0]]) { const x = of[idx[i + a]], y = of[idx[i + b]]; if (x !== y) { near[x].add(y); near[y].add(x); } }
+  // 떨어진 작은 조각(갑옷 끈, 장식)은 통째로 한 뼈에
+  const isle = new Int32Array(N).fill(-1), isles = []; for (let i = 0; i < N; i++) if (isle[i] < 0) { const L = [i]; isle[i] = isles.length; for (let k = 0; k < L.length; k++) for (const j of near[L[k]]) if (isle[j] < 0) { isle[j] = isles.length; L.push(j); } isles.push(L); }
+  for (const L of isles) { const lo = [9, 9, 9], hi = [-9, -9, -9]; for (const i of L) pos[i].forEach((x, k) => { lo[k] = Math.min(lo[k], x); hi[k] = Math.max(hi[k], x); }); if (Math.hypot(...sub(hi, lo)) < .16) { const s = new Float32Array(10); for (const i of L) W[i].forEach((x, k) => { s[k] += x; }); const b = s.indexOf(Math.max(...s)); for (const i of L) { W[i].fill(0); W[i][b] = 1; } } }
+  for (let t = 0; t < 7; t++) W = W.map((w, i) => { if (!near[i].size) return w; const o = w.map((x) => x * .5), k = .5 / near[i].size; for (const j of near[i]) for (let b = 0; b < 10; b++) o[b] += W[j][b] * k; return o; });
+  const used = new Map(), order = []; idx = idx.map((v) => { if (!used.has(v)) { used.set(v, order.length); order.push(v); } return used.get(v); }); const V = order.length, lo = [9, 9, 9], hi = [-9, -9, -9]; for (const v of order) p[v].forEach((x, k) => { lo[k] = Math.min(lo[k], x); hi[k] = Math.max(hi[k], x); });
+  const P = new Uint16Array(V * 3), Q = new Int8Array(V * 3), U = new Uint16Array(V * 2), jo = new Uint8Array(V * 4), we = new Uint8Array(V * 4), C = D.c ? new Uint8Array(V * 3) : null; let u0 = 0, u1 = 1; for (const x of D.u) { u0 = Math.min(u0, x); u1 = Math.max(u1, x); }
+  order.forEach((v, i) => { for (let k = 0; k < 3; k++) { P[i * 3 + k] = Math.round((p[v][k] - lo[k]) / (hi[k] - lo[k]) * 65535); Q[i * 3 + k] = Math.round(n[v][k] * 127); if (C) C[i * 3 + k] = Math.round(Math.min(1, D.c[v * 3 + k]) * 255); } for (let k = 0; k < 2; k++) U[i * 2 + k] = Math.round((((D.u[v * 2 + k] % 1) + 1) % 1) * 65535); const w = [...W[of[v]]].map((x, b) => [x, b]).sort((a, b) => b[0] - a[0]).slice(0, 4), s = w.reduce((a, q) => a + q[0], 0); w.forEach(([x, b], k) => { jo[i * 4 + k] = b; we[i * 4 + k] = Math.round(x / s * 255); }); });
+  const b64 = (a) => Buffer.from(a.buffer, a.byteOffset, a.byteLength).toString('base64'), r3 = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v.map((x) => +x.toFixed(4))]));
+  return { n: V, lo, hi, J: r3(J), robe: Boolean(R.robe), pos: b64(P), nor: b64(Q), uv: b64(U), jo: b64(jo), we: b64(we), idx: b64(new Uint16Array(idx)), ...(C ? { col: b64(C) } : {}), img: D.img ? 'data:image/webp;base64,' + D.img : null, wild: u0 < -.01 || u1 > 1.01 };
+}
+const [, , from, ...names] = process.argv; if (from) for (const n of names) { const o = bake(n, JSON.parse(fs.readFileSync(path.join(from, n + '.json')))), f = new URL(`../models/skin-${n}.js`, import.meta.url).pathname; fs.writeFileSync(f, `// patch 자료실의 모델을 tools/skin.mjs로 구운 것. 출처는 README. 손으로 고치지 않는다.\nexport default ${JSON.stringify(o)};\n`); console.log(n, o.n, '점', (fs.statSync(f).size / 1024) | 0, 'KB', o.wild ? '그림 되풀이!' : ''); }

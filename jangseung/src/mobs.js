@@ -3,6 +3,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { clamp, damp, wrap, yawTo, rnd, smooth, groundAt, waterAt, toon, outline } from './util.js';
 import { muster } from './bestiary.js';
+import { hide, coatOf, drape } from './skin.js';
 import { PLAN } from './wilds.js';
 
 /** 땅마다 다른 무리. names는 졸개, 던지는 놈, 두목. ball은 던지는 것의 빛깔. */
@@ -17,6 +18,18 @@ export const GANGS = {
   sa: { camp: '모래 도적 소굴', names: ['모래 도적', '독단지 도적', '도적 떼 두목', '모래 창병', '모래 주술사'], race: 'desert', hair: '#2a1c14', trim: '#c8642c', spec: 'bombs', skin: '#b07a4c', top: ['#e4d2a4', '#8a9a3c', '#a83a22'], low: '#7a5a38', arm: 'blade', ball: '#c8f03a' },
   noe: { camp: '벼락 제단', names: ['천둥 무당', '번개 부리는 자', '벼락 장수', '벼락 창지기', '구름 무당'], race: 'crow', hair: '#1c2234', eye: '#ffe45a', trim: '#c8a02c', spec: 'storm', skin: '#8f9ab4', top: ['#2c3a64', '#4a4a7c', '#c8a02c'], low: '#1c2234', arm: 'claw', ball: '#ffe45a' },
 };
+/** 무리마다 입힐 자료실 모델: [모델, 키, 물들일 빛깔, 무기를 쥐는가, 밝기]. 차례는 졸개, 던지는 놈, 두목, 창잡이, 술사 */
+const HIDES = {
+  cheon: [['barb', 1.98, '#ffffff', 1], ['ashi', 1.9, '#c8e0b0', 1], ['barb', 2.1, '#ffc8b0', 1], ['samurai', 2.15, '#ffffff', 1], ['wander', 2, '#ffffff', 1]],
+  yeo: [['goblin', 1.85, '#ff9a80', 1, 1.25], ['goblin', 1.75, '#d8a0ff', 1, 1.25], ['ogre', 2.05, '#ff9478', 1, 1.2], ['goblin', 2.05, '#ffb04a', 1, 1.1], ['wraith', 2.05, '#ffa088', 1, 2]],
+  yong: [['slime', 1.75, '#7fc8ff', 0, 1.2], ['slime', 1.65, '#b0a8ff', 1, 1.2], ['fish2', 1.95, '#a8ffcf', 0], ['zombie', 1.95, '#8ff0e8', 1, 1.8], ['wraith', 2.05, '#9fe8ff', 1, 2]],
+  bul: [['knight', 2.05, '#ffffff', 1, 1.3], ['knight', 1.95, '#ffb898', 1, 1.4], ['hknight', 2.1, '#ffc8a0', 1], ['knight', 2.05, '#c8ccd8', 1, 1.4], ['wander', 2.05, '#ff9c78', 1]],
+  gu: [['zombie', 1.95, '#c0d8ff', 0, 1.9], ['zombie', 1.9, '#d8b8ff', 1, 1.9], ['hknight', 2.1, '#c8e4ff', 0], ['zombie', 1.98, '#a8d0ff', 1, 1.8], ['wander', 2.05, '#b4ccff', 1]],
+  san: [['ogre', 1.95, '#d8f0a0', 1, 1.25], ['ogre', 1.85, '#ffd8a0', 1, 1.25], ['ogre', 2.1, '#ffffff', 1, 1.15], ['ogre', 1.95, '#ffb088', 1, 1.2], ['wraith', 2.05, '#c0e8a0', 1, 2]],
+  dok: [['goblin', 1.8, '#80d0ff', 1, 1.3], ['goblin', 1.7, '#ffffff', 1, 1.1], ['ogre', 2.05, '#90b8ff', 1, 1.3], ['goblin', 2, '#c8a0ff', 1, 1.3], ['wander', 2, '#c8a8ff', 1]],
+  sa: [['barb', 1.95, '#ffe0a8', 1, 1.2], ['wander', 1.95, '#ffe8c0', 1], ['barb', 2.1, '#ffc880', 1, 1.3], ['ashi', 2, '#ffd0a0', 1, 1.2], ['wander', 2.05, '#ffc890', 1]],
+  noe: [['wraith', 2, '#b0b8ff', 0, 2.2], ['wander', 1.95, '#a8b8ff', 1], ['hknight', 2.1, '#ffe48a', 0], ['samurai', 2.1, '#ffe8a0', 1, 1.2], ['wraith', 2.05, '#ffe090', 1, 2]],
+}, coats = new Map(), NONE = new THREE.BufferGeometry();
 const UP = new THREE.Vector3(0, 1, 0), HP = [170, 120, 1250, 190, 150], TOUGH = [3.2, 2.4, 42, 3.6, 2.6], SPEED = [6.4, 5.2, 5.6, 6, 4.6], SIZE = [1, 0.96, 1.62, 1.04, 1], V = () => new THREE.Vector3();
 /** on: { touch(m, dmg, push, parry), slain(m, left, camp), sound, shake, glint(p), dust(p, n), slam(p, r), mark(x, z, r, t), free(M), puff(p), ember(p, color), alarm(m) } */
 export function createMobs(scene, on, glow, soft) {
@@ -30,7 +43,12 @@ export function createMobs(scene, on, glow, soft) {
     const m = {
       mob: true, id: 'mob', rank, land: id, camp, name: G.names[rank], full: G.names[rank], max: HP[rank], tough: TOUGH[rank], eye: 1.6, thin: true, lines: {}, pos: g.position, home, g, tilt, body, arm, armL, legs, bar, back, push: V(), yaw: rnd(6.28), phase: 1, tasks: [], act: [], mark: null, from: V(), to: V(), n: 0, air: 0,
       reset() { Object.assign(m, { hp: m.max, poise: 0, alive: true, state: 'idle', t: rnd(3), next: rnd(1.4, 0.3), flash: 0, down: false, cold: 0, hit: false, spin: 0, wake: 0, air: 0, n: 0, held: null, jam: 0 }); m.push.set(0, 0, 0); m.pos.copy(home); m.pos.y = groundAt(home.x, home.z); tilt.rotation.set(0, 0, 0); tilt.position.y = 0; tilt.scale.setScalar(1); m.unmark(); },
-      unmark() { if (m.mark) { on.free(m.mark); m.mark = null; } }, show(v) { g.visible = v; },
+      unmark() { if (m.mark) { on.free(m.mark); m.mark = null; } }, show(v) { g.visible = v; if (v) m.wear(); }, /** 처음 보일 때 자료실 모델을 입는다. 불러오지 못하면 손으로 빚은 몸 그대로다. */ async wear() {
+        if (m.dressed) return; m.dressed = true; try {
+          const [name, tall, tint, armed, lift = 1] = HIDES[id][rank], H = await hide(name), key = name + tint; if (!coats.has(key)) coats.set(key, coatOf(H, { color: new THREE.Color(tint).multiplyScalar(lift * 1.3) })); m.coat = coats.get(key); const w = drape(H, m, tall, m.coat); m.hide = w; body.geometry = NONE; for (const o of [body, arm, armL, ...legs]) { o.geometry = NONE; for (const c of o.children) c.visible = false; }
+          if (armed && B.gear) { const t = part(B.gear, [0, 0.6 - w.long, 0], arm, 0.014); m.gear = t; } if (B.hat && name === 'zombie') m.hat = part(B.hat, [0, 0.93 * tall - 1.84, -0.06], tilt, 0.012);
+        } catch { m.hide = null; }
+      },
       aim: (o) => o.set(m.pos.x, m.pos.y + tall * 0.58, m.pos.z), spot: (_, k = 0) => m.aim(V()).add(P.set(rnd(k, -k) * 0.2, rnd(0.3, -0.3) * s, rnd(k, -k) * 0.2)),
       reach(p, pad = 1) { return m.alive && Math.hypot(p.x - m.pos.x, p.z - m.pos.z) < r + pad * 0.62 + 0.35 && p.y > m.pos.y - 1 - pad * 0.3 && p.y < m.pos.y + tall + 0.4 + pad * 0.6; },
       graze(a, c) { m.aim(Q); const x = c.x - a.x, y = c.y - a.y, z = c.z - a.z, k = clamp(((Q.x - a.x) * x + (Q.y - a.y) * y + (Q.z - a.z) * z) / (x * x + y * y + z * z || 1)); P.set(a.x + x * k, a.y + y * k, a.z + z * k); return P.distanceTo(Q) < r + 1.5 ? m.aim(V()) : null; },
@@ -98,7 +116,7 @@ export function createMobs(scene, on, glow, soft) {
     /** 다 쓰러진 무리를 치운다. done이 아니면 남은 것까지. */
     sweep(done = false) { for (let i = camps.length - 1; i >= 0; i--) { const c = camps[i]; if (!c.wave) continue; if (done && c.mobs.some((m) => m.alive)) continue; for (const m of c.mobs) { m.unmark(); m.alive = false; m.state = 'gone'; m.show(false); } c.mobs.length = 0; camps.splice(i, 1); } },
     pour(c, dt) { if (!c.line.length || (c.beat -= dt) > 0 || c.mobs.filter((m) => m.alive).length >= c.cap) return; c.beat = 0.32; const { land, rank } = c.line.shift(); let m = pool.find((q) => q.land === land && q.rank === rank && !q.alive && q.state === 'gone'); if (!m) { m = mob(land, rank, c, 0); pool.push(m); } if (m.camp.mobs.includes(m)) m.camp.mobs.splice(m.camp.mobs.indexOf(m), 1); const { D } = c, w = rnd(13, -13); m.camp = c; m.home.set(D.x + D.dz * w, 0, D.z - D.dx * w); m.max = HP[rank] * c.hp; m.bite = c.bite; m.reset(); m.pos.y = groundAt(m.home.x, m.home.z); m.yaw = yawTo(D.dx, D.dz); m.far = rnd(24, 11); m.lost = 0; m.cold = 0; m.next = rnd(2.4, 0.6); go(m, 'march'); c.mobs.push(m); m.show(true); c.appear(m.aim(V()), rank); },
-    settle(id) { X.sweep(); for (const c of camps) { c.smoke.visible = false; for (const m of c.mobs) { m.unmark(); m.show(false); } } for (const q of shots) { q.on = false; q.g.visible = false; } for (const q of traps) on.free(q.mk); traps.length = 0; here = id; camps = towns[id] ??= found(id); for (const c of camps) { c.up = false; for (const m of c.mobs) { m.reset(); if (clear.has(X.key(c))) { m.alive = false; m.state = 'gone'; } } } },
+    settle(id) { X.sweep(); for (const c of camps) { c.smoke.visible = false; for (const m of c.mobs) { m.unmark(); m.show(false); } } for (const q of shots) { q.on = false; q.g.visible = false; } for (const q of traps) on.free(q.mk); traps.length = 0; here = id; for (const [n] of HIDES[id] ?? []) hide(n).catch(() => {}); camps = towns[id] ??= found(id); for (const c of camps) { c.up = false; for (const m of c.mobs) { m.reset(); if (clear.has(X.key(c))) { m.alive = false; m.state = 'gone'; } } } },
     fresh() { clear.clear(); if (here) X.settle(here); },
     update(dt, t, hero, live, eye) {
       last.copy(hero.pos); let busy = 0, room = 2; for (const c of camps) if (c.wave) room = c.room; for (const c of camps) for (const m of c.mobs) if (['wind', 'hit', 'jump', 'whirl', 'cast'].includes(m.state)) busy++;
@@ -130,7 +148,7 @@ export function createMobs(scene, on, glow, soft) {
           if (m.alive) for (const q of c.mobs) if (q !== m && q.alive) { const ax = m.pos.x - q.pos.x, az = m.pos.z - q.pos.z, k = Math.hypot(ax, az), w = 0.7 * (s + SIZE[q.rank]); if (k < w && k > 0.01) { m.pos.x += (ax / k) * (w - k) * 0.12; m.pos.z += (az / k) * (w - k) * 0.12; } }
           const hop = m.land === 'gu' && walk > 0 ? Math.abs(Math.sin(t * 7 + m.home.x)) * 0.45 : 0, gy = groundAt(m.pos.x, m.pos.z); m.pos.y = m.state === 'jump' || m.air ? Math.max(gy, m.from.y + (groundAt(m.to.x, m.to.z) - m.from.y) * clamp(m.t / 0.45)) + (m.air || 4.5) * Math.sin(clamp(m.t / 0.45) * 3.14) : damp(m.pos.y, gy, 18, dt) + 0; m.tilt.position.y = hop + (m.land === 'yong' ? 0.18 + Math.sin(t * 2 + m.home.x) * 0.1 : 0);
           m.g.rotation.y = m.yaw; m.tilt.rotation.x = damp(m.tilt.rotation.x, -lean, 16, d); const sw = m.land === 'gu' ? 0 : Math.sin(t * 11 + m.home.z) * 0.75 * Math.min(1, walk); m.legs[0].rotation.x = sw; m.legs[1].rotation.x = -sw; m.arm.rotation.x = damp(m.arm.rotation.x, m.land === 'gu' && arm < 0.5 && c.up ? 1.45 : arm + (st === 'idle' ? Math.sin(t * 1.6 + m.home.x) * 0.06 : 0), 22, d); { const a = m.up ? m.up : m.rank === 1 || m.rank === 0 ? -sw * 0.7 + 0.12 : m.rank === 3 ? 0.55 : arm > 1 ? 0.8 : -sw * 0.6 + 0.15; m.armL.rotation.x = damp(m.armL.rotation.x, m.land === 'gu' && c.up && m.rank !== 4 ? 1.45 : a, 14, d); m.armL.rotation.z = m.up ? -0.3 : 0; m.arm.rotation.z = m.sweep ?? 0; m.arm.position.z = damp(m.arm.position.z, m.pull ? m.pull * 0.4 : m.stab ? -0.45 : 0, 26, d); m.up = 0; m.pull = 0; m.stab = 0; m.sweep = 0; }
-          const k = m.flash > 0 ? hot : mat; if (m.body.material !== k) { m.body.material = m.arm.material = m.armL.material = k; for (const q of m.legs) q.material = k; } const hurt = m.alive && m.hp < m.max; m.bar.visible = m.back.visible = hurt; if (hurt) { const w = 1.1, f = m.hp / m.max; m.back.scale.set(w + 0.06, 0.15, 1); m.bar.scale.set(w * f, 0.09, 1); m.bar.center.set(0.5 / Math.max(f, 0.02), 0.5); m.back.position.y = m.bar.position.y = 2.5; }
+          const k = m.flash > 0 ? hot : mat; if (m.body.material !== k) { m.body.material = m.arm.material = m.armL.material = k; for (const q of m.legs) q.material = k; if (m.gear) m.gear.material = k; if (m.hat) m.hat.material = k; if (m.hide) m.hide.mesh.material = k === hot ? hot : m.coat; } const hurt = m.alive && m.hp < m.max; m.bar.visible = m.back.visible = hurt; if (hurt) { const w = 1.1, f = m.hp / m.max; m.back.scale.set(w + 0.06, 0.15, 1); m.bar.scale.set(w * f, 0.09, 1); m.bar.center.set(0.5 / Math.max(f, 0.02), 0.5); m.back.position.y = m.bar.position.y = 2.5; }
         }
       }
       for (let i = traps.length - 1; i >= 0; i--) { const q = traps[i]; q.t -= dt; if (q.t > 0) continue; traps.splice(i, 1); on.free(q.mk); if (!q.m.alive || !live) continue; on.burst(V().set(q.x, groundAt(q.x, q.z), q.z), q.r, q.kind, G_(q.m).ball); if (Math.hypot(hero.pos.x - q.x, hero.pos.z - q.z) < q.r + 0.3 && hero.alt < 3) on.touch(q.m, q.dmg, 8); }
