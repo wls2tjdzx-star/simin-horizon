@@ -1,4 +1,5 @@
 // 거친 땅을 채우는 것들: 벼랑에 박힌 바위, 산맥 위의 돌기둥, 덤불과 들꽃, 새 떼, 그리고 보스가 지나간 발자국.
+import { COURT } from './ruins.js';
 import * as THREE from '../vendor/three.module.min.js';
 import { seeded, noise, groundOf, smooth, yawTo, toon, stone, plots } from './util.js';
 import { PLAN, SPREAD, landAt, ORG, lavaG, frostG } from './wilds.js';
@@ -16,7 +17,7 @@ export function* createCrags(root, Q, on, land) {
   const put = (name, geo, mat, x, z, y, s, tilt = 0, turn = r() * 6.28) => { const key = `${name}|${Math.max(0, Math.min(SX - 1, Math.floor((x / SPREAD + 0.5) * SX)))}|${Math.max(0, Math.min(SZ - 1, Math.floor((z / SPREAD + 0.5) * SZ)))}`; let S = pool.get(key); if (!S) pool.set(key, S = { geo, mat, name, list: [] }); o.position.set(x, y, z); q.setFromUnitVectors(up, n.lerp(up, 1 - tilt).normalize()); o.quaternion.setFromAxisAngle(up, turn).premultiply(q); o.scale.set(...(Array.isArray(s) ? s : [s, s, s])); o.updateMatrix(); S.list.push(o.matrix.clone()); const [called, wide, tall] = KIND[name], [a, b, c] = Array.isArray(s) ? s : [s, s, s], leafy = name === 'b' || name === 'f'; mark(S, called, x, name[0] === 'p' ? y - 3 * b : y, z, Math.max(a, c) * wide, b * tall * (name[0] === 'p' ? 2 : 1), leafy ? 0.5 : name[0] === 'p' ? 3 + b : Math.max(1, Math.max(a, b, c) * 1.5), leafy ? 'leaf' : 'stone'); };
   const slopeAt = (x, z) => { const e = 3; n.set(groundAt(x - e, z) - groundAt(x + e, z), e * 2, groundAt(x, z - e) - groundAt(x, z + e)); const s = Math.hypot(n.x, n.z) / (e * 2); n.normalize(); return s; };
   // 마을, 산채, 고갯길, 협곡 바닥은 비워 둔다
-  const spots = [...plan.sites.map((s) => [...s, 21]), ...plan.camps.map((s) => [...s, 13]), ...plan.ways.flat().map((s) => [...s, 9]), ...plan.roads.flatMap(([x, z, a, b]) => [0, 15, 30].map((t) => [x + a * t, z + b * t, 8]))], held = plots(24), free = (x, z, pad) => !held.near(x, z, pad, () => true); for (const [x, z, r] of spots) held.add({ x, z, r });
+  const spots = [...(COURT[id] ? [[COURT[id].x, COURT[id].z, 40]] : []), ...plan.sites.map((s) => [...s, 21]), ...plan.camps.map((s) => [...s, 13]), ...plan.ways.flat().map((s) => [...s, 9]), ...plan.roads.flatMap(([x, z, a, b]) => [0, 15, 30].map((t) => [x + a * t, z + b * t, 8]))], held = plots(24), free = (x, z, pad) => !held.near(x, z, pad, () => true); for (const [x, z, r] of spots) held.add({ x, z, r });
   const leaf = toon(BUSH[id][0]), bloom = toon(BUSH[id][1]), N = Q.rich ? 26000 : Q.shadow ? 12400 : 1900;
   for (let i = 0; i < N; i++) {
     if (i % 60 === 0) yield; const x = (r() - 0.5) * SPREAD, z = (r() - 0.5) * SPREAD, dice = r(); if (landAt(x + OX, z + OZ) !== id || Math.hypot(x, z) < 134) continue; const y = groundAt(x, z), s = slopeAt(x, z); if ((y < 0.4 && dice > 0.12) || frostG(x + OX, z + OZ) > 0.4) continue;

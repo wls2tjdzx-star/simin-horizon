@@ -1,6 +1,7 @@
 // 새 무기들의 기본 공격과 무공 서른 가지: 날아가는 것, 던지는 것, 쫓아가는 것, 세워 두는 것.
 import * as THREE from '../vendor/three.module.min.js';
 import { createSecrets } from './secrets.js';
+import { createArcana } from './arcana.js';
 import { clamp, lerp, rnd, smooth, groundAt, waterAt, toon, shape } from './util.js';
 
 /** g: 싸움판이 넘겨주는 것들. arts.js의 createArts가 받는 것과 같다. */
@@ -92,7 +93,7 @@ export function createArsenal(scene, g) {
   };
   /** 같은 것을 다시 부르면 앞의 것은 거둔다. */
   function cut(tag) { for (let i = jobs.length - 1; i >= 0; i--) if (jobs[i].tag === tag) jobs.splice(i, 1); }
-  const kit = { take, fly, lob, seek, during, blast, spot, floor, muzzle, smoke }; Object.assign(run, createSecrets(g, { ...kit, make, glow, hitWith, burst, cut }));
+  const kit = { take, fly, lob, seek, during, blast, spot, floor, muzzle, smoke }; { const K = { ...kit, make, glow, hitWith, burst, cut }; Object.assign(run, createSecrets(g, K), createArcana(g, K)); }
   return {
     run, basic, make, kit,
     clear() { for (const s of live) fx.flair.drop(s.tail); live.length = jobs.length = 0; for (const k in pools) for (const m of pools[k]) m.visible = false; },
