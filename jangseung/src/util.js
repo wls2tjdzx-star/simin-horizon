@@ -100,25 +100,46 @@ const steps = new THREE.DataTexture(new Uint8Array([95, 160, 225, 255]), 4, 1, T
 steps.minFilter = steps.magFilter = THREE.NearestFilter; steps.needsUpdate = true;
 /** 구름 그림자: 땅과 풀과 물건에 같은 식을 쓴다. */
 export const CLOUD_GLSL = 'uniform vec4 uSky; float cloudAt(vec2 p) { p += uSky.zw; float t = uSky.x; return smoothstep(0.12, 0.62, sin(p.x * 0.021 + t * 0.11 + sin(p.y * 0.017) * 1.7) * sin(p.y * 0.026 - t * 0.05 + sin(p.x * 0.019) * 1.5)); }';
+/** 재질 결 열여덟 장(patch.gg 자료실의 Poly Haven·ambientCG 사진, CC0). 0-8 땅, 9-12 벼랑과 돌, 13 널빤지, 14 나무껍질, 15 비단, 16 기와, 17 쇠. 밝기만 담아 게임 빛깔에 곱한다. */
+const GRAINS = 18, grain = { value: new THREE.DataArrayTexture(new Uint8Array(GRAINS * 4).fill(128), 1, 1, GRAINS) }, uGrain = { value: 0 }; grain.value.needsUpdate = true;
+export const weave = (gl, Q) => new Promise((ok) => {
+  if (!Q.shadow) { ok(false); return; } const i = new Image(); i.onerror = () => ok(false); i.onload = () => { const n = Q.rich ? 512 : 256, c = document.createElement('canvas'); c.width = n * 6; c.height = n * 3; const q = c.getContext('2d', { willReadFrequently: true }); q.drawImage(i, 0, 0, c.width, c.height); const d = new Uint8Array(n * n * 4 * GRAINS); for (let k = 0; k < GRAINS; k++) d.set(q.getImageData((k % 6) * n, Math.floor(k / 6) * n, n, n).data, k * n * n * 4);
+    const t = new THREE.DataArrayTexture(d, n, n, GRAINS); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = Math.min(Q.rich ? 8 : 4, gl.capabilities.getMaxAnisotropy()); t.needsUpdate = true; grain.value.dispose(); grain.value = t; uGrain.value = 1; ok(true); }; i.src = new URL('../tex/grain.webp', import.meta.url);
+});
+const GRAIN_GLSL = `uniform sampler2DArray grain; uniform float uGrain; vec3 tex1(vec2 p, float k) { return texture(grain, vec3(p, k)).rgb * 2.0; }`;
+/** 물건: 빛깔을 보고 돌·나무·쇠·잎·비단을 가린다. 살빛은 그대로 둔다. */
+const OBJECT_GLSL = `if (uGrain > 0.0) { vec3 b = diffuseColor.rgb; float hi = max(b.r, max(b.g, b.b)), lo = min(b.r, min(b.g, b.b)), sat = (hi - lo) / max(hi, 0.001), k = 0.0, L = 15.0, z = 1.6;
+    if (sat < 0.34) { if (hi > 0.05) { L = 12.0; z = 0.45; k = hi > 0.8 ? 0.35 : 0.8; } else { k = 0.55; } }
+    else if (b.r > b.g && b.g >= b.b * 0.9) { float h = (b.g - b.b) / max(b.r - b.b, 0.001); if (h > 0.5 && b.r > 0.38) { L = 17.0; z = 0.8; k = sat > 0.6 ? 0.4 : 0.0; } else if (h > 0.18 && b.r < 0.36) { L = 14.0; z = 0.7; k = 0.75; } else if (h < 0.18) k = 0.6; }
+    else if (b.g >= b.r && b.g > b.b) { L = 5.0; z = 0.5; k = 0.7; } else k = 0.6;
+    #ifdef PLAIN
+      k = 0.0;
+    #endif
+    vec3 an = abs(gLn); an = pow(an, vec3(4.0)); an /= an.x + an.y + an.z + 0.0001; vec3 q = gLp * z; vec3 d = tex1(q.zy, L) * an.x + tex1(q.xz, L) * an.y + tex1(q.xy, L) * an.z; outgoingLight *= mix(vec3(1.0), d, k * smoothstep(150.0, 40.0, length(vViewPosition))); }`;
 const SHADE = `
   { float cl = cloudAt(vWp.xz) * (1.0 - uSky.y); outgoingLight *= mix(vec3(1.0), vec3(0.70, 0.74, 0.84), cl);
   #ifdef FLAT_GROUND
     vec3 gw = vWp + vec3(uSky.z, 0.0, uSky.w); float far = length(vWp.xz), fade = smoothstep(260.0, 90.0, length(vViewPosition)); { float g = gn(gw.xz * 0.55) * 0.6 + gn(gw.xz * 2.1) * 0.4; outgoingLight *= 1.0 + (g - 0.5) * 0.3 * fade; }
+    vec3 fN = normalize(cross(dFdx(vWp), dFdy(vWp))); float rock = smoothstep(0.84, 0.66, abs(fN.y));
+    if (uGrain > 0.0) { float id = floor(vKind.x + 0.5), cl_ = id == 3.0 || id == 8.0 ? 8.0 : id == 1.0 || id == 5.0 ? 10.0 : id == 7.0 || id == 0.0 ? 11.0 : id == 6.0 ? 9.0 : 12.0; vec2 p = gw.xz; float w = vKind.y * (0.55 + 0.45 * smoothstep(420.0, 120.0, length(vViewPosition)));
+      vec3 near = tex1(p * 0.19, id), wide = tex1(mat2(0.8, -0.6, 0.6, 0.8) * p * 0.043, id); vec3 d = mix(vec3(1.0), near, 0.85 * fade) * mix(vec3(1.0), wide, 0.45);
+      vec3 side = abs(fN.x) > abs(fN.z) ? tex1(gw.zy * 0.085, cl_) * mix(vec3(1.0), tex1(gw.zy * 0.021 + 0.3, cl_), 0.5) : tex1(gw.xy * 0.085, cl_) * mix(vec3(1.0), tex1(gw.xy * 0.021 + 0.3, cl_), 0.5); outgoingLight *= mix(vec3(1.0), mix(d, side, rock), w); }
     if (far > 122.0) { vec3 fn = normalize(cross(dFdx(vWp), dFdy(vWp))); float st = smoothstep(0.82, 0.58, abs(fn.y)); if (st > 0.0) {
       // 켜켜이 쌓인 지층과 세로로 터진 틈
       float al = abs(fn.x) > abs(fn.z) ? gw.z : gw.x, y = gw.y + 1.7 * sin(gw.x * 0.05 + 1.0) + 1.4 * sin(gw.z * 0.06) + 2.4 * gn(gw.xz * 0.16) + 0.5 * gn(vec2(al * 0.9, gw.y * 0.3)), v = y / 4.6 + 0.55 * sin(y * 0.23), row = floor(v), fy = fract(v), tone = gh(vec2(row, 5.0)), blot = gn(vec2(al * 0.11, gw.y * 0.13) + row * 3.7), grit = gn(vec2(al * 1.7, gw.y * 0.8)) * 0.6 + gn(vec2(al * 4.1, gw.y * 2.3)) * 0.4;
-      float cr = abs(gn(vec2(al * 0.24 + row * 1.9, gw.y * 0.05 + row)) - 0.5) + 0.05 * grit, fine = abs(gn(vec2(al * 0.7 + 9.0, gw.y * 0.16)) - 0.5), seam = max(smoothstep(0.09, 0.0, fy) * smoothstep(0.25, 0.5, blot), max(smoothstep(0.045, 0.012, cr), 0.45 * smoothstep(0.03, 0.0, fine) * fade)), ledge = smoothstep(0.78, 0.99, fy); vec3 k = mix(vec3(0.82, 0.80, 0.84), vec3(1.12, 1.05, 0.95), 0.55 * tone + 0.45 * blot) * (0.88 + 0.24 * grit); k *= 1.0 - 0.45 * seam; k *= 1.0 + 0.2 * ledge * (1.0 - seam); k *= mix(1.0, 0.82, smoothstep(0.32, 0.09, fy)); outgoingLight *= mix(vec3(1.0), k, st); } }
+      float cr = abs(gn(vec2(al * 0.24 + row * 1.9, gw.y * 0.05 + row)) - 0.5) + 0.05 * grit, fine = abs(gn(vec2(al * 0.7 + 9.0, gw.y * 0.16)) - 0.5), seam = max(smoothstep(0.09, 0.0, fy) * smoothstep(0.25, 0.5, blot), max(smoothstep(0.045, 0.012, cr), 0.45 * smoothstep(0.03, 0.0, fine) * fade)), ledge = smoothstep(0.78, 0.99, fy); vec3 k = mix(vec3(0.82, 0.80, 0.84), vec3(1.12, 1.05, 0.95), 0.55 * tone + 0.45 * blot) * (0.88 + 0.24 * grit); k *= 1.0 - 0.45 * seam; k *= 1.0 + 0.2 * ledge * (1.0 - seam); k *= mix(1.0, 0.82, smoothstep(0.32, 0.09, fy)); outgoingLight *= mix(vec3(1.0), k, st * (1.0 - 0.6 * uGrain * vKind.y)); } }
   #else
+    ${OBJECT_GLSL}
     float rim = pow(1.0 - saturate(dot(normalize(vNormal) * (gl_FrontFacing ? 1.0 : -1.0), normalize(vViewPosition))), 3.2); outgoingLight += uRim * rim * 0.34 * (1.0 - cl * 0.6) * (0.35 + 0.65 * saturate(outgoingLight.g * 2.0));
   #endif
     float wet = step(vWp.y, uPool.w) * max(step(distance(vWp.xz, uPool.xy), uPool.z), step(${F(ARENA + 4)}, length(vWp.xz))); if (wet > 0.0) { vec2 q = (vWp.xz + uSky.zw) * 0.95; float t = uSky.x; for (int i = 0; i < 3; i++) q += vec2(sin(q.y * 1.3 + t * 0.9), cos(q.x * 1.2 - t * 0.8)) * 0.6; float net = pow(0.5 + 0.5 * sin(q.x * 1.4) * sin(q.y * 1.4), 7.0), dp = saturate((uPool.w - vWp.y) / 13.0); outgoingLight = outgoingLight * mix(vec3(0.62, 0.92, 0.95), vec3(0.42, 0.84, 0.95), dp) + vec3(0.34, 0.55, 0.5) * net * (1.0 - dp * 0.7) * 0.36; } }`;
 export const toon = (color, o = {}) => {
   const m = new THREE.MeshToonMaterial({ color, gradientMap: steps, ...o });
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { uSky: uLand.uSky, uRim: uLand.uRim, uPool: uLand.uPool });
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;').replace('#include <project_vertex>', '#include <project_vertex>\n{ vec4 wp = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\nwp = instanceMatrix * wp;\n#endif\nvWp = (modelMatrix * wp).xyz; }');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${m.userData.ground ? '#define FLAT_GROUND\nfloat gh(vec2 p) { p = fract(p * vec2(0.1031, 0.1130)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x * 7.13); }\nfloat gn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(gh(i), gh(i + vec2(1.0, 0.0)), f.x), mix(gh(i + vec2(0.0, 1.0)), gh(i + vec2(1.0, 1.0)), f.x), f.y); }' : ''}\nvarying vec3 vWp; uniform vec3 uRim; uniform vec4 uPool; ${CLOUD_GLSL}`).replace('#include <opaque_fragment>', `${SHADE}\n#include <opaque_fragment>`);
-  }; m.customProgramCacheKey = () => (m.userData.ground ? 'toonG' : 'toon'); return m;
+    Object.assign(s.uniforms, { uSky: uLand.uSky, uRim: uLand.uRim, uPool: uLand.uPool, grain, uGrain });
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vWp; ${m.userData.ground ? 'attribute float kind, sway; flat varying float vId; varying vec2 vKind_;' : 'varying vec3 gLp, gLn;'}`).replace('#include <project_vertex>', '#include <project_vertex>\n{ vec4 wp = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\nwp = instanceMatrix * wp;\n#endif\nvWp = (modelMatrix * wp).xyz; }' + (m.userData.ground ? '\nvId = kind; vKind_ = vec2(kind, sway);' : '\n{ vec3 sc = vec3(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz), length(modelMatrix[2].xyz));\n#ifdef USE_INSTANCING\nsc *= vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz));\n#endif\ngLp = position * sc; gLn = normal; }'));
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${m.userData.ground ? '#define FLAT_GROUND\nfloat gh(vec2 p) { p = fract(p * vec2(0.1031, 0.1130)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x * 7.13); }\nfloat gn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(gh(i), gh(i + vec2(1.0, 0.0)), f.x), mix(gh(i + vec2(0.0, 1.0)), gh(i + vec2(1.0, 1.0)), f.x), f.y); }' : ''}\nvarying vec3 vWp; ${m.userData.ground ? 'flat varying float vId; varying vec2 vKind_;\n#define vKind vec2(vId, vKind_.y)\n' : `${m.userData.plain ? '#define PLAIN\n' : ''}varying vec3 gLp, gLn;`} ${GRAIN_GLSL} uniform vec3 uRim; uniform vec4 uPool; ${CLOUD_GLSL}`).replace('#include <opaque_fragment>', `${SHADE}\n#include <opaque_fragment>`);
+  }; m.customProgramCacheKey = () => (m.userData.ground ? 'toonG' : m.userData.plain ? 'toonP' : 'toon'); return m;
 };
 
 const inks = new Map();

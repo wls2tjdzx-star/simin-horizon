@@ -1,6 +1,6 @@
 // 심인 호라이즌 외전 〈돌장승〉: 판을 열고, 이기고 지는 일을 맡는다.
 import * as THREE from '../vendor/three.module.min.js';
-import { REALM, ARENA, ROAM, floorAt, POND, waterAt, clamp, lerp, damp, wrap, smooth, rnd, groundAt, DECK } from './util.js';
+import { REALM, ARENA, ROAM, floorAt, POND, waterAt, clamp, lerp, damp, wrap, smooth, rnd, groundAt, DECK, weave } from './util.js';
 import { createWorld } from './world.js';
 import { createHero, HERO } from './hero.js';
 import { createBoss } from './boss.js';
@@ -65,7 +65,7 @@ function boot() {
   const gl = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); gl.shadowMap.enabled = Boolean(Q.shadow); gl.shadowMap.type = THREE.PCFSoftShadowMap;
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(60, 1, 0.18, 1900), v = () => new THREE.Vector3(), tmp = v(), tmp2 = v(), aim = v();
   const sound = createSound(), world = createWorld(scene, Q), post = createPost(gl, Q), fx = createFx(scene, world, Q, gl);
-  post.on = !low; gl.info.autoReset = true; const root = document.documentElement; let mode = 'title', level = store.get('level', 'normal'), clock = 0, elapsed = 0, slow = 1, slowT = 0, stop = 0, shakeA = 0, rule = LEVELS.normal, luck = 0, down = 0, lock = true, parries = 0, taken = 0, combo = 0, comboT = 0, wrecked = 0, note = 0, after = 0, ratio = Math.min(devicePixelRatio || 1, Q.dpr), intro = 0;
+  post.on = !low; gl.info.autoReset = true; weave(gl, Q); const root = document.documentElement; let mode = 'title', level = store.get('level', 'normal'), clock = 0, elapsed = 0, slow = 1, slowT = 0, stop = 0, shakeA = 0, rule = LEVELS.normal, luck = 0, down = 0, lock = true, parries = 0, taken = 0, combo = 0, comboT = 0, wrecked = 0, note = 0, after = 0, ratio = Math.min(devicePixelRatio || 1, Q.dpr), intro = 0;
   if (!LEVELS[level]) level = 'normal';
   const view = { yaw: 0, pitch: 0.1, pos: v(), look: v(), dist: 6.4 };
 
