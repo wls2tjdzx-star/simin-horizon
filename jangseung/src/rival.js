@@ -1,21 +1,21 @@
-// 추격자: 나만 한 몸집으로 하늘을 날며, 어느 한쪽이 죽을 때까지 쫓아오는 중간보스. 땅마다 다른 고수가 온다.
-// 몸은 주인공과 같은 뼈대(hero.js)를 쓰고, 맞는 셈은 산채의 적들(mobs.js)과 같은 꼴이라 모든 무기와 무공이 그대로 통한다.
+// 추격자: 나만 한 몸집으로 하늘을 날며, 어느 한쪽이 죽을 때까지 쫓아오는 중간보스. 땅마다 그곳의 괴물이 온다.
+// 움직임은 주인공과 같은 뼈대(hero.js)를 쓰되 몸은 brutes.js에서 따로 빚고, 맞는 셈은 산채의 적들(mobs.js)과 같은 꼴이라 모든 무기와 무공이 그대로 통한다.
 import * as THREE from '../vendor/three.module.min.js';
 import { clamp, damp, lerp, wrap, yawTo, rnd, smooth, groundAt, waterAt } from './util.js';
 import { createHero } from './hero.js';
 
 export const RIVALS = {
-  cheon: { name: '매화검귀', full: '추격자 매화검귀', arm: 'sword', cry: '천마여, 여기까지다', dye: { cloth: '#e9e4ea', trim: '#c8486c', metal: '#c9d0da', hair: '#f1eef4', glow: '#ff7fae', mask: '#2a2028', feather: '#f0c8d6' }, moves: ['dash', 'fan', 'vanish', 'ring', 'slam', 'bolt'] },
-  yeo: { name: '혈영궁', full: '추격자 혈영궁', arm: 'bow', cry: '네 심장에 화살을 박아 주마', dye: { cloth: '#4a121c', trim: '#e0862c', metal: '#e2b24a', hair: '#2a0d12', glow: '#ff6a2c', mask: '#1d1216', feather: '#8a1f22' }, moves: ['fan', 'home', 'rain', 'spiral', 'vanish', 'beam'] },
-  yong: { name: '백룡창', full: '추격자 백룡창', arm: 'spear', cry: '용의 창을 받아라', dye: { cloth: '#dbe9f0', trim: '#2c7fae', metal: '#e4eef4', hair: '#16283a', glow: '#58dcff', mask: '#dfe8ee', feather: '#cfe4f0' }, moves: ['dash', 'slam', 'bolt', 'spiral', 'home', 'ring'] },
-  bul: { name: '화포광마', full: '추격자 화포광마', arm: 'rocket', cry: '모조리 태워 주지', dye: { cloth: '#3d3230', trim: '#ff7a22', metal: '#a8acb4', hair: '#c0451a', glow: '#ff9a2e', mask: '#4a4e58', feather: '#4a2a1c' }, moves: ['home', 'rain', 'fan', 'beam', 'slam', 'spiral'] },
-  gu: { name: '설야쌍총', full: '추격자 설야쌍총', arm: 'pistol', cry: '눈밭이 네 무덤이다', dye: { cloth: '#26304e', trim: '#8fd0ff', metal: '#dfe9f6', hair: '#e6eefa', glow: '#7fd4ff', mask: '#e9f0fa', feather: '#dfe9f6' }, moves: ['fan', 'spiral', 'vanish', 'dash', 'beam', 'bolt'] },
-  san: { name: '금시조', full: '추격자 금시조', arm: 'bow', cry: '하늘은 내 것이다', dye: { cloth: '#5a4318', trim: '#f2c43c', metal: '#ffe08a', hair: '#f4e2a4', glow: '#ffd84a', mask: '#6a4a1a', feather: '#e8b93a' }, moves: ['slam', 'home', 'dash', 'spiral', 'bolt', 'beam'] },
-  dok: { name: '귀면창', full: '추격자 귀면창', arm: 'spear', cry: '이 섬에 온 걸 후회하게 해 주마', dye: { cloth: '#2c2450', trim: '#5fe8d0', metal: '#b8a8f0', hair: '#7dffe0', glow: '#7dffe0', mask: '#e8e0f4', feather: '#4a3a7c' }, moves: ['vanish', 'slam', 'home', 'ring', 'dash', 'spiral'] },
-  sa: { name: '모래살수', full: '추격자 모래살수', arm: 'pistol', cry: '모래가 네 뼈를 덮으리라', dye: { cloth: '#e0cca0', trim: '#a83a22', metal: '#d8a63a', hair: '#3a2a20', glow: '#ffc24a', mask: '#7a5a38', feather: '#d8b070' }, moves: ['fan', 'dash', 'vanish', 'rain', 'spiral', 'slam'] },
-  noe: { name: '뇌검', full: '추격자 뇌검', arm: 'sword', cry: '벼락보다 빠른 검을 보여 주지', dye: { cloth: '#1f2a4c', trim: '#ffe45a', metal: '#dfe6ff', hair: '#f4f0c8', glow: '#ffe45a', mask: '#3a4468', feather: '#4a5a90' }, moves: ['bolt', 'dash', 'beam', 'ring', 'vanish', 'bolt'] },
+  cheon: { name: '억새 허수아비', full: '추격자 억새 허수아비', arm: 'sword', cry: '참새 대신… 네 놈을 쫓으마', dye: { brute: 'cheon', glow: '#ff7fae' }, moves: ['dash', 'fan', 'vanish', 'ring', 'slam', 'bolt'] },
+  yeo: { name: '단풍 나무귀신', full: '추격자 단풍 나무귀신', arm: 'spear', cry: '내 뿌리에 거름이 되어라', dye: { brute: 'yeo', glow: '#ff6a2c' }, moves: ['fan', 'home', 'rain', 'spiral', 'vanish', 'beam'] },
+  yong: { name: '용소 물고기인간', full: '추격자 용소 물고기인간', arm: 'spear', cry: '물 밑으로 끌고 가 주마', dye: { brute: 'yong', glow: '#58dcff' }, moves: ['dash', 'slam', 'bolt', 'spiral', 'home', 'ring'] },
+  bul: { name: '용암 바위귀신', full: '추격자 용암 바위귀신', arm: 'sword', cry: '뼈까지 녹여 주지', dye: { brute: 'bul', glow: '#ff9a2e' }, moves: ['home', 'rain', 'fan', 'beam', 'slam', 'spiral'] },
+  gu: { name: '달고개 설인', full: '추격자 달고개 설인', arm: 'sword', cry: '크르르… 얼려서 먹어 주마', dye: { brute: 'gu', glow: '#7fd4ff' }, moves: ['fan', 'spiral', 'vanish', 'dash', 'beam', 'bolt'] },
+  san: { name: '큰뫼 멧돼지장군', full: '추격자 큰뫼 멧돼지장군', arm: 'sword', cry: '내 산에서 나가라', dye: { brute: 'san', glow: '#ffd84a' }, moves: ['slam', 'home', 'dash', 'spiral', 'bolt', 'beam'] },
+  dok: { name: '외눈 버섯도깨비', full: '추격자 외눈 버섯도깨비', arm: 'sword', cry: '씨름 한판 하자, 지면 버섯 밥이다', dye: { brute: 'dok', glow: '#7dffe0' }, moves: ['vanish', 'slam', 'home', 'ring', 'dash', 'spiral'] },
+  sa: { name: '모래 전갈인간', full: '추격자 모래 전갈인간', arm: 'spear', cry: '한 방이면 모래에 묻힌다', dye: { brute: 'sa', glow: '#ffc24a' }, moves: ['fan', 'dash', 'vanish', 'rain', 'spiral', 'slam'] },
+  noe: { name: '벼락 늑대인간', full: '추격자 벼락 늑대인간', arm: 'sword', cry: '천둥이 울면 사냥이 시작된다', dye: { brute: 'noe', glow: '#ffe45a' }, moves: ['bolt', 'dash', 'beam', 'ring', 'vanish', 'bolt'] },
 };
-const HP = 3400, POISE = 46, SIZE = 1.12, N = 64, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+const HP = 3400, POISE = 46, SIZE = 1.3, N = 64, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 
 /** on: { touch(m, dmg, from, o), slain(m), back(m, p), sound, glint(p), ember(p, c), burst(p, c, k), mark, free, zap(m, x, z), slam(m, p, r), rock(m, x, z, t), smash, say(m), down(m), rage(m), trail(h, c), eye() } */
 export function createRival(scene, on, glow) {
@@ -71,7 +71,7 @@ export function createRival(scene, on, glow) {
   const lay = (k) => { m.aim(Q).addScaledVector(bd, 0.9); let far = 70; for (let s = 2; s < 70; s += 1.6) if (Q.y + bd.y * s < groundAt(Q.x + bd.x * s, Q.z + bd.z * s)) { far = s; break; } beam.visible = true; beam.position.copy(Q); beam.quaternion.setFromUnitVectors(FWD, bd); const w = k < 1 ? 0.12 : 0.9 + rnd(0.25); beam.scale.set(w, w, far); thick.material.opacity = k < 1 ? 0.5 : 0.55; return far; };
 
   function summon(id, hero) {
-    const R = RIVALS[id]; wipe(); strikes.length = 0; if (m.h && m.h !== bodies[id]) m.h.show(false); if (!bodies[id]) { bodies[id] = createHero(scene, still, { ...R.dye, style: id }); bodies[id].wield(R.arm); bodies[id].root.scale.setScalar(SIZE); } m.h = bodies[id]; m.h.reset(); m.pos = m.h.pos; m.g = m.h.root; m.land = id; camp.land = id; m.name = R.name; m.full = R.full; m.color = R.dye.glow; m.sound = ['pistol', 'rocket'].includes(R.arm) ? 'pistol' : 'slash';
+    const R = RIVALS[id]; wipe(); strikes.length = 0; if (m.h && m.h !== bodies[id]) m.h.show(false); if (!bodies[id]) { bodies[id] = createHero(scene, still, R.dye); bodies[id].wield(R.arm); bodies[id].root.scale.setScalar(SIZE); } m.h = bodies[id]; m.h.reset(); m.pos = m.h.pos; m.g = m.h.root; m.land = id; camp.land = id; m.name = R.name; m.full = R.full; m.color = R.dye.glow; m.sound = 'slash';
     thick.material.color.set(m.color); aura.material.color.set(m.color); Object.assign(m, { hp: HP, poise: 0, phase: 1, alive: true, down: false, cold: 0, hold: false }); last = ''; place(hero, 46, 24); m.h.show(true); m.h.fly = true; m.h.ground = false; go('enter'); camp.up = true; on.say(m, R.cry);
   }
   const place = (hero, r, y) => { const a = hero.yaw + rnd(0.5, -0.5), x = hero.pos.x - Math.sin(a) * r, z = hero.pos.z - Math.cos(a) * r; m.pos.set(x, Math.max(groundAt(x, z) + 3, hero.pos.y + y), z); m.h.vel.set(0, 0, 0); };
@@ -97,7 +97,7 @@ export function createRival(scene, on, glow) {
     else if (st === 'rage') { h.vel.multiplyScalar(0.9); if (h.castT <= 0) h.pose('seal', 1.4); if (Math.random() < 0.6) on.burst(m.aim(P), m.color, 0.5); if (T > 1.5) { on.burst(m.aim(P), m.color, 2); go('hunt'); cut = 0.3; } }
     else if (st === 'die') { h.vel.x *= 0.96; h.vel.z *= 0.96; h.vel.y -= 22 * d; if (T > 2.6) { on.burst(m.aim(P), m.color, 2); clear(true); return; } }
     m.pos.addScaledVector(h.vel, d); const gy = groundAt(m.pos.x, m.pos.z), low = Math.max(gy, waterAt(m.pos.x, m.pos.z)), fl = h.fly && T > 0 ? low + 1.1 : low; if (m.pos.y < fl) { m.pos.y = h.fly ? damp(m.pos.y, fl, 14, dt) : fl; if (h.vel.y < 0) h.vel.y = 0; } if (h.vel.lengthSq() > 16900) h.vel.setLength(130);
-    h.safe = 0; h.drive(d, t); if (h.fly && h.root.visible) on.trail(h, m.color, m.phase === 2 ? 2 : 1);
+    h.safe = 0; h.beast.frenzy = m.phase === 2; h.drive(d, t); if (h.fly && h.root.visible) on.trail(h, m.color, m.phase === 2 ? 2 : 1);
   }
   function fly(dt, hero) {
     live = 0; for (let i = 0; i < N; i++) { const q = shots[i]; if (q.on) {
