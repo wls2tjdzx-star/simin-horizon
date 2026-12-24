@@ -1,16 +1,16 @@
 // 땅을 빚는 곳: realm.js의 얼개를 받아 4m마다 높이를 하나씩 적은 큰 지도를 만든다. 놀이에서는 쓰지 않고, bake.mjs만 부른다.
 // 지역마다 땅을 빚는 법도, 보스가 있는 싸움터가 놓인 꼴도 다르다.
-import { CELL, X0, Z0, NX, NZ, ORG, IDS, DEG, clamp, lerp, smooth, polar, hash, N, rid, shelf, WILDS, RIVERS, FIRES, POOLS, LINKS, SPURS, MASS, OREUM, along, RANGES, PEAKS, LAKES, DEEPS, MESAS, FALLS, GN, GM, sway, swayed, shares, landAt, depthIn } from '../src/realm.js';
+import { CELL, X0, Z0, NX, NZ, ORG, IDS, DEG, clamp, lerp, smooth, polar, hash, N, rid, shelf, WILDS, RIVERS, FIRES, POOLS, LINKS, SPURS, MASS, STEPS, AWAY, OREUM, along, RANGES, PEAKS, LAKES, DEEPS, MESAS, FALLS, GN, GM, sway, swayed, shares, landAt, depthIn } from '../src/realm.js';
 
 const shore = new Float32Array(GN * GM);
 for (let j = 0; j < GM; j++) for (let i = 0; i < GN; i++) {
   const X = X0 + i * CELL * 4, Z = Z0 + j * CELL * 4, k = j * GN + i, W = (s, t, u) => 420 * (N(X * 0.0021, Z * 0.0021, s) - 0.5) + 150 * (N(X * 0.006, Z * 0.006, u) - 0.5) + 50 * (N(X * 0.016, Z * 0.016, t) - 0.5); sway[0][k] = W(91, 93, 89); sway[1][k] = W(92, 94, 90);
-  let e = 0; for (const [a, b, r] of MASS) e += Math.exp(Math.max(-600, r - Math.hypot(X - a, Z - b)) / 60); shore[k] = Math.max(-700, 60 * Math.log(e + 1e-9)) + 330 * (N(X * 0.0026, Z * 0.0026, 76) - 0.5) + 170 * (N(X * 0.0062, Z * 0.0062, 77) - 0.5) + 40 * (N(X * 0.021, Z * 0.021, 78) - 0.5) - 60 * smooth(3050, 3300, Math.abs(X)) - 60 * smooth(1950, 2150, Math.abs(Z));
+  let e = 0; for (const [a, b, r] of MASS) e += Math.exp(Math.max(-600, r - Math.hypot(X - a, Z - b)) / 60); shore[k] = Math.max(-700, 60 * Math.log(e + 1e-9)) + 330 * (N(X * 0.0026, Z * 0.0026, 76) - 0.5) + 170 * (N(X * 0.0062, Z * 0.0062, 77) - 0.5) + 40 * (N(X * 0.021, Z * 0.021, 78) - 0.5) - 60 * smooth(4680, 4900, Math.abs(X)) - 60 * smooth(1950, 2150, Math.abs(Z));
 }
 /** 바닷가에서 안쪽으로 들어온 거리. 바다면 0보다 작다. */
 const inland = (X, Z) => swayed(shore, X, Z);
 
-// ---- 땅을 빚는 여섯 가지 법: (지역 안의 자리 x, z, 가운데서의 거리 r, 온 세계의 자리 X, Z) ----
+// ---- 땅을 빚는 아홉 가지 법: (지역 안의 자리 x, z, 가운데서의 거리 r, 온 세계의 자리 X, Z) ----
 let fire = 0, ice = 0; // (높이와 함께 정해지는 것: 용암, 얼음)
 const karst = (X, Z, S, odds, lo, hi, seed) => { const I = Math.floor(X / S), J = Math.floor(Z / S); let best = -99; for (let j = J - 1; j <= J + 1; j++) for (let i = I - 1; i <= I + 1; i++) { if (hash(i, j, seed) > odds) continue; const cx = (i + 0.2 + 0.6 * hash(i, j, seed + 1)) * S, cz = (j + 0.2 + 0.6 * hash(i, j, seed + 2)) * S, big = hash(i, j, seed + 3), R = S * (0.2 + 0.2 * hash(i, j, seed + 4)), H = lerp(lo, hi, big * big), d = Math.hypot(X - cx, Z - cz); if (d > R * 1.5) continue; const q = (d + R * 0.5 * (N(X * 0.09, Z * 0.09, seed + 5) - 0.5)) / R, h = H * (1 - Math.min(1, q) ** 5) - 5 * smooth(0.9, 1.4, q); if (h > best && q < 1.35) best = h; } return best; };
 const BUILD = {
@@ -59,6 +59,23 @@ const BUILD = {
     // (산이 싸움터 쪽으로 뚝 끊긴 벼랑)
     h += 34 * smooth(128, 150, r + 26 * (n2 - 0.5)) * smooth(-40, -96, z + 0.25 * Math.abs(x)) * smooth(330, 200, r); return lerp(shelf(h, 7.4), h, smooth(120, 190, h)) + 0.5 * n2;
   },
+  // 도깨비섬: 검은 늪 사이로 둥근 혹 언덕이 솟고, 북쪽에 도깨비 뿔 같은 봉우리 둘이 섰다
+  dok(x, z, r, X, Z) {
+    const n2 = N(X * 0.03, Z * 0.03, 102), bog = N(X * 0.0125, Z * 0.0125, 101) + 0.12 * (n2 - 0.5); let h = lerp(-2.8 - 3 * n2, 2.2 + 3 * n2, smooth(0.36, 0.43, bog)); const lump = karst(X, Z, 74, 0.6 * smooth(140, 220, r), 9, 46, 103);
+    if (lump > h) h = Math.max(h, lump * (0.9 + 0.1 * n2)); return lerp(1.6 + 1.2 * n2, h, smooth(126, 170, r + 40 * (n2 - 0.5)));
+  },
+  // 모래섬: 초승달 모래언덕이 바람을 따라 겹겹이 눕고, 군데군데 개미지옥이 패였다
+  sa(x, z, r, X, Z) {
+    const n2 = N(X * 0.03, Z * 0.03, 112), u = X * 0.9 + Z * 0.42 + 90 * (N(X * 0.007, Z * 0.007, 111) - 0.5), v = Z * 0.9 - X * 0.42, S = 96, q = u / S + 0.5 * Math.sin(v * 0.013), f = q - Math.floor(q), up = f < 0.74 ? smooth(0, 0.78, f) : smooth(1, 0.76, f), T = (7 + 24 * N(X * 0.0062, Z * 0.0062, 113)) * (0.55 + 0.45 * Math.sin(v * 0.021 + Math.floor(q) * 2.1)); let h = 2.4 + T * up + 0.8 * n2;
+    const I = Math.floor(X / 150), J = Math.floor(Z / 150); if (hash(I, J, 114) < 0.4 && r > 230) { const d = Math.hypot(X - (I + 0.5) * 150, Z - (J + 0.5) * 150), R = 30 + 16 * hash(I, J, 115); if (d < R * 1.3) h = lerp(1.4 + 0.32 * d, h + 3 * smooth(R * 1.3, R, d), smooth(R * 0.55, R * 1.3, d)); }
+    return lerp(2.2 + 0.3 * h, h, smooth(128, 220, r + 40 * (n2 - 0.5)));
+  },
+  // 벼락섬: 먹빛 돌기둥이 계단처럼 층층이 솟고, 갈라진 틈으로 바닷물이 든다. 싸움터는 바늘산이 둘러싼 그릇
+  noe(x, z, r, X, Z) {
+    const n2 = N(X * 0.03, Z * 0.03, 122), S = 12, j = Math.floor(Z / S), i = Math.floor((X + (j & 1) * S * 0.5) / S), k = hash(i, j, 121), p = N(X * 0.0072, Z * 0.0072, 123); let h = 3 + 34 * smooth(0.4, 0.78, p) + 9 * k * smooth(0.36, 0.6, p) + n2; h = lerp(shelf(h, 6.2), h, 0.25);
+    const a = Math.atan2(x, -z), open = smooth(0.35, 0.95, Math.abs(Math.abs(a) - 1.75) + 0.3 * n2), ring = smooth(134, 172, r + 30 * (n2 - 0.5)) * smooth(300, 210, r); h += ring * open * (26 + 58 * N(a * 7, r * 0.012, 124) ** 1.4 + 12 * k); h = Math.max(h, karst(X, Z, 58, 0.34 * smooth(190, 260, r), 26, 118, 125));
+    const crack = Math.abs(N(X * 0.0088, Z * 0.0088, 126) - 0.5); return r > 170 ? lerp(-7, h, Math.max(smooth(0.011, 0.024, crack), smooth(240, 175, r))) : h;
+  },
 };
 
 // ---- 지도 ----
@@ -69,16 +86,16 @@ const around = (X, Z, R, f) => { for (let j = Math.max(0, Math.floor((Z - R - Z0
 const flat = (X, Z, R, low = -99) => { const h = Math.max(low, at(X, Z)); around(X, Z, R + 11, (k, d) => { const q = smooth(R + 10, R, d); H[k] = lerp(H[k], h, q); if (q > 0.3) lava[k] = frost[k] = 0; }); return h; };
 
 (function shape() {
-  const w = new Float32Array(6), n5 = (X, Z) => N(X * 0.0021, Z * 0.0021, 95), C = IDS.map((id) => ({ ...WILDS[id], id, f: BUILD[id], o: ORG[id] })), isles = IDS.flatMap((id) => WILDS[id].isles), heads0 = IDS.map((id) => { const [x, z, u, v, h] = WILDS[id].head; return [x + ORG[id][0], z + ORG[id][1], u, v, h, id]; }), heads = [...heads0, ...FALLS.map(([id, X, Z, u, v, h]) => [X, Z, u, v, h, id])], mesas = [...IDS.map((id) => { const [a, b, R, T] = WILDS[id].mesa; return [a + ORG[id][0], b + ORG[id][1], R, T]; }), ...MESAS];
+  const w = new Float32Array(IDS.length), Y = IDS.indexOf('yong'), n5 = (X, Z) => N(X * 0.0021, Z * 0.0021, 95), C = IDS.map((id) => ({ ...WILDS[id], id, f: BUILD[id], o: ORG[id] })), isles = [...IDS.flatMap((id) => WILDS[id].isles), ...STEPS], heads0 = IDS.map((id) => { const [x, z, u, v, h] = WILDS[id].head; return [x + ORG[id][0], z + ORG[id][1], u, v, h, id]; }), heads = [...heads0, ...FALLS.map(([id, X, Z, u, v, h]) => [X, Z, u, v, h, id])], mesas = [...IDS.map((id) => { const [a, b, R, T] = WILDS[id].mesa; return [a + ORG[id][0], b + ORG[id][1], R, T]; }), ...MESAS];
   // (먼바다의 작은 섬들: 바닷가를 따라 저절로 흩어진다)
-  for (let j = -8; j <= 8; j++) for (let i = -12; i <= 12; i++) { if (hash(i, j, 71) > 0.5) continue; const X = (i + 0.2 + 0.6 * hash(i, j, 72)) * 270, Z = (j + 0.2 + 0.6 * hash(i, j, 73)) * 270, c = inland(X, Z); if (c > -120 || c < -330 || Math.abs(X) > 3330 || Math.abs(Z) > 2180 || isles.some((q) => Math.hypot(q[0] - X, q[1] - Z) < 190)) continue; isles.push([X, Z, 22 + 34 * hash(i, j, 74), 10 + 42 * hash(i, j, 75) ** 2]); }
+  for (let j = -8; j <= 8; j++) for (let i = -18; i <= 18; i++) { if (hash(i, j, 71) > 0.5) continue; const X = (i + 0.2 + 0.6 * hash(i, j, 72)) * 270, Z = (j + 0.2 + 0.6 * hash(i, j, 73)) * 270, c = inland(X, Z); if (c > -120 || c < -330 || Math.abs(X) > 4880 || Math.abs(Z) > 2180 || isles.some((q) => Math.hypot(q[0] - X, q[1] - Z) < 190)) continue; isles.push([X, Z, 22 + 34 * hash(i, j, 74), 10 + 42 * hash(i, j, 75) ** 2]); }
   for (const P of RIVERS) { P.lo = Math.min(...P.map((p) => p[0])); P.hi = Math.max(...P.map((p) => p[0])); }
   for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
     const X = X0 + i * CELL, Z = Z0 + j * CELL, k = j * NX + i; const c = inland(X, Z), floor = -44 - 15 * N(X * 0.0045, Z * 0.0045, 70) + 5 * N(X * 0.02, Z * 0.02, 69); const n3 = N(X * 0.09, Z * 0.09, 81); shares(X, Z, w); let h = 0, sea = 0; fire = 0; let cold = 0;
-    if (c > -40 || w[5] > 0) for (let q = 0; q < 6; q++) if (w[q] > 0.001) { const L = C[q], x = X - L.o[0], z = Z - L.o[1]; ice = 0; h += w[q] * L.f(x, z, Math.hypot(x, z), X, Z); cold += ice * w[q]; }
-    sea = 1 - w[5];
+    if (c > -40 || w[Y] > 0) for (let q = 0; q < IDS.length; q++) if (w[q] > 0.001) { const L = C[q], x = X - L.o[0], z = Z - L.o[1]; ice = 0; h += w[q] * L.f(x, z, Math.hypot(x, z), X, Z); cold += ice * w[q]; }
+    sea = 1 - w[Y];
     if (c > -20) for (const [P, T, W] of RANGES) { const d = along(P, X, Z) + 90 * (N(X * 0.006, Z * 0.006, 60) - 0.5); if (d < W) { const q = 1 - d / W, a = rid(X * 0.011, Z * 0.011, 59), b = rid(X * 0.03, Z * 0.03, 58); h = Math.max(h, h * 0.4 + T * q ** 1.25 * (0.34 + 0.72 * N(X * 0.0052, Z * 0.0052, 57)) * lerp(1, 0.62 + 0.42 * a + 0.16 * b, smooth(0, 0.35, q))); } }
-    if (c > -20 || w[5] > 0.3) for (const [a, b, R, T, kind] of PEAKS) {
+    if (c > -20 || w[Y] > 0.3) for (const [a, b, R, T, kind] of PEAKS) {
       const dx = X - a, dz = Z - b; if (Math.abs(dx) > R * 1.3 || Math.abs(dz) > R * 1.3) continue; const n1 = N(X * 0.011, Z * 0.011, a), n2 = N(X * 0.034, Z * 0.034, b), d = Math.hypot(dx, dz) / R, t = Math.atan2(dx, dz);
       if (kind === 0) { const q = d + 0.4 * (n1 - 0.5) + 0.1 * (n2 - 0.5); if (q < 1) h = Math.max(h, h * 0.5 + T * (1 - q) ** 1.12 * lerp(1, 0.68 + 0.46 * rid(X * 0.015, Z * 0.015, 64), smooth(0.03, 0.4, q))); }
       else if (kind === 1) { const q = d + 0.1 * (n1 - 0.5), g = 0.84 + 0.24 * rid(t * 5 + n1, d * 1.4, 47); if (q < 1.2) { const rim = 0.34; h = Math.max(h * smooth(rim * 0.6, rim, q), q < rim ? T * (0.42 + 0.58 * smooth(rim * 0.55, rim, q)) : (T * Math.exp(-(q - rim) * 3.1) - T * 0.07) * g); if (q < rim * 0.5) { h = T * 0.42; fire = 0; } } }
@@ -89,11 +106,11 @@ const flat = (X, Z, R, low = -99) => { const h = Math.max(low, at(X, Z)); around
     // 물길: 골이 파이고 물가는 완만하다
     for (const P of RIVERS) { if (X < P.lo - 190 || X > P.hi + 190) continue; const wide = 1 + 1.5 * smooth(0.42, 0.7, n5(X, Z)), d = (along(P, X + 90 * (N(X * 0.006, Z * 0.006, 67) - 0.5), Z + 90 * (N(X * 0.006, Z * 0.006, 68) - 0.5)) + 9 * (N(X * 0.03, Z * 0.03, 82) - 0.5)) / wide; if (d < 70 && c > -30) { h = Math.min(h, lerp(lerp(-3 - 4.6 * wide, 0.9 + n3, smooth(2, 11, d)), Math.max(h, 1.5), smooth(12, 66, d))); if (d < 40) cold = 0; } }
     // 불길: 얕은 용암
-    if (X > 1500 && Z < 60) for (const P of FIRES) { const d = along(P, X, Z) + 8 * (N(X * 0.04, Z * 0.04, 83) - 0.5); if (d < 46) { h = Math.min(h, lerp(lerp(-1.15, 1.6 + 2 * n3, smooth(8, 12, d)), Math.max(h, 2), smooth(12, 44, d))); fire = Math.max(fire, smooth(18, 10, d)); } }
+    if (X > 1500 && X < 3400 && Z < 60) for (const P of FIRES) { const d = along(P, X, Z) + 8 * (N(X * 0.04, Z * 0.04, 83) - 0.5); if (d < 46) { h = Math.min(h, lerp(lerp(-1.15, 1.6 + 2 * n3, smooth(8, 12, d)), Math.max(h, 2), smooth(12, 44, d))); fire = Math.max(fire, smooth(18, 10, d)); } }
     if (X > 1500 && Z < 60) for (const [a, b, R] of POOLS) { if (Math.abs(X - a) > 82 || Math.abs(Z - b) > 82) continue; const d = Math.hypot(X - a, Z - b) + 14 * (N(X * 0.04, Z * 0.04, 84) - 0.5); if (d < R + 40) { h = Math.min(h, lerp(lerp(-1.2, 2 + 2 * n3, smooth(R - 3, R + 1, d)), Math.max(h, 2), smooth(R + 1, R + 38, d))); fire = Math.max(fire, smooth(R + 8, R - 1, d)); } }
     // 깊은 못과 해구: 가장자리는 얕고 가운데는 새까맣게 깊다
     if (c > -20) for (const [a, b, R, T] of LAKES) { if (Math.abs(X - a) > R + 160 || Math.abs(Z - b) > R + 160) continue; const d = Math.hypot(X - a, Z - b) + R * 0.7 * (N(X * 0.009, Z * 0.009, 66) - 0.5) + 14 * (N(X * 0.04, Z * 0.04, 65) - 0.5); if (d < R + 90) { h = Math.min(h, d < R ? lerp(-T - 3 * n3, 0.5 + n3, smooth(R * 0.42, R, d) ** 0.8) : lerp(0.6 + n3, Math.max(h, 1.5), smooth(R, R + 90, d))); if (d < R + 20) cold = fire = 0; } }
-    if (w[5] > 0) for (const [P, T, W] of DEEPS) { const d = along(P, X, Z) + 60 * (N(X * 0.012, Z * 0.012, 56) - 0.5); if (d < W) h = lerp(h, Math.min(h, -T + 5 * n3), smooth(W, W * 0.3, d) * smooth(0, 0.6, w[5])); }
+    if (w[Y] > 0) for (const [P, T, W] of DEEPS) { const d = along(P, X, Z) + 60 * (N(X * 0.012, Z * 0.012, 56) - 0.5); if (d < W) h = lerp(h, Math.min(h, -T + 5 * n3), smooth(W, W * 0.3, d) * smooth(0, 0.6, w[Y])); }
     // 절벽 위의 너른 터
     for (const [a, b, R, T] of mesas) { if (Math.abs(X - a) > 70 || Math.abs(Z - b) > 70) continue; const d = Math.hypot(X - a, Z - b) + 9 * (N(X * 0.034, Z * 0.034, 85) - 0.5) + 5 * (n3 - 0.5); if (d < R + 12) { h = lerp(h, T * 0.6 + 2 * n3, smooth(R + 11, R + 5, d)); h = lerp(h, T + n3, smooth(R + 3, R - 4, d)); cold *= smooth(R, R + 12, d); } }
     // 바닷가: 모래밭이거나, 곧장 떨어지는 벼랑이거나
@@ -119,17 +136,17 @@ const flat = (X, Z, R, low = -99) => { const h = Math.max(low, at(X, Z)); around
   for (const [a, b] of mesas) flat(a, b, 22);
   // ---- 마을과 산채가 들어설 평평한 자리를 찾아 고른다 ----
   for (const L of C) {
-    const [ox, oz] = L.o, used = [], avoid = [...mesas.map((q) => [q[0] - ox, q[1] - oz, q[2] + 8]), ...heads.map((q) => [q[0] - ox, q[1] - oz, 46])];
+    const small = AWAY.includes(L.id), [ox, oz] = L.o, used = [], avoid = [...mesas.map((q) => [q[0] - ox, q[1] - oz, q[2] + 8]), ...heads.map((q) => [q[0] - ox, q[1] - oz, 46])];
     const seek = (r0, r1, R, gap, kind = 0) => {
       let best = null, low = 1e9; for (let r = r0; r <= r1; r += r1 > 700 ? 24 : 13) for (let a = 0; a < 360; a += r > 500 ? 3 : 4) {
-        const [x, z] = polar(a, r); const X = x + ox, Z = z + oz, h = at(X, Z); if (Math.abs(X) > 3300 || Math.abs(Z) > 2180 || h < 1.8 || h > L.top || depthIn(L.id, X, Z) < 70) continue; if ( used.some((q) => Math.hypot(q[0] - x, q[1] - z) < (kind && q[2] === kind ? (kind === 1 ? 380 : 250) : gap)) || avoid.some((q) => Math.hypot(q[0] - x, q[1] - z) < q[2] + R)) continue;
+        const [x, z] = polar(a, r); const X = x + ox, Z = z + oz, h = at(X, Z); if (Math.abs(X) > 4860 || Math.abs(Z) > 2180 || h < 1.8 || h > L.top || depthIn(L.id, X, Z) < 70) continue; if ( used.some((q) => Math.hypot(q[0] - x, q[1] - z) < (kind && q[2] === kind ? (kind === 1 ? (small ? 190 : 380) : 250) : gap)) || avoid.some((q) => Math.hypot(q[0] - x, q[1] - z) < q[2] + R)) continue;
         const road = far[Math.round((Z - Z0) / CELL) * NX + Math.round((X - X0) / CELL)]; if (road < R + 3) continue; let e = 0, wet = false; for (let k = 0; k < 16; k++) { const a = k * 0.785, q = at(X + Math.cos(a) * R * (k > 7 ? 1.7 : 0.9), Z + Math.sin(a) * R * (k > 7 ? 1.7 : 0.9)); if (k < 8 && q < 0.8) wet = true; e += Math.abs(q - h) * (k > 7 ? 0.4 : 1); } if (wet) continue; e += h * 0.05; if (e < low) { low = e; best = [x, z, kind]; }
       }
       // (마땅한 자리가 없으면 돋워서 만든다)
       if (!best) for (let a = 20, far2 = -1; a < 360; a += 40) { const [x, z] = polar(a, 345), d = Math.min(...used.map((q) => Math.hypot(q[0] - x, q[1] - z)), ...avoid.map((q) => Math.hypot(q[0] - x, q[1] - z))); if (landAt(x + ox, z + oz) === L.id && d > far2) { far2 = d; best = [x, z, kind]; } }
       used.push(best); flat(best[0] + ox, best[1] + oz, R, 2.4); return best;
     };
-    const sites = [[275, 520], [400, 760], [520, 1000], [700, 1250], [700, 1250], [800, 1400]].map(([a, b]) => seek(a, b, 17, 80, 1)), camps = [seek(165, 260, 12, 84), ...[1, 2, 3, 4, 5].map((k) => seek(200 + k * 30, 330 + k * 60, 12, 130)), ...[1, 2, 3, 4, 5, 6].map((k) => seek(480 + k * 60, 900 + k * 80, 12, 200))], marks = [1, 2, 3, 4].map((k) => seek(160, 250 + k * 40, 8, 60, 2));
+    const sites = (small ? [[200, 420], [230, 460], [260, 520], [260, 560], [260, 600], [260, 640]] : [[275, 520], [400, 760], [520, 1000], [700, 1250], [700, 1250], [800, 1400]]).map(([a, b]) => seek(a, b, 17, 80, 1)), camps = [seek(165, 260, 12, 84), ...[1, 2, 3, 4, 5].map((k) => seek(200 + k * 30, 330 + k * 60, 12, small ? 95 : 130)), ...(small ? [1, 2] : [1, 2, 3, 4, 5, 6]).map((k) => (small ? seek(300, 640, 12, 100) : seek(480 + k * 60, 900 + k * 80, 12, 200)))], marks = [1, 2, 3, 4].map((k) => seek(160, 250 + k * 40, 8, 60, 2));
     for (const [l, R] of [[sites, 9], [camps, 8]]) for (const [x, z] of l) around(x + ox, z + oz, R + 6, (k, d) => { worn[k] = Math.max(worn[k], smooth(R + 5, R - 2, d)); });
     for (const [a, b] of L.isles) flat(a, b, 8);
     PLAN[L.id] = { sites: sites.map(([x, z]) => [x, z]), camps: camps.map(([x, z]) => [x, z]), marks: marks.map(([x, z]) => [x, z]), roads: roads[L.id], ways: ways[L.id] };

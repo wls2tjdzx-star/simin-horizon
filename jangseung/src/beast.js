@@ -1,6 +1,6 @@
 // 네 발로 달리는 두 상대: 쇠를 먹는 불가사리와 꼬리 아홉 달린 구미호. 뼈대와 싸우는 머리는 같고, 생김새와 무공이 다르다. 앞은 -z.
 import * as THREE from '../vendor/three.module.min.js';
-import { ARENA, clamp, lerp, damp, wrap, smooth, rnd, yawTo, groundAt, toon, shape, stone, puppetry } from './util.js';
+import { leash, bed, clamp, lerp, damp, wrap, smooth, rnd, yawTo, groundAt, toon, shape, stone, puppetry } from './util.js';
 import { tube } from './imugi.js';
 
 const POISE = 100, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0);
@@ -96,7 +96,7 @@ export function createBeast(scene, on, glow, id) {
   const wipe = () => { for (const q of darts) { q.on = false; q.g.visible = false; } }, appear = () => { b.gone = false; root.visible = shown; look.show?.(shown); };
   const clear = () => { b.tasks.length = b.act.length = 0; b.far = false; b.rearTo = b.lowTo = b.mouthTo = b.headTo = 0; b.hop = 0; if (b.gone) appear(); on.unmark(); for (const q of darts) if (q.on && q.hold) { q.on = false; q.g.visible = false; } };
   const later = (at, f) => b.tasks.push({ at, f }), during = (from, to, run) => b.act.push({ from, to, run }), quick = () => (b.phase === 2 ? 0.88 : 1) / (b.pace ?? 1), dist = (h) => Math.hypot(h.pos.x - b.pos.x, h.pos.z - b.pos.z);
-  const keepIn = (p) => { const r = Math.hypot(p.x, p.z), R = ARENA - 9; if (r > R) { p.x *= R / r; p.z *= R / r; } return p; };
+  const keepIn = (p) => leash(p, 9);
   /** 표시한 자리로 훌쩍 뛰어 덮친다. */
   const spring = (hero, t0, w, R, dmg, big) => { let m = null, x0 = 0, z0 = 0, hit = false; later(t0, () => { m = on.mark(hero.pos.x, hero.pos.z, R, w + 0.62); });
     during(t0, t0 + w, (t) => { b.lowTo = 1; if (m && t < t0 + w * 0.7) { m.x = damp(m.x, hero.pos.x, 8, b.dt); m.z = damp(m.z, hero.pos.z, 8, b.dt); } }); later(t0 + w - 0.3, () => on.glint(b.head(V()))); later(t0 + w, () => { x0 = b.pos.x; z0 = b.pos.z; b.lowTo = 0; b.rearTo = 0.5; on.sound('leap'); on.dust(b.pos, 10); b.far = true; });
@@ -156,12 +156,12 @@ export function createBeast(scene, on, glow, id) {
     } else if (st === 'die') { b.lowTo = 1.4; b.headTo = -0.5; b.sunk = 22 * smooth(1.4, 4.6, b.t); if (b.t < 4) { on.petals(b.pos); if (Math.random() < dt * 10) { on.dust(P.set(b.pos.x + rnd(4, -4), rnd(6, 1), b.pos.z + rnd(4, -4)), 4); on.shake(0.12); } } if (b.t > 4.7 && root.visible) { b.show(false); shown = true; } }
 
     // ---- 몸 ----
-    b.base = damp(b.base, groundAt(b.pos.x, b.pos.z), 9, dt); b.pos.y = b.base + b.hop; body.position.y = -(b.sunk ?? 0); root.rotation.y = b.yaw; b.rear = damp(b.rear, b.rearTo, b.rearTo < 0 ? 22 : 8, dt); b.low = damp(b.low, b.lowTo, 9, dt); b.mouth = damp(b.mouth, b.mouthTo, 9, dt); b.head1 = damp(b.head1 ?? 0, b.headTo, 7, dt); b.speed = damp(b.speed, walk, 8, dt); b.step += dt * b.speed * 0.62; b.gold = damp(b.gold, b.phase === 2 && b.alive ? 1 : 0, 1.6, dt);
+    b.base = damp(b.base, bed(b.pos.x, b.pos.z), 9, dt); b.pos.y = b.base + b.hop; body.position.y = -(b.sunk ?? 0); root.rotation.y = b.yaw; b.rear = damp(b.rear, b.rearTo, b.rearTo < 0 ? 22 : 8, dt); b.low = damp(b.low, b.lowTo, 9, dt); b.mouth = damp(b.mouth, b.mouthTo, 9, dt); b.head1 = damp(b.head1 ?? 0, b.headTo, 7, dt); b.speed = damp(b.speed, walk, 8, dt); b.step += dt * b.speed * 0.62; b.gold = damp(b.gold, b.phase === 2 && b.alive ? 1 : 0, 1.6, dt);
     const h = D.hy, drop = h * 0.36 * b.low, br = Math.sin(t * 2) * 0.1; T.position.y = h - drop + br + Math.abs(Math.sin(b.step)) * 0.25 * Math.min(1, b.speed / 4); T.rotation.set(b.rear - (b.low > 0.9 ? 0.03 : 0), 0, Math.sin(b.step) * 0.03 * Math.min(1, b.speed)); H.rotation.x = b.head1 - b.rear * 0.6 + 0.04 * Math.sin(t * 1.4);
     const run = st === 'move' && b.move === 'rush' ? 1 : Math.min(1, b.speed / 4), fly = clamp(b.hop / 5), bend = Math.acos(clamp((h * 0.98 - drop) / (h * 0.98), 0.2, 1));
     for (const l of legs) { const ph = b.step + (l.i === 0 || l.i === 3 ? 0 : Math.PI), sw = Math.sin(ph) * 0.5 * run, up = Math.max(0, Math.cos(ph)) * 0.7 * run, r = l.front ? Math.max(0, b.rear) : 0, d = l.front ? 1 : -1; l.g.rotation.x = d * bend * -1 + sw - (l.front ? T.rotation.x : 0) + r * 1.5 + fly * (l.front ? 0.9 : -0.8); l.k.rotation.x = d * bend * 2 - up * (l.front ? 1 : 0.9) - r * 1.9 + fly * (l.front ? -0.6 : 0.5); l.f.rotation.x = -(l.g.rotation.x + l.k.rotation.x + (l.front ? T.rotation.x : 0)); }
     root.updateMatrixWorld(true); const on1 = b.wake * (st === 'die' ? clamp(1.5 - b.t) : 1), pulse = 0.5 + 0.5 * Math.sin(t * (b.phase === 2 ? 7 : 2.4)); b.lit.copy(hotC).lerp(madC, b.gold); look.pose(b, t, dt); for (const e of look.eyes) e.color.copy(idleC).lerp(b.lit, on1); halo.forEach((s) => { s.material.color.copy(b.lit); s.material.opacity = on1 * (0.4 + 0.25 * b.gold); s.scale.setScalar(2.2 + pulse * 0.4 + b.gold); });
-    for (const m of mats) m.emissive.setRGB(0.28 * b.flash + (id === 'bul' ? 0.2 * b.gold * (0.7 + 0.3 * pulse) : 0), 0.24 * b.flash + (id === 'bul' ? 0.02 : 0.05) * b.gold, 0.2 * b.flash + (id === 'gu' ? 0.12 * b.gold : 0)); if (b.gold > 0.5 && b.alive && !b.gone && Math.random() < 0.5) { b.aim(P); P.x += rnd(3, -3); P.z += rnd(3, -3); P.y += rnd(3, -2); on.gleam(P, D.mad); }
+    for (const m of mats) m.emissive.setRGB(0.53 * b.flash + (id === 'bul' ? 0.2 * b.gold * (0.7 + 0.3 * pulse) : 0), 0.46 * b.flash + (id === 'bul' ? 0.02 : 0.05) * b.gold, 0.38 * b.flash + (id === 'gu' ? 0.12 * b.gold : 0)); if (b.gold > 0.5 && b.alive && !b.gone && Math.random() < 0.5) { b.aim(P); P.x += rnd(3, -3); P.z += rnd(3, -3); P.y += rnd(3, -2); on.gleam(P, D.mad); }
 
     // ---- 쇳조각과 여우불 ----
     for (const q of darts) if (q.on) {

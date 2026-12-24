@@ -19,7 +19,7 @@ export function createWater(scene, Q, { uTime, uHaze, uRage, uFog, soft }) {
         #ifdef SEA
           if (length(w.xz) < 124.0) discard; vec4 wq = wideQ(w.xz); dp = -0.42 - wq.r; hot = smoothstep(0.3, 0.6, wq.b); float near = smoothstep(190.0, 40.0, d); s = mix(wv(g * 0.16, uTime * 0.7) * 0.86, s, near); s2 *= near;
         #else
-          vec4 q = texture2D(uDent, w.xz / 256.0 + 0.5) * 255.0; dp = q.a / 16.0 - (q.r - 128.0) / 64.0 - 0.42;
+          vec4 q = texture2D(uDent, w.xz / 256.0 + 0.5) * 255.0; dp = q.a / 16.0 - (q.r - 128.0) / 64.0 * (1.0 + abs(q.r - 128.0) / 64.0) - 0.42;
         #endif
         if (dp < -0.1) discard;
         vec3 c; float a;

@@ -1,6 +1,6 @@
 // 돌장승: 스물네 미터짜리 돌기둥. 다리가 없어 쿵쿵 뛰고, 두 손은 바윗덩이로 이어져 떠 있다. 앞은 -z.
 import * as THREE from '../vendor/three.module.min.js';
-import { clamp, lerp, damp, wrap, yawTo, smooth, rnd, toon, shape, stone, puppetry } from './util.js';
+import { bed, clamp, lerp, damp, wrap, yawTo, smooth, rnd, toon, shape, stone, puppetry } from './util.js';
 
 export const BOSS = { hp: 6000, poise: 100, name: '천하대장군' };
 
@@ -59,7 +59,7 @@ export function createBoss(scene, on, glow) {
     id: 'cheon', name: '천하대장군', full: '천하대장군 돌장승', max: BOSS.hp, tough: BOSS.poise, lines: { wake: '천하대장군이 눈을 뜬다', rage: '장승이 노했다', won: '장승이 다시 잠들었다', left: '장승의 기운이' },
     show(v) { root.visible = v; rays.forEach((r) => { r.visible = false; }); },
     root, body, hides: [[rock, 0.42]], hands, pos: root.position, yaw: Math.PI, hp: BOSS.hp, poise: 0, phase: 1, state: 'sleep', t: 0, next: 1, tilt: 0, lean: 0, squash: 0, flash: 0, wake: 0, power: 1, tasks: [], last: '', sweepA: 0, alive: true, count: 0,
-    reset(power, pace) { Object.assign(b, { hp: BOSS.hp, poise: 0, phase: 1, state: 'sleep', t: 0, next: 1.2, tilt: 0, lean: 0, squash: 0, flash: 0, wake: 0, power, pace, tasks: [], last: '', alive: true, yaw: Math.PI, count: 0 }); b.pos.set(0, 0, 0); body.visible = true; body.position.set(0, 0, 0); hands.forEach((h) => { h.g.visible = true; h.links.forEach((l) => { l.visible = true; }); rest(h); h.at.copy(h.to); }); rays.forEach((r) => { r.visible = false; }); },
+    reset(power, pace) { Object.assign(b, { hp: BOSS.hp, poise: 0, phase: 1, state: 'sleep', t: 0, next: 1.2, tilt: 0, lean: 0, squash: 0, flash: 0, wake: 0, power, pace, tasks: [], last: '', alive: true, yaw: Math.PI, count: 0, base: 0, bound: 0 }); b.pos.set(0, 0, 0); body.visible = true; body.position.set(0, 0, 0); hands.forEach((h) => { h.g.visible = true; h.links.forEach((l) => { l.visible = true; }); rest(h); h.at.copy(h.to); }); rays.forEach((r) => { r.visible = false; }); },
     /** 겨누는 곳: 가슴께. */
     aim(out) { return out.set(b.pos.x, b.pos.y + 9.5, b.pos.z); },
     head(out) { return body.localToWorld(out.set(0, 18, -4)); },
@@ -86,8 +86,8 @@ export function createBoss(scene, on, glow) {
   const over = (m, y, out) => { const dx = b.pos.x - m.x, dz = b.pos.z - m.z, l = Math.hypot(dx, dz) || 1, s = Math.min(2.6, l * 0.3); return local(P.set(m.x + (dx / l) * s, y, m.z + (dz / l) * s), out); };
   function slam(hero, h, delay = 0, both = false) {
     const wind = 1.15 * quick(), mark = on.mark(hero.pos.x, hero.pos.z, both ? 8 : 5.6, delay + wind); let locked = false;
-    b.act.push({ from: delay, to: delay + wind, run: (t) => { const k = (t - delay) / wind; if (k < 0.7) { mark.x = damp(mark.x, hero.pos.x, 9, b.dt); mark.z = damp(mark.z, hero.pos.z, 9, b.dt); } else if (!locked) { locked = true; on.glint(h.g.getWorldPosition(tmp2)); } h.held = true; over(mark, 0, h.to); if (both) h.to.x += h.s * 2.1; h.to.y = 15 + 3 * smooth(0.6, 1, k); h.rotTo.set(-0.5, 0, 0); h.curlTo = both ? 0 : 1; h.fast = 9; } });
-    b.act.push({ from: delay + wind - 0.02, to: delay + wind + 0.13, run: () => { over(mark, 1.1, h.to); if (both) h.to.x += h.s * 2.1; h.rotTo.set(0, 0, 0); h.fast = 40; } });
+    b.act.push({ from: delay, to: delay + wind, run: (t) => { const k = (t - delay) / wind; if (k < 0.7) { mark.x = damp(mark.x, hero.pos.x, 9, b.dt); mark.z = damp(mark.z, hero.pos.z, 9, b.dt); } else if (!locked) { locked = true; on.glint(h.g.getWorldPosition(tmp2)); } h.held = true; over(mark, 0, h.to); if (both) h.to.x += h.s * 2.1; h.to.y = bed(mark.x, mark.z) - b.pos.y + 15 + 3 * smooth(0.6, 1, k); h.rotTo.set(-0.5, 0, 0); h.curlTo = both ? 0 : 1; h.fast = 9; } });
+    b.act.push({ from: delay + wind - 0.02, to: delay + wind + 0.13, run: () => { over(mark, bed(mark.x, mark.z) + 1.1, h.to); if (both) h.to.x += h.s * 2.1; h.rotTo.set(0, 0, 0); h.fast = 40; } });
     if (!both || h.s > 0) later(delay + wind + 0.1, () => { P.set(mark.x, 0, mark.z); on.free(mark); on.impact(P, both ? 8 : 5.6, both ? 32 : 26, { wave: true, hand: h }); });
     return delay + wind;
   }
@@ -110,19 +110,19 @@ export function createBoss(scene, on, glow) {
     },
     leap: {
       len: () => 3.6, go(hero) {
-        const mark = on.mark(hero.pos.x, hero.pos.z, 9.5, 2.05), x0 = b.pos.x, z0 = b.pos.z; let mx = x0, mz = z0;
+        const mark = on.mark(hero.pos.x, hero.pos.z, 9.5, 2.05), x0 = b.pos.x, z0 = b.pos.z, y0 = b.pos.y; let mx = x0, mz = z0;
         b.act.push({ from: 0, to: 0.6, run: (t) => { b.squash = 0.2 * smooth(0, 0.5, t); } }); later(0.6, () => { on.sound('leap'); on.dust(b.pos, 16); on.shake(0.5); });
         b.act.push({ from: 0, to: 1.6, run: () => { mark.x = damp(mark.x, hero.pos.x, 5, b.dt); mark.z = damp(mark.z, hero.pos.z, 5, b.dt); } });
-        b.act.push({ from: 0.6, to: 2.05, run: (t) => { const k = (t - 0.6) / 1.45; b.squash = -0.1; mx = lerp(x0, mark.x, smooth(0, 0.85, k)); mz = lerp(z0, mark.z, smooth(0, 0.85, k)); b.pos.set(mx, 136 * k * (1 - k), mz); const me = b.me; if (me.alt > 4 && Math.hypot(me.pos.x - mx, me.pos.z - mz) < 6.8 && me.pos.y > b.pos.y - 1 && me.pos.y < b.pos.y + 25) on.touch(28, b.pos, { push: 16 }); } });
-        later(2.05, () => { b.pos.set(mark.x, 0, mark.z); b.squash = 0.3; on.free(mark); on.impact(b.pos, 9.5, 36, { wave: true, big: true }); on.raise(b.pos.x, b.pos.z, 9.5, b.phase === 2 ? 8 : 6); });
+        b.act.push({ from: 0.6, to: 2.05, run: (t) => { const k = (t - 0.6) / 1.45; b.squash = -0.1; mx = lerp(x0, mark.x, smooth(0, 0.85, k)); mz = lerp(z0, mark.z, smooth(0, 0.85, k)); b.pos.set(mx, lerp(y0, bed(mark.x, mark.z), k) + 136 * k * (1 - k), mz); const me = b.me; if (me.alt > 4 && Math.hypot(me.pos.x - mx, me.pos.z - mz) < 6.8 && me.pos.y > b.pos.y - 1 && me.pos.y < b.pos.y + 25) on.touch(28, b.pos, { push: 16 }); } });
+        later(2.05, () => { b.base = bed(mark.x, mark.z); b.pos.set(mark.x, b.base, mark.z); b.squash = 0.3; on.free(mark); on.impact(b.pos, 9.5, 36, { wave: true, big: true }); on.raise(b.pos.x, b.pos.z, 9.5, b.phase === 2 ? 8 : 6); });
       },
     },
     glare: {
       len: () => 4.1, go(hero) {
         const s0 = Math.random() < 0.5 ? -1 : 1; let tick = 0; b.eyes = 1; on.sound('charge');
         b.act.push({ from: 1.05, to: 3.1, run: (t) => {
-          const k = (t - 1.05) / 2.05, H = local(hero.pos, tmp), d = clamp(Math.hypot(H.x, H.z), 9, 40); b.aimR = damp(b.aimR ?? d, d, 2.2, b.dt); const a = s0 * lerp(0.75, -0.75, k); P.set(Math.sin(a) * b.aimR, 0, -Math.cos(a) * b.aimR); root.localToWorld(P); b.aimY = damp(b.aimY ?? 0.1, hero.alt > 3 ? hero.pos.y + 0.8 : 0.1, 3, b.dt); P.y = b.aimY;
-          for (const r of rays) { body.localToWorld(tmp2.set(r.userData.s * 1.95, 17.85, -5)); r.position.copy(tmp2); tmp.copy(P).sub(tmp2); r.scale.set(1 + 0.25 * Math.sin(t * 60), tmp.length() * (P.y > 1.5 ? 3 : 1), 1 + 0.25 * Math.sin(t * 60)); r.quaternion.setFromUnitVectors(up, tmp.normalize()); r.visible = true; } if (P.y < 1.5) on.burn(P); tick -= b.dt;
+          const k = (t - 1.05) / 2.05, H = local(hero.pos, tmp), d = clamp(Math.hypot(H.x, H.z), 9, 40); b.aimR = damp(b.aimR ?? d, d, 2.2, b.dt); const a = s0 * lerp(0.75, -0.75, k); P.set(Math.sin(a) * b.aimR, 0, -Math.cos(a) * b.aimR); root.localToWorld(P); const gy = bed(P.x, P.z); b.aimY = damp(b.aimY ?? 0.1, hero.alt > 3 ? hero.pos.y + 0.8 - gy : 0.1, 3, b.dt); P.y = gy + b.aimY;
+          for (const r of rays) { body.localToWorld(tmp2.set(r.userData.s * 1.95, 17.85, -5)); r.position.copy(tmp2); tmp.copy(P).sub(tmp2); r.scale.set(1 + 0.25 * Math.sin(t * 60), tmp.length() * (b.aimY > 1.5 ? 3 : 1), 1 + 0.25 * Math.sin(t * 60)); r.quaternion.setFromUnitVectors(up, tmp.normalize()); r.visible = true; } if (b.aimY < 1.5) on.burn(P); tick -= b.dt;
           if (tick <= 0 && Math.hypot(P.x - b.me.pos.x, P.z - b.me.pos.z) < 2 && Math.abs(P.y - b.me.pos.y) < 2.6) { tick = 0.4; on.touch(13, P, { parry: false, push: 6 }); }
         } }); later(1.05, () => on.sound('beam')); later(3.12, () => { rays.forEach((r) => { r.visible = false; }); b.aimR = b.aimY = undefined; });
       },
@@ -147,7 +147,7 @@ export function createBoss(scene, on, glow) {
         }
       },
     },
-    hop: { len: () => 0.95, go(hero) { const d = tmp.copy(hero.pos).sub(b.pos).setY(0), l = d.length(), s = Math.min(l > 36 ? 17 : 9, l - 11), x = b.pos.x, z = b.pos.z, dx = d.x / l, dz = d.z / l; b.act.push({ from: 0.15, to: 0.62, run: (t) => { const k = (t - 0.15) / 0.47; b.pos.set(x + dx * s * k, 7 * k * (1 - k), z + dz * s * k); b.squash = -0.05; } }); later(0.63, () => { b.pos.y = 0; b.squash = 0.13; on.thump(b.pos); }); } },
+    hop: { len: () => 0.95, go(hero) { const d = tmp.copy(hero.pos).sub(b.pos).setY(0), l = d.length(), s = Math.min(l > 36 ? 17 : 9, l - 11), x = b.pos.x, z = b.pos.z, dx = d.x / l, dz = d.z / l; b.act.push({ from: 0.15, to: 0.62, run: (t) => { const k = (t - 0.15) / 0.47; b.pos.set(x + dx * s * k, b.base + 7 * k * (1 - k), z + dz * s * k); b.squash = -0.05; } }); later(0.63, () => { b.pos.y = b.base; b.squash = 0.13; on.thump(b.pos); }); } },
   };
   // (두 손을 모아 내리찍기: 표적은 하나, 손은 둘)
   const slamBoth = (hero) => { const w = slam(hero, hands[1], 0, true), one = b.act.slice(-2); one.forEach((a) => b.act.push({ from: a.from, to: a.to, run: () => { const o = hands[1], h = hands[0]; h.held = true; h.to.copy(o.to); h.to.x -= 4.2; h.rotTo.copy(o.rotTo); h.curlTo = o.curlTo; h.fast = o.fast; } })); return w; };
@@ -166,14 +166,14 @@ export function createBoss(scene, on, glow) {
   function update(dt, hero, t, me = hero) {
     b.dt = dt; b.me = me; b.t += dt; b.flash = Math.max(0, b.flash - dt * 6); const awake = !['sleep', 'die'].includes(b.state);
     const face = (rate) => { b.yaw += wrap(yawTo(hero.pos.x - b.pos.x, hero.pos.z - b.pos.z) - b.yaw) * (1 - Math.exp(-rate * dt)); };
-    b.squash = damp(b.squash, 0, 7, dt);
+    b.squash = damp(b.squash, 0, 7, dt); b.base = damp(b.base, bed(b.pos.x, b.pos.z), 7, dt); if (['sleep', 'wake', 'idle'].includes(b.state) || (b.state === 'move' && !['leap', 'hop'].includes(b.move))) b.pos.y = b.base + (b.state === 'idle' ? b.bound : 0);
     if (b.state === 'sleep') { hands.forEach((h) => { h.to.set(h.s * 6.4, 1, 1.5); h.rotTo.set(0, h.s * -0.3, 0); h.curlTo = 0.9; h.fast = 5; }); }
     else if (b.state === 'wake') {
       b.wake = smooth(0.7, 1.6, b.t); if (b.t < 2.4) hands.forEach((h) => { h.to.set(h.s * lerp(6.4, 9, smooth(0.8, 2, b.t)), lerp(1, 13, smooth(0.8, 2, b.t)), -1); h.rotTo.set(0.8, 0, 0); h.curlTo = 0.1; h.fast = 4; }); if (b.t > 0.8 && b.t - dt <= 0.8) on.shake(0.5); if (b.t > 1.7 && b.t - dt <= 1.7) { on.sound('roar'); on.shake(0.9); on.wind(b.pos, 1.6); } if (b.t > 3.2) { go('idle'); b.next = 0.4; }
     } else if (b.state === 'turn') {
-      hands.forEach((h) => { h.to.set(h.s * 8.5, 15 + Math.sin(b.t * 20) * 0.4, -2); h.rotTo.set(1, 0, h.s * 0.4); h.curlTo = 1; h.fast = 6; }); b.pos.y = damp(b.pos.y, 0, 10, dt); if (b.t > 0.9 && b.t - dt <= 0.9) { on.sound('roar'); on.shake(1.2); on.wind(b.pos, 2.2); on.thump(b.pos); } if (b.t > 2.4) { go('idle'); b.next = 0.3; }
+      hands.forEach((h) => { h.to.set(h.s * 8.5, 15 + Math.sin(b.t * 20) * 0.4, -2); h.rotTo.set(1, 0, h.s * 0.4); h.curlTo = 1; h.fast = 6; }); b.pos.y = damp(b.pos.y, b.base, 10, dt); if (b.t > 0.9 && b.t - dt <= 0.9) { on.sound('roar'); on.shake(1.2); on.wind(b.pos, 2.2); on.thump(b.pos); } if (b.t > 2.4) { go('idle'); b.next = 0.3; }
     } else if (b.state === 'down') {
-      b.pos.y = damp(b.pos.y, 0, 12, dt); hands.forEach((h) => { h.to.set(h.s * 6.5, 0.9, -8.5); h.rotTo.set(0, h.s * 0.2, 0); h.curlTo = 0; h.fast = 7; }); b.poise = Math.max(0, BOSS.poise * (1 - b.t / 5.5)); if (b.t > 5.5) { b.poise = 0; go('idle'); b.next = 0.7; if (b.phase === 1 && b.hp < BOSS.hp * 0.5 && !b.puppet) { b.phase = 2; go('turn'); on.rage(); } }
+      b.pos.y = damp(b.pos.y, b.base, 12, dt); hands.forEach((h) => { h.to.set(h.s * 6.5, 0.9, -8.5); h.rotTo.set(0, h.s * 0.2, 0); h.curlTo = 0; h.fast = 7; }); b.poise = Math.max(0, BOSS.poise * (1 - b.t / 5.5)); if (b.t > 5.5) { b.poise = 0; go('idle'); b.next = 0.7; if (b.phase === 1 && b.hp < BOSS.hp * 0.5 && !b.puppet) { b.phase = 2; go('turn'); on.rage(); } }
     } else if (b.state === 'idle') {
       hands.forEach((h) => { rest(h); h.to.y += Math.sin(t * 1.7 + h.s) * 0.6; }); face(2.6); b.poise = Math.max(0, b.poise - 2.5 * dt);
       if (!b.puppet && !hero.dead && b.t > b.next) launch(choose(hero), hero);
@@ -181,9 +181,9 @@ export function createBoss(scene, on, glow) {
       if (['glare', 'leap', 'hurl'].includes(b.move) ? b.t < (b.move === 'hurl' ? 9 : 1) : b.move === 'sweep' ? b.t < 0.6 : b.t < 0.8) face(2.4);
       for (const a of [...b.act]) if (b.t >= a.from && b.t < a.to) a.run(b.t);
       for (const k of [...b.tasks]) if (b.t >= k.at) { b.tasks.splice(b.tasks.indexOf(k), 1); k.f(); if (b.state !== 'move') break; }
-      if (b.state === 'move' && b.t > (b.cut || b.len)) { b.eyes = 0; b.pos.y = 0; clear(); go('idle'); b.next = b.last === 'hop' ? 0.1 : (b.phase === 2 ? 0.45 : 0.85) / (b.pace ?? 1); }
+      if (b.state === 'move' && b.t > (b.cut || b.len)) { b.eyes = 0; b.pos.y = b.base; clear(); go('idle'); b.next = b.last === 'hop' ? 0.1 : (b.phase === 2 ? 0.45 : 0.85) / (b.pace ?? 1); }
     } else if (b.state === 'die') {
-      hands.forEach((h) => { h.to.set(h.s * 9, 0.6, -5); h.rotTo.set(0, h.s, 0); h.curlTo = 0; h.fast = 3; }); b.pos.y = damp(b.pos.y, 0, 5, dt); if (b.t < 3.2 && Math.random() < dt * 14) { on.dust(tmp.set(b.pos.x + rnd(5, -5), rnd(22, 1), b.pos.z + rnd(5, -5)), 5); on.shake(0.18); }
+      hands.forEach((h) => { h.to.set(h.s * 9, 0.6, -5); h.rotTo.set(0, h.s, 0); h.curlTo = 0; h.fast = 3; }); b.pos.y = damp(b.pos.y, b.base, 5, dt); if (b.t < 3.2 && Math.random() < dt * 14) { on.dust(tmp.set(b.pos.x + rnd(5, -5), b.pos.y + rnd(22, 1), b.pos.z + rnd(5, -5)), 5); on.shake(0.18); }
       if (b.t > 1.4) { body.position.y = -30 * ((b.t - 1.4) / 3) ** 2; hands.forEach((h) => { h.to.y = 0.6 - 4 * ((b.t - 1.4) / 2) ** 2; }); } if (b.t > 4.6) body.visible = false; if (b.t > 4.6) hands.forEach((h) => { h.g.visible = false; h.links.forEach((l) => { l.visible = false; }); });
     }
     if (b.state !== 'move') { b.eyes = 0; rays.forEach((r) => { r.visible = false; }); }
@@ -199,7 +199,7 @@ export function createBoss(scene, on, glow) {
     // 빛
     const rage = b.phase === 2 ? 1 : 0, on1 = b.wake * (b.state === 'die' ? clamp(1 - b.t) : 1), pulse = 0.5 + 0.5 * Math.sin(t * (rage ? 7 : 2.4)); hot.set(rage ? '#ff4a1c' : '#ffc14d'); if (b.eyes) hot.lerp(WHITE, 0.5); eyeM.color.copy(idleC).lerp(hot, on1); coreM.color.copy(idleC).lerp(b.down ? WHITE : hot, on1 * (b.down ? 1 : 0.55 + 0.45 * pulse));
     halo.forEach((s, i) => { const c = i === 2; s.material.color.copy(hot); s.material.opacity = on1 * (c ? (b.down ? 0.95 : 0.35) : b.eyes ? 1 : 0.55); s.scale.setScalar((c ? (b.down ? 9 + pulse * 2 : 3.5) : 4 + (b.eyes ? 5 : 0)) * (0.9 + 0.1 * pulse)); });
-    inkM.color.set('#2a2320').lerp(hot, rage * on1 * (0.6 + 0.4 * pulse)); rock.emissive.setRGB(0.28 * b.flash + 0.05 * rage * on1 * pulse, 0.24 * b.flash, 0.18 * b.flash);
+    inkM.color.set('#2a2320').lerp(hot, rage * on1 * (0.6 + 0.4 * pulse)); rock.emissive.setRGB(0.53 * b.flash + 0.05 * rage * on1 * pulse, 0.46 * b.flash, 0.34 * b.flash);
   }
   b.reset(1, 1); return b;
 }

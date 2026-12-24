@@ -13,17 +13,23 @@ export const GANGS = {
   bul: { camp: '버려진 대장간', names: ['쇠 병정', '불덩이 병정', '쇠갑 장수'], skin: '#6d737c', top: ['#565b64', '#7a4a34', '#8c6a34'], low: '#3a3d44', head: 'pot', arm: 'hammer', ball: '#ff7a2e' },
   gu: { camp: '얼어붙은 무덤', names: ['강시', '여우불 강시', '강시 대장'], skin: '#a8bcae', top: ['#2f3a5c', '#5a3a6c', '#7a2434'], low: '#22283c', head: 'seal', arm: 'claw', ball: '#8fd0ff' },
   san: { camp: '두억시니 소굴', names: ['두억시니', '돌팔매 두억시니', '두억시니 우두머리'], skin: '#7f9a72', top: ['#7a6a4c', '#5c6b52', '#a0502c'], low: '#4a4234', head: 'horn', arm: 'club', ball: '#e0b060' },
+  dok: { camp: '도깨비 장터', names: ['꼬마 도깨비', '불씨 도깨비', '도깨비 씨름꾼'], skin: '#4f7fb0', top: ['#6a4a8c', '#2f6a68', '#c88a2c'], low: '#2c2440', head: 'horn', arm: 'club', ball: '#6fffe0' },
+  sa: { camp: '모래 도적 소굴', names: ['모래 도적', '독단지 도적', '도적 떼 두목'], skin: '#b07a4c', top: ['#e4d2a4', '#8a9a3c', '#a83a22'], low: '#7a5a38', head: 'veil', arm: 'blade', ball: '#c8f03a' },
+  noe: { camp: '벼락 제단', names: ['천둥 무당', '번개 부리는 자', '벼락 장수'], skin: '#8f9ab4', top: ['#2c3a64', '#4a4a7c', '#c8a02c'], low: '#1c2234', head: 'crest', arm: 'claw', ball: '#ffe45a' },
 };
+const cone_ = (r, h, n) => new THREE.ConeGeometry(r, h, n);
 const HP = [170, 120, 1150], TOUGH = [3.2, 2.4, 42], SPEED = [6.4, 5.2, 5.6], SIZE = [1, 0.96, 1.62], V = () => new THREE.Vector3();
 const cache = new Map();
 /** 무리의 몸: 몸통, 오른팔(무기까지), 다리. 한 번 만든 모양은 함께 쓴다. */
 function build(id, rank) {
   const key = id + rank; if (cache.has(key)) return cache.get(key); const G = GANGS[id], top = G.top[rank], S = G.skin, dark = '#1f1c20', steel = '#c9d0d6', boss = rank === 2;
-  const body = [[cyl(0.24, 0.3, 0.34, 10), G.low, [0, 0.86, 0]], [cyl(0.32, 0.23, 0.56, 11), top, [0, 1.25, 0]], [ball(0.27, 1.25, 0.55, 0.85), top, [0, 1.5, 0]], [cyl(0.28, 0.28, 0.09, 12), dark, [0, 1.0, 0]], [cyl(0.08, 0.09, 0.14, 7), S, [0, 1.64, 0]], [ball(0.19, 0.98, 1.05, 1), S, [0, 1.83, 0]], [cyl(0.075, 0.1, 0.52, 8), top, [-0.37, 1.28, -0.06], [0.35, 0, -0.3]], [ball(0.075), S, [-0.46, 1.03, -0.16]]], glow = id === 'bul' ? '#ff9a3a' : id === 'yeo' ? '#ffe04a' : id === 'yong' ? '#dffff8' : id === 'gu' ? '#ff5a4a' : dark;
+  const body = [[cyl(0.24, 0.3, 0.34, 10), G.low, [0, 0.86, 0]], [cyl(0.32, 0.23, 0.56, 11), top, [0, 1.25, 0]], [ball(0.27, 1.25, 0.55, 0.85), top, [0, 1.5, 0]], [cyl(0.28, 0.28, 0.09, 12), dark, [0, 1.0, 0]], [cyl(0.08, 0.09, 0.14, 7), S, [0, 1.64, 0]], [ball(0.19, 0.98, 1.05, 1), S, [0, 1.83, 0]], [cyl(0.075, 0.1, 0.52, 8), top, [-0.37, 1.28, -0.06], [0.35, 0, -0.3]], [ball(0.075), S, [-0.46, 1.03, -0.16]]], glow = id === 'bul' ? '#ff9a3a' : id === 'yeo' ? '#ffe04a' : id === 'yong' ? '#dffff8' : id === 'gu' ? '#ff5a4a' : id === 'dok' ? '#7dffe0' : id === 'noe' ? '#ffe45a' : dark;
   for (const s of [-1, 1]) { body.push([ball(0.034, 1, 1, 0.6), glow, [s * 0.075, 1.85, -0.175]], [box(0.1, 0.022, 0.03), dark, [s * 0.075, 1.91, -0.18], [0, 0, s * 0.35]]); if (boss) body.push([ball(0.2, 1.1, 0.7, 1), id === 'yong' ? '#6d8a54' : steel, [s * 0.36, 1.56, 0]]); }
   if (G.head === 'band') body.push([new THREE.SphereGeometry(0.2, 12, 8, 0, 6.29, 0, 1.5), dark, [0, 1.86, 0.02]], [cyl(0.2, 0.2, 0.06, 14), boss ? '#d8a63a' : '#a83226', [0, 1.92, 0]], [box(0.05, 0.34, 0.02), '#a83226', [0.06, 1.76, 0.21], [0.3, 0, 0.2]], [ball(0.12, 1.2, 0.8, 0.7), dark, [0, 1.72, -0.12]]);
   else if (G.head === 'horn') { body.push([ball(0.2, 1.08, 0.8, 1.05), '#2b1c16', [0, 1.95, 0.05]]); for (const x of boss ? [-0.12, 0.12] : [0]) body.push([new THREE.ConeGeometry(0.055, 0.3, 7), '#f1e2b8', [x, 2.12, -0.09], [-0.25, 0, -x * 1.5]]); for (const s of [-1, 1]) body.push([new THREE.ConeGeometry(0.025, 0.09, 5), '#fff6dc', [s * 0.06, 1.77, -0.18]]); }
   else if (G.head === 'hair') { body.push([ball(0.215, 1.05, 1, 1.05), '#16242a', [0, 1.88, 0.04]], [box(0.36, 0.75, 0.08), '#16242a', [0, 1.56, 0.17], [0.08, 0, 0]], [box(0.06, 0.3, 0.03), '#16242a', [-0.13, 1.78, -0.19]]); if (boss) body.push([ball(0.52, 1, 1.15, 0.55), '#4d6b3a', [0, 1.35, 0.3]], [ball(0.44, 1, 1.12, 0.6), '#6d8a54', [0, 1.35, 0.36]]); }
+  else if (G.head === 'veil') body.push([ball(0.215, 1.04, 0.95, 1.05), top, [0, 1.89, 0.03]], [box(0.34, 0.16, 0.06), top, [0, 1.74, -0.17]], [box(0.36, 0.42, 0.06), top, [0, 1.6, 0.18], [0.12, 0, 0]], [cyl(0.215, 0.215, 0.05, 14), boss ? '#d8a63a' : '#5a3a26', [0, 1.95, 0.02]]);
+  else if (G.head === 'crest') { body.push([ball(0.205, 1.05, 1, 1.05), '#1c2234', [0, 1.91, 0.05]], [cone_(0.07, 0.22, 5), '#e8b83a', [0, 1.79, -0.27], [-1.9, 0, 0]]); for (const i of [-1, 0, 1]) body.push([cone_(0.05, boss ? 0.6 : 0.4, 4), i ? '#4f6ab0' : '#ffe45a', [i * 0.09, 2.18, 0.08], [0.5, 0, i * -0.4]]); }
   else if (G.head === 'pot') body.push([cyl(0.2, 0.24, 0.2, 10), '#4a4f58', [0, 1.98, 0]], [cyl(0.27, 0.27, 0.03, 14), '#3a3f47', [0, 1.9, 0]], [cyl(0.03, 0.03, 0.18, 6), '#ff9a4a', [0, 2.14, 0]], [box(0.3, 0.24, 0.03), '#4a4f58', [0, 1.3, -0.28]], [box(0.16, 0.06, 0.03), '#ff8a3a', [0, 1.3, -0.3]]);
   else body.push([cyl(0.19, 0.21, 0.12, 12), '#22283c', [0, 1.99, 0]], [ball(0.05), '#c83a2c', [0, 2.09, 0]], [box(0.11, 0.3, 0.012), '#f2d95c', [0, 1.8, -0.215], [0.08, 0, 0]], [box(0.05, 0.16, 0.014), '#b3281e', [0, 1.8, -0.222], [0.08, 0, 0]]);
   const arm = [[cyl(0.075, 0.1, 0.52, 8), top, [0, -0.24, 0]], [ball(0.08), S, [0, -0.52, 0]]], hold = rank === 1 ? 'ball' : G.arm;
@@ -50,7 +56,7 @@ export function createMobs(scene, on, glow, soft) {
       reach(p, pad = 1) { return m.alive && Math.hypot(p.x - m.pos.x, p.z - m.pos.z) < r + pad * 0.62 + 0.35 && p.y > m.pos.y - 1 - pad * 0.3 && p.y < m.pos.y + tall + 0.4 + pad * 0.6; },
       graze(a, c) { m.aim(Q); const x = c.x - a.x, y = c.y - a.y, z = c.z - a.z, k = clamp(((Q.x - a.x) * x + (Q.y - a.y) * y + (Q.z - a.z) * z) / (x * x + y * y + z * z || 1)); P.set(a.x + x * k, a.y + y * k, a.z + z * k); return P.distanceTo(Q) < r + 1.5 ? m.aim(V()) : null; },
       hurt(d, po = 0) {
-        if (!m.alive) return 0; if (m.down) d *= 1.6; m.hp -= d; m.flash = 0.09; m.poise += po; rouse(m.camp); if (m.hp <= 0) { m.hp = 0; m.alive = false; m.down = false; go(m, 'die'); m.unmark(); on.slain(m, m.camp.mobs.filter((q) => q.alive).length, m.camp); return d; }
+        if (!m.alive) return 0; if (m.down) d *= 1.6; m.hp -= d; m.flash = 0.13; m.poise += po; rouse(m.camp); if (m.hp <= 0) { m.hp = 0; m.alive = false; m.down = false; go(m, 'die'); m.unmark(); on.slain(m, m.camp.mobs.filter((q) => q.alive).length, m.camp); return d; }
         if (m.poise >= m.tough) { m.poise = 0; m.unmark(); go(m, rank === 2 ? 'fallen' : 'reel'); m.down = rank === 2; if (rank < 2) m.push.addScaledVector(P.copy(m.pos).sub(last).setY(0).normalize(), 7); } return d;
       },
     }; m.reset(); return m;
@@ -64,6 +70,7 @@ export function createMobs(scene, on, glow, soft) {
     get camps() { return camps; }, extra: [], get list() { return [...camps.flatMap((c) => c.mobs), ...X.extra]; }, clear, shots, rouse,
     left: () => camps.filter((c) => !clear.has(`${here}${c.i}`)), key: (c) => `${c.land}${c.i}`,
     /** 깨어 있는 가까운 적, 가까운 차례로. */
+    foes: () => X.list.filter((m) => m.jt !== undefined && m.tilt),
     near(p, r = 34, any = false) { return X.list.filter((m) => m.alive && m.g.visible && (any || m.camp.up) && m.pos.distanceTo(p) < r).sort((a, b) => a.pos.distanceTo(p) - b.pos.distanceTo(p)); },
     /** 겨눈 자리에 걸리는 적. */
     hit(f, p) { for (const m of X.list) if (m.alive && m.g.visible && m.pos.distanceToSquared(p) < 9000 && f(m)) return m; return null; },
@@ -73,7 +80,7 @@ export function createMobs(scene, on, glow, soft) {
       last.copy(hero.pos); let busy = 0; for (const c of camps) for (const m of c.mobs) if (['wind', 'hit', 'jump', 'whirl'].includes(m.state)) busy++;
       for (const c of camps) {
         const far = Math.hypot(hero.pos.x - c.x, hero.pos.z - c.z), empty = clear.has(X.key(c)); c.smoke.visible = live && !empty && far > 30; c.smoke.material.opacity = 0.42 * smooth(30, 80, far) * smooth(430, 300, far); c.smoke.position.x = c.x + Math.sin(t * 0.3 + c.i) * 1.5;
-        if (live && !empty && far < 90 && Math.random() < dt * 14) on.ember({ x: c.x + rnd(0.5, -0.5), y: groundAt(c.x, c.z) + 0.5, z: c.z + rnd(0.5, -0.5) }, c.land === 'yeo' || c.land === 'gu' ? '#6fc4ff' : c.land === 'yong' ? '#7ff0d0' : '#ff9a3a');
+        if (live && !empty && far < 90 && Math.random() < dt * 14) on.ember({ x: c.x + rnd(0.5, -0.5), y: groundAt(c.x, c.z) + 0.5, z: c.z + rnd(0.5, -0.5) }, c.land === 'yeo' || c.land === 'gu' ? '#6fc4ff' : c.land === 'yong' || c.land === 'dok' ? '#7ff0d0' : c.land === 'noe' ? '#ffe45a' : '#ff9a3a');
         if (c.up && (far > 78 || hero.dead)) { c.up = false; for (const m of c.mobs) if (m.alive) { m.unmark(); go(m, 'back'); } }
         for (const m of c.mobs) {
           if (m.state === 'gone') { m.show(false); continue; } const near = live && Math.hypot(hero.pos.x - m.pos.x, hero.pos.z - m.pos.z) < 125; if (!near) { m.show(false); if (m.alive && m.state !== 'idle') m.reset(); else if (!m.alive) go(m, 'gone'); continue; }

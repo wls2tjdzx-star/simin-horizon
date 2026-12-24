@@ -11,6 +11,9 @@ export const RIVALS = {
   bul: { name: '화포광마', full: '추격자 화포광마', arm: 'rocket', cry: '모조리 태워 주지', dye: { cloth: '#3d3230', trim: '#ff7a22', metal: '#a8acb4', hair: '#c0451a', glow: '#ff9a2e', mask: '#4a4e58', feather: '#4a2a1c' }, moves: ['home', 'rain', 'fan', 'beam', 'slam', 'spiral'] },
   gu: { name: '설야쌍총', full: '추격자 설야쌍총', arm: 'pistol', cry: '눈밭이 네 무덤이다', dye: { cloth: '#26304e', trim: '#8fd0ff', metal: '#dfe9f6', hair: '#e6eefa', glow: '#7fd4ff', mask: '#e9f0fa', feather: '#dfe9f6' }, moves: ['fan', 'spiral', 'vanish', 'dash', 'beam', 'bolt'] },
   san: { name: '금시조', full: '추격자 금시조', arm: 'bow', cry: '하늘은 내 것이다', dye: { cloth: '#5a4318', trim: '#f2c43c', metal: '#ffe08a', hair: '#f4e2a4', glow: '#ffd84a', mask: '#6a4a1a', feather: '#e8b93a' }, moves: ['slam', 'home', 'dash', 'spiral', 'bolt', 'beam'] },
+  dok: { name: '귀면창', full: '추격자 귀면창', arm: 'spear', cry: '이 섬에 온 걸 후회하게 해 주마', dye: { cloth: '#2c2450', trim: '#5fe8d0', metal: '#b8a8f0', hair: '#7dffe0', glow: '#7dffe0', mask: '#e8e0f4', feather: '#4a3a7c' }, moves: ['vanish', 'slam', 'home', 'ring', 'dash', 'spiral'] },
+  sa: { name: '모래살수', full: '추격자 모래살수', arm: 'pistol', cry: '모래가 네 뼈를 덮으리라', dye: { cloth: '#e0cca0', trim: '#a83a22', metal: '#d8a63a', hair: '#3a2a20', glow: '#ffc24a', mask: '#7a5a38', feather: '#d8b070' }, moves: ['fan', 'dash', 'vanish', 'rain', 'spiral', 'slam'] },
+  noe: { name: '뇌검', full: '추격자 뇌검', arm: 'sword', cry: '벼락보다 빠른 검을 보여 주지', dye: { cloth: '#1f2a4c', trim: '#ffe45a', metal: '#dfe6ff', hair: '#f4f0c8', glow: '#ffe45a', mask: '#3a4468', feather: '#4a5a90' }, moves: ['bolt', 'dash', 'beam', 'ring', 'vanish', 'bolt'] },
 };
 const HP = 3400, POISE = 46, SIZE = 1.12, N = 64, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 
@@ -82,7 +85,7 @@ export function createRival(scene, on, glow) {
     const dx = hero.pos.x - m.pos.x, dz = hero.pos.z - m.pos.z, l = Math.hypot(dx, dz) || 1, dy = hero.pos.y - m.pos.y, far = Math.hypot(l, dy); h.fly = !m.down && st !== 'die'; h.ground = m.down && m.pos.y < groundAt(m.pos.x, m.pos.z) + 0.1; h.dead = st === 'die';
     if (st === 'enter') { h.yaw = yawTo(dx, dz); h.vel.lerp(P.set(dx, dy + 5, dz).multiplyScalar(far > 16 ? 1.5 : 0.1), 1 - Math.exp(-5 * d)); if (T > 1.7) { go('hunt'); cut = 0.3; } }
     else if (st === 'hunt') {
-      m.hold = !active || hero.dead; const keep = m.hold ? 42 : m.land === 'cheon' || m.land === 'yong' ? 9 : 15, side = Math.sin(t * 0.37 + 1) > 0 ? 1 : -1, sp = far > 60 ? 46 : far > 24 ? 30 : 13, push = clamp((l - keep) / 6, -1, 1); if (far > 190) { place(hero, 60, 12); on.burst(m.aim(P), m.color, 1); }
+      m.hold = !active || hero.dead; const keep = m.hold ? 42 : ['cheon', 'yong', 'dok', 'noe'].includes(m.land) ? 9 : 15, side = Math.sin(t * 0.37 + 1) > 0 ? 1 : -1, sp = far > 60 ? 46 : far > 24 ? 30 : 13, push = clamp((l - keep) / 6, -1, 1); if (far > 190) { place(hero, 60, 12); on.burst(m.aim(P), m.color, 1); }
       P.set((dx / l) * push - (dz / l) * side * 0.62, 0, (dz / l) * push + (dx / l) * side * 0.62).multiplyScalar(sp); P.y = clamp((hero.pos.y + (m.hold ? 26 : 2.6 + 1.6 * Math.sin(t * 0.9)) - m.pos.y) * 2.4, -26, 26); h.vel.lerp(P, 1 - Math.exp(-3.4 * d)); h.yaw += wrap(yawTo(dx, dz) - h.yaw) * (1 - Math.exp(-9 * d)); cut -= d;
       if (!m.hold && cut <= 0 && far < 44) { const pool = (RIVALS[m.land].moves).filter((k) => k !== last && !(k === 'slam' && hero.alt > 14) && !(k === 'rain' && hero.alt > 5) && !(k === 'bolt' && hero.alt > 28)); last = m.force ?? pool[Math.floor(Math.random() * pool.length)]; go('move'); MOVES[last](hero); }
     } else if (st === 'move') {

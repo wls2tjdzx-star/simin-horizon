@@ -1,10 +1,10 @@
-// 여섯 지역이 이어진 큰 세계의 땅. 어디에 무엇이 있는지는 realm.js, 빚는 법은 tools/mold.mjs, 구워 둔 것은 land.js에 있다.
+// 아홉 지역의 큰 세계의 땅. 어디에 무엇이 있는지는 realm.js, 빚는 법은 tools/mold.mjs, 구워 둔 것은 land.js에 있다.
 // 4m마다 높이를 하나씩 적은 지도 한 장이고, 땅 그물도 같은 자리에 매듭이 있어 보이는 땅과 밟는 땅이 꼭 맞는다.
 // 셈은 온 세계의 자리(X, Z)로 하고, 놀이는 지금 있는 지역의 싸움터를 (0, 0)으로 본다. 지역이 바뀌면 원점이 옮겨 간다.
 import * as THREE from '../vendor/three.module.min.js';
 import { CELL, X0, Z0, NX, NZ, ORG, WILDS, IDS, GN, GM, sway, landAt, clamp, smooth } from './realm.js';
 import { SIZE, DATA, PLAN } from './land.js';
-export { CELL, SPREAD, X0, Z0, NX, NZ, SEA, ORG, WILDS, LINKS, FALLS, shares, landAt, strayed, IDS as SHARE } from './realm.js';
+export { CELL, SPREAD, X0, Z0, NX, NZ, SEA, ORG, WILDS, LINKS, SAILS, AWAY, FALLS, shares, landAt, strayed, IDS as SHARE } from './realm.js';
 /** 땅마다 정해진 자리: sites 작은 마을, camps 적의 산채, marks 보스가 남긴 자국, ways 협곡, roads 큰길 [x, z, 가는 방향]. (지역 안의 자리) */
 export { PLAN };
 
@@ -35,14 +35,14 @@ export const wideMap = new THREE.DataTexture(half, NX, NZ, THREE.RGBAFormat, THR
 const born = new Map(), CORE = 150;
 /** 둥근 자리를 파낸다: y는 맞은 높이, r 반지름, d 깊이. 벼랑을 치면 그 위가 무너져 내린다. 바뀐 테두리 [X1, Z1, X2, Z2]나 null을 돌려준다. (온 세계의 자리) */
 export function carve(X, Z, y, r, d) {
-  for (const id in ORG) if (Math.hypot(X - ORG[id][0], Z - ORG[id][1]) < CORE - 26) return null;
-  r = Math.max(r, 4.6); const i0 = Math.max(1, Math.ceil((X - r - X0) / CELL)), i1 = Math.min(NX - 2, Math.floor((X + r - X0) / CELL)), j0 = Math.max(1, Math.ceil((Z - r - Z0) / CELL)), j1 = Math.min(NZ - 2, Math.floor((Z + r - Z0) / CELL)); let hit = false;
+  for (const id in ORG) if (Math.hypot(X - ORG[id][0], Z - ORG[id][1]) + r < CORE - 34) return null;
+  r = Math.max(r, 4.6); const i0 = Math.max(1, Math.ceil((X - r - X0) / CELL)), i1 = Math.min(NX - 2, Math.floor((X + r - X0) / CELL)), j0 = Math.max(1, Math.ceil((Z - r - Z0) / CELL)), j1 = Math.min(NZ - 2, Math.floor((Z + r - Z0) / CELL)); let hit = 0;
   for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
-    const k = j * NX + i, wx = X0 + i * CELL, wz = Z0 + j * CELL, q = 1 - ((wx - X) ** 2 + (wz - Z) ** 2) / (r * r); if (q <= 0) continue; const was = born.get(k) ?? H[k], h = H[k]; if (h < -0.5) continue; let near = false; for (const id in ORG) if (Math.hypot(wx - ORG[id][0], wz - ORG[id][1]) < CORE - 24) near = true; if (near) continue;
-    // (한 번에 d만큼. 맞은 자리보다 높이 솟은 것은 더 크게 무너진다. 뭍은 물 밑으로 꺼지지 않고, 제 높이에서 스무 걸음 넘게는 파이지 않는다)
-    const low = Math.max(was > 0.5 ? 0.35 : was - 1, was - Math.max(9, Math.min(34, was * 0.6))), to = Math.max(low, h - q * (d + clamp(h - y - 1, 0, 14) * 0.55)); if (to >= h - 0.02) continue; if (!born.has(k)) born.set(k, h); H[k] = to; half[k * 4] = toHalf(to); half[k * 4 + 1] = Math.max(half[k * 4 + 1], tone[Math.round(150 * q)]); hit = true;
+    const k = j * NX + i, wx = X0 + i * CELL, wz = Z0 + j * CELL, q = 1 - ((wx - X) ** 2 + (wz - Z) ** 2) / (r * r); if (q <= 0) continue; const was = born.get(k) ?? H[k], h = H[k]; let near = false; for (const id in ORG) if (Math.hypot(wx - ORG[id][0], wz - ORG[id][1]) < CORE - 34) near = true; if (near) continue;
+    // (한 번에 d만큼. 맞은 자리보다 높이 솟은 것은 더 크게 무너진다. 산도 끝까지 깎이고, 들은 물이 고일 때까지 파이고, 바다 밑도 파인다)
+    const low = Math.min(was, 0) - 9, to = Math.max(low, h - q * (d + clamp(h - y - 1, 0, 26) * 0.7)); if (to >= h - 0.02) continue; if (!born.has(k)) born.set(k, h); H[k] = to; half[k * 4] = toHalf(to); half[k * 4 + 1] = Math.max(half[k * 4 + 1], tone[Math.round(150 * q)]); hit = Math.max(hit, h - to);
   }
-  if (!hit) return null; for (let j = j0; j <= j1; j++) wideMap.addUpdateRange((j * NX + i0) * 4, (i1 - i0 + 1) * 4); wideMap.needsUpdate = true; return [X0 + (i0 - 1) * CELL, Z0 + (j0 - 1) * CELL, X0 + (i1 + 1) * CELL, Z0 + (j1 + 1) * CELL];
+  if (!hit) return null; for (let j = j0; j <= j1; j++) wideMap.addUpdateRange((j * NX + i0) * 4, (i1 - i0 + 1) * 4); wideMap.needsUpdate = true; return [X0 + (i0 - 1) * CELL, Z0 + (j0 - 1) * CELL, X0 + (i1 + 1) * CELL, Z0 + (j1 + 1) * CELL, hit];
 }
 /** 얼마나 파였는지 0..1. */
 export const dugG = (X, Z) => { if (!born.size) return 0; const k = Math.round((Z - Z0) / CELL) * NX + Math.round((X - X0) / CELL), b = born.get(k); return b === undefined ? 0 : clamp((b - H[k]) / 1.6); };
@@ -61,13 +61,13 @@ export function heightG(X, Z) {
 const cell = (A, X, Z) => A[Math.round(clamp((Z - Z0) / CELL, 0, NZ - 1)) * NX + Math.round(clamp((X - X0) / CELL, 0, NX - 1))];
 export const wideAt = (x, z) => heightG(x + ox, z + oz), wornG = (X, Z) => cell(worn, X, Z) / 255, lavaG = (X, Z) => cell(lava, X, Z) / 255, frostG = (X, Z) => cell(frost, X, Z) / 255, lavaAt = (x, z) => cell(lava, x + ox, z + oz) / 255;
 /** 이 너머는 끝없는 바다다: 세계의 가장자리에서 붙든다. */
-export const fence = (p) => { p.x = clamp(p.x, -3400 - ox, 3400 - ox); p.z = clamp(p.z, -2260 - oz, 2260 - oz); };
+export const fence = (p) => { p.x = clamp(p.x, -4960 - ox, 4960 - ox); p.z = clamp(p.z, -2260 - oz, 2260 - oz); };
 export const WIDE_GLSL = `uniform sampler2D uWide; uniform vec2 uOrg; vec4 wideQ(vec2 p) { return texture2D(uWide, ((p + uOrg - vec2(${X0.toFixed(1)}, ${Z0.toFixed(1)})) / ${CELL.toFixed(1)} + 0.5) / vec2(${NX.toFixed(1)}, ${NZ.toFixed(1)})); } float wornAt(vec2 p) { return wideQ(p).g; } float wideAt(vec2 p) { return wideQ(p).r; }`;
 /** 볼만한 자리: 산꼭대기, 절벽 위, 폭포 아래, 섬. (지역 안의 자리) */
 export const sights = (id) => PLAN[id].sights;
 /** 바다가 깊은 자리 하나. (지역 안의 자리) */
 export function deepSpot(id) {
-  const [a, b] = ORG[id], [I, J] = WILDS[id].isles[0]; let best = [I - a, J - b], low = 0; for (let r = 60; r < 170; r += 8) for (let t = 0; t < 6.28; t += 0.3) { const X = I + Math.cos(t) * r, Z = J + Math.sin(t) * r, y = at(X, Z); if (Math.abs(X) < 3350 && Math.abs(Z) < 2200 && y < low - 0.3) { low = y; best = [X - a, Z - b]; } } return best;
+  const [a, b] = ORG[id], [I, J] = WILDS[id].isles[0]; let best = [I - a, J - b], low = 0; for (let r = 60; r < 170; r += 8) for (let t = 0; t < 6.28; t += 0.3) { const X = I + Math.cos(t) * r, Z = J + Math.sin(t) * r, y = at(X, Z); if (Math.abs(X) < 4900 && Math.abs(Z) < 2200 && y < low - 0.3) { low = y; best = [X - a, Z - b]; } } return best;
 }
 /** 그 땅의 언저리까지 남은 거리. */
 export const near = (id, X, Z) => Math.max(0, Math.hypot(X - ORG[id][0], Z - ORG[id][1]) - 900);

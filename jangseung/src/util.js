@@ -60,25 +60,33 @@ export const dents = new THREE.DataTexture(px, DN, DN, THREE.RGBAFormat); dents.
 export const clearDents = () => { px.set(born); dents.needsUpdate = true; };
 const sample = (x, z, c, px_ = px) => { const u = clamp((x / DS + 0.5) * DN - 0.5, 0, DN - 1.001), v = clamp((z / DS + 0.5) * DN - 0.5, 0, DN - 1.001), i = Math.floor(u), j = Math.floor(v), k = (j * DN + i) * 4 + c, f = u - i, g = v - j; return lerp(lerp(px_[k], px_[k + 4], f), lerp(px_[k + DN * 4], px_[k + DN * 4 + 4], f), g); };
 export const bareAt = (x, z) => sample(x, z, 1) / 255;
+/** 얕은 자국은 곱게, 깊은 구덩이는 6m까지: 그림에 적힌 값을 휘어서 읽는다. */
+const bend = (v) => v * (1 + Math.abs(v)), unbend = (h) => Math.sign(h) * (Math.sqrt(0.25 + Math.abs(h)) - 0.5);
 /** 땅을 판다: r 반지름, d 깊이. 가장자리는 조금 솟는다. */
 export function stamp(x, z, r, d) {
   const reach = r * 1.5, lo = (a) => clamp(Math.floor((a - reach + DS / 2) / STEP), 0, DN - 1), hi = (a) => clamp(Math.ceil((a + reach + DS / 2) / STEP), 0, DN - 1);
-  for (let j = lo(z); j <= hi(z); j++) for (let i = lo(x); i <= hi(x); i++) { const q = Math.hypot((i + 0.5) * STEP - DS / 2 - x, (j + 0.5) * STEP - DS / 2 - z) / r; if (q > 1.5) continue; const k = (j * DN + i) * 4, h = (px[k] - 128) / 64, cut = q < 1 ? -d * (1 - q * q) : d * 0.3 * Math.sin((q - 1) * 2 * Math.PI); px[k] = Math.round(clamp(h + cut, -1.7, 0.6) * 64 + 128); px[k + 1] = Math.max(px[k + 1], Math.round(255 * smooth(1.35, 0.9, q))); } dents.needsUpdate = true;
+  for (let j = lo(z); j <= hi(z); j++) for (let i = lo(x); i <= hi(x); i++) { const q = Math.hypot((i + 0.5) * STEP - DS / 2 - x, (j + 0.5) * STEP - DS / 2 - z) / r; if (q > 1.5) continue; const k = (j * DN + i) * 4, h = bend((px[k] - 128) / 64), cut = q < 1 ? -d * (1 - q * q) : d * 0.3 * Math.sin((q - 1) * 2 * Math.PI); px[k] = Math.round(unbend(clamp(h + cut, -5.6, 1)) * 64 + 128); px[k + 1] = Math.max(px[k + 1], Math.round(255 * smooth(1.35, 0.9, q))); } dents.needsUpdate = true;
 }
 
 /** 물속이면 물 높이, 아니면 -99. 바깥에서는 바다와 계곡물이 모두 같은 높이다. */
 export const waterAt = (x, z) => (Math.hypot(x, z) > ARENA + 4 ? (wideAt(x, z) < POND.water ? POND.water : -99) : Math.hypot(x - POND.x, z - POND.z) < POND.r * 1.08 ? POND.water : -99);
+/** 덩치 큰 것이 딛고 서는 높이: 깊은 물에서는 허리까지만 잠긴다. */
+export const bed = (x, z) => Math.max(groundAt(x, z), waterAt(x, z) - 4.5), floorAt = (x, z) => Math.max(groundAt(x, z), waterAt(x, z));
+/** 싸움이 싸움터를 벗어났는지. 벗어나면 보스를 싸움터에 붙들어 두지 않는다. */
+export const ROAM = { out: false };
+export const leash = (p, pad) => { if (ROAM.out) return p; const r = Math.hypot(p.x, p.z), R = ARENA - pad; if (r > R) { p.x *= R / r; p.z *= R / r; } return p; };
 /** 어느 자리의 땅 높이. 아래 GLSL과 같은 식이어야 한다. */
 export function groundAt(x, z) {
-  const r = Math.hypot(x, z), y = r < ARENA + 5 ? (sample(x, z, 0) - 128) / 64 + (sample(x, z, 2) - sample(x, z, 3) * 2) / 32 : 0; return r <= ARENA - 6 ? y : y + wideAt(x, z);
+  const r = Math.hypot(x, z), y = r < ARENA + 5 ? bend((sample(x, z, 0) - 128) / 64) + (sample(x, z, 2) - sample(x, z, 3) * 2) / 32 : 0; return r <= ARENA - 6 ? y : y + wideAt(x, z);
 }
 /** 다른 지역의 땅 높이: 아직 가 보지 않은 곳의 것들을 미리 지을 때 쓴다. */
 export const groundOf = (id) => { const [ox, oz] = ORG[id]; return (x, z) => { if (land.id === id) return groundAt(x, z); const r = Math.hypot(x, z), B = r < ARENA + 5 ? plot(id) : null, y = B ? (sample(x, z, 2, B) - sample(x, z, 3, B) * 2) / 32 : 0; return r <= ARENA - 6 ? y : y + heightG(x + ox, z + oz); }; };
 const F = (n) => n.toFixed(4);
 export const GROUND_GLSL = `
   uniform sampler2D uDent; ${WIDE_GLSL}
+  float bend(float v) { return v * (1.0 + abs(v)); }
   vec4 dentAt(vec2 p) { return texture2D(uDent, p / ${F(DS)} + 0.5); }
-  float groundAt(vec2 p) { float r = length(p), y = 0.0; if (r < ${F(ARENA + 5)}) { vec4 q = dentAt(p) * 255.0; y = (q.r - 128.0) / 64.0 + (q.b - q.a * 2.0) / 32.0; } return r <= ${F(ARENA - 6)} ? y : y + wideAt(p); }`;
+  float groundAt(vec2 p) { float r = length(p), y = 0.0; if (r < ${F(ARENA + 5)}) { vec4 q = dentAt(p) * 255.0; y = bend((q.r - 128.0) / 64.0) + (q.b - q.a * 2.0) / 32.0; } return r <= ${F(ARENA - 6)} ? y : y + wideAt(p); }`;
 setLand('cheon');
 
 // ---- 그림체: 세 단계로 끊은 빛과 먹선 ----
@@ -187,10 +195,10 @@ export class Ribbon {
 /** 보스가 공격을 시작하는 일과, 남의 화면에 있는 보스를 따라 하는 일. 모든 보스가 함께 쓴다.
  *  o: { s 상태, m 공격, sd 씨앗, x, y, z, w 방향, ph 국면, hp, po } */
 export function puppetry(b, { on, go, clear, moves }) {
-  const launch = (m, hero, seed = Math.floor(Math.random() * 1e9)) => dice(seed, () => { if (b.thin && Math.random() < 0.4) b.spin *= -1; b.seed = seed; b.last = m; b.count++; if (!b.thin) b.pos.y = 0; go('move'); b.move = m; b.act.length = 0; b.cut = 0; moves[m].go(hero); b.len = moves[m].len(); });
+  const launch = (m, hero, seed = Math.floor(Math.random() * 1e9)) => dice(seed, () => { if (b.thin && Math.random() < 0.4) b.spin *= -1; b.seed = seed; b.last = m; b.count++; if (!b.thin) b.pos.y = b.base ?? 0; go('move'); b.move = m; b.act.length = 0; b.cut = 0; moves[m].go(hero); b.len = moves[m].len(); });
   b.obey = (o, hero) => {
     if (o.s === 'die') { if (b.alive) { b.hp = 0; b.alive = false; clear(); go('die'); on.fell(); } return; } if (!b.alive) return;
-    const place = () => { if (b.site) { b.site.set(o.x, 0, o.z); b.yaw = o.w; b.wake = 1; return; } const far = Math.hypot(o.x - b.pos.x, o.z - b.pos.z); if (!b.thin || far > 24) b.pos.set(o.x, b.thin ? o.y : b.pos.y, o.z); b.yaw = o.w; b.wake = 1; };
+    const place = () => { if (b.site) { b.site.set(o.x, b.site.y, o.z); b.yaw = o.w; b.wake = 1; return; } const far = Math.hypot(o.x - b.pos.x, o.z - b.pos.z); if (!b.thin || far > 24) b.pos.set(o.x, b.thin ? o.y : b.pos.y, o.z); b.yaw = o.w; b.wake = 1; };
     if (o.s === 'sleep') { if (!['sleep', 'wake'].includes(b.state)) { clear(); b.reset(b.power, b.pace); } return; }
     if (o.s === 'move') { if (!Object.hasOwn(moves, o.m)) return; clear(); place(); b.phase = o.ph; launch(o.m, hero, o.sd); }
     else if (o.s === 'turn') { if (b.state === 'turn') return; clear(); place(); b.phase = 2; go('turn'); on.rage(); }

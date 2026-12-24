@@ -1,6 +1,6 @@
 // 사람 모습의 두 상대: 단풍골의 저승사자와, 여인으로 둔갑한 구미호. 몸은 Meshy로 만든 모델(models/)이고 뼈대로 움직인다. 앞은 -z.
 import * as THREE from '../vendor/three.module.min.js';
-import { ARENA, clamp, lerp, damp, wrap, smooth, rnd, yawTo, groundAt, waterAt, toon, outline, ink, puppetry } from './util.js';
+import { leash, clamp, lerp, damp, wrap, smooth, rnd, yawTo, groundAt, waterAt, toon, outline, ink, puppetry } from './util.js';
 import { fuse, cyl, ball, box } from './folk.js';
 import { nimbus, orbit, flames, sprout, horn, coat, cone, char } from './regalia.js';
 
@@ -82,7 +82,7 @@ export function createSpirit(scene, on, glow, id, ex = {}) {
   const tall = () => D.size * lerp(1, D.big, k2), go = (s) => { b.state = s; b.t = 0; b.beat = (b.beat ?? 0) + 1; }, rage = () => { b.phase = 2; clear(); go('turn'); on.rage(); }, wipe = () => { for (const q of shots) q.on = false; core.visible = aura.visible = false; pearl.visible = false; }, appear = () => { b.gone = false; root.visible = shown; };
   const clear = () => { b.tasks.length = b.act.length = 0; b.far = false; b.liftTo = 0; b.spinning = false; pearl.visible = false; if (b.gone) appear(); on.unmark(); for (const q of shots) if (q.hold) q.on = false; };
   const later = (at, f) => b.tasks.push({ at, f }), during = (from, to, run) => b.act.push({ from, to, run }), quick = () => (b.phase === 2 ? 0.86 : 1) / (b.pace ?? 1), flat = (h) => Math.hypot(h.pos.x - b.pos.x, h.pos.z - b.pos.z);
-  const keepIn = (p) => { const r = Math.hypot(p.x, p.z), R = ARENA - 7; if (r > R) { p.x *= R / r; p.z *= R / r; } return p; }, face = (h, rate = 9) => { b.yaw += wrap(yawTo(h.pos.x - b.pos.x, h.pos.z - b.pos.z) - b.yaw) * (1 - Math.exp(-rate * b.dt)); }, step = (h, v, keep = 2.6) => { const d = flat(h) || 1; if (d > keep) { const s = Math.min(v * b.dt, d - keep); b.pos.x += ((h.pos.x - b.pos.x) / d) * s; b.pos.z += ((h.pos.z - b.pos.z) / d) * s; keepIn(b.pos); } };
+  const keepIn = (p) => leash(p, 7), face = (h, rate = 9) => { b.yaw += wrap(yawTo(h.pos.x - b.pos.x, h.pos.z - b.pos.z) - b.yaw) * (1 - Math.exp(-rate * b.dt)); }, step = (h, v, keep = 2.6) => { const d = flat(h) || 1; if (d > keep) { const s = Math.min(v * b.dt, d - keep); b.pos.x += ((h.pos.x - b.pos.x) / d) * s; b.pos.z += ((h.pos.z - b.pos.z) / d) * s; keepIn(b.pos); } };
   const lunge = (dmg, r, push = 12, arc = 0.1) => { const me = b.me; b.aim(Q); D1.set(-Math.sin(b.yaw), 0, -Math.cos(b.yaw)); P.copy(me.chest).sub(Q); const y = Math.abs(P.y), l = Math.hypot(P.x, P.z) || 1; if (l > r * (tall() / D.size) || y > 5 || (l > 2.4 && (P.x * D1.x + P.z * D1.z) / l < arc)) return 'far'; const k = on.touch(dmg, b.pos, { push }); if (k === 'parry') b.next = 1.1; return k; };
   const fire = (from, dir, sp, o = {}) => { const q = shots.find((s) => !s.on); if (!q) return null; Object.assign(q, { on: true, t: 0, life: 3.6, home: false, dmg: 9, back: false, hold: null, big: 1 }, o); q.p.copy(from); q.v.copy(dir).normalize().multiplyScalar(sp); return q; };
   const cry = () => on.glint(b.head(V()));
@@ -130,7 +130,7 @@ export function createSpirit(scene, on, glow, id, ex = {}) {
     // ---- 몸 ----
     k2 = clamp(k2 + (b.phase === 2 && b.alive ? dt / 1.4 : -dt)); const hover = b.phase === 2 && !b.down && st !== 'die' ? 0.9 + 0.3 * Math.sin(t * 1.8) : 0; b.lift = damp(b.lift, b.liftTo + hover, b.down || st === 'die' ? 9 : 5, dt); b.base = damp(b.base, Math.max(groundAt(b.pos.x, b.pos.z), waterAt(b.pos.x, b.pos.z)), 12, dt); b.pos.y = b.base + b.lift; root.rotation.y = b.yaw;
     const lean = want === 'run' || pace ? -0.12 : 0; body.rotation.x = damp(body.rotation.x, lean, 6, dt); body.scale.setScalar(tall() * (st === 'turn' ? 1 + 0.02 * Math.sin(t * 45) : 1)); if (M) M.mix.update(dt * (b.cold > 0 ? 0.6 : 1)); lit.copy(hotC).lerp(madC, k2); const on1 = b.wake * (b.alive ? 1 : clamp(1.5 - b.t)), pulse = 0.5 + 0.5 * Math.sin(t * 5);
-    skin.color.copy(WHITE).lerp(tint, k2 * 0.7); skin.emissive.setRGB(0.4 * b.flash + lit.r * 0.07 * k2 * pulse, 0.34 * b.flash + lit.g * 0.07 * k2 * pulse, 0.3 * b.flash + lit.b * 0.07 * k2 * pulse); burn.k.value = k2 * (id === 'yeo' ? 0.8 : 0.42); burn.c.value.copy(lit).multiplyScalar(0.55 + 0.3 * pulse); wear?.(t, k2, on1, lit); if (k2 > 0.5 && b.alive && !b.gone && Math.random() < 0.6) { b.aim(P); P.x += rnd(1.4, -1.4); P.z += rnd(1.4, -1.4); P.y += rnd(1.6, -2); on.gleam(P, D.mad); }
+    skin.color.copy(WHITE).lerp(tint, k2 * 0.7); skin.emissive.setRGB(0.76 * b.flash + lit.r * 0.07 * k2 * pulse, 0.65 * b.flash + lit.g * 0.07 * k2 * pulse, 0.57 * b.flash + lit.b * 0.07 * k2 * pulse); burn.k.value = k2 * (id === 'yeo' ? 0.8 : 0.42); burn.c.value.copy(lit).multiplyScalar(0.55 + 0.3 * pulse); wear?.(t, k2, on1, lit); if (k2 > 0.5 && b.alive && !b.gone && Math.random() < 0.6) { b.aim(P); P.x += rnd(1.4, -1.4); P.z += rnd(1.4, -1.4); P.y += rnd(1.6, -2); on.gleam(P, D.mad); }
     fly(dt, hero, me);
   }
   function fly(dt, hero, me) {
