@@ -1,5 +1,6 @@
 // 지하여장군: 땅속에 뿌리를 내린 나무 여장승. 손 대신 뿌리로 싸우고, 땅으로 꺼졌다가 발밑에서 솟는다. 앞은 -z.
 import * as THREE from '../vendor/three.module.min.js';
+import { grand, dare } from './grand.js';
 import { ROAM, bed, leash, ARENA, clamp, lerp, damp, wrap, yawTo, smooth, rnd, toon, shape, stone, groundAt, puppetry, knit } from './util.js';
 
 import { loft, meld, pair, many } from './bestiary.js';
@@ -164,9 +165,11 @@ export function createYeo(scene, on, glow) {
     later(up + 0.64, () => { b.pos.y = b.base; b.squash = 0.16; on.thump(b.pos); if (lastOne) b.far = false; });
   }
 
+  const act = (k, a, e) => { if (k !== 'stay') during(a, e, (t) => { for (const s of [0, 1]) { const r = R[s], u = b.yaw + (s ? -0.6 : 0.6); fwd(u, 5.6, P).add(b.pos); plant(r, P.x, P.z, 1); r.thick = 1.3; fwd(u, k === 'slam' ? 11 : 7, P).add(b.pos); r.to.set(P.x, bed(P.x, P.z) + (k === 'slam' ? 0.6 : 13 + Math.sin(t * 7 + s)), P.z); r.liftTo = k === 'slam' ? 3 : 9; r.fast = k === 'slam' ? 30 : 7; } }); };
+  Object.assign(MOVES, grand('ji', { b, on, later, during, quick, act }));
   const launch = puppetry(b, { on, go, clear, moves: MOVES });
   function choose(hero) {
-    if (b.force) return b.force; const d = Math.hypot(hero.pos.x - b.pos.x, hero.pos.z - b.pos.z), p2 = b.phase === 2, kid = b.kids ? 0 : 1;
+    if (b.force) return b.force; const g = dare('ji', b, hero); if (g) return g; const d = Math.hypot(hero.pos.x - b.pos.x, hero.pos.z - b.pos.z), p2 = b.phase === 2, kid = b.kids ? 0 : 1;
     let set = hero.alt > 4.5 ? [['snatch', 3], ['pins', 3], ['burrow', 1.8]] : d > 27 ? [['burrow', 4], ['pins', 1.5], ['spear', 1]] : [['spear', 3], ['whip', d < 25 ? 2.6 : 0], ['burrow', p2 ? 2.2 : 1.7], ['swallow', b.count > 2 ? 1.7 : 0], ['pound', b.count > 1 ? 1.7 : 0], ['pins', 1.5], ['brood', b.count > 3 ? (p2 ? 1.8 : 1.2) * kid : 0]];
     set = set.filter((m) => m[0] !== b.last); let q = Math.random() * set.reduce((a, m) => a + m[1], 0); for (const [n, w] of set) if ((q -= w) <= 0) return n; return set[0][0];
   }

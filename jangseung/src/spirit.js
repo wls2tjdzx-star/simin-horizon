@@ -1,5 +1,6 @@
 // 사람 모습의 두 상대: 단풍골의 저승사자와, 여인으로 둔갑한 구미호. 몸은 Meshy로 만든 모델(models/)이고 뼈대로 움직인다. 앞은 -z.
 import * as THREE from '../vendor/three.module.min.js';
+import { grand, dare } from './grand.js';
 import { leash, clamp, lerp, damp, wrap, smooth, rnd, yawTo, groundAt, waterAt, toon, outline, ink, puppetry } from './util.js';
 import { fuse, cyl, ball, box } from './folk.js';
 import { nimbus, orbit, flames, sprout, horn, coat, cone, char } from './regalia.js';
@@ -108,7 +109,9 @@ export function createSpirit(scene, on, glow, id, ex = {}) {
     // 여우구슬: 하늘에 띄운 구슬이 표시한 자리로 떨어진다
     pearl: { len: () => (1.15 * quick() + 0.5) * (b.phase === 2 ? 2 : 1) + 0.8, go(hero) { const w = 1.15 * quick(), n = b.phase === 2 ? 2 : 1; for (let i = 0; i < n; i++) { const t0 = i * (w + 0.5); let m = null; later(t0, () => { move('sky', w); on.sound('charge'); m = on.mark(hero.pos.x, hero.pos.z, 7.6, w); pearl.visible = true; b.head(pearl.position); }); during(t0, t0 + w - 0.28, (t) => { const k = (t - t0) / w; if (k < 0.62) { m.x = damp(m.x, hero.pos.x, 7, b.dt); m.z = damp(m.z, hero.pos.z, 7, b.dt); } face(hero, 6); b.head(P).setY(P.y + 5 + 5 * k); pearl.position.lerp(P, 0.2); pearl.scale.setScalar(0.4 + 1.5 * k); }); later(t0 + w - 0.3, cry); during(t0 + w - 0.28, t0 + w, (t) => { pearl.position.lerp(P.set(m.x, groundAt(m.x, m.z), m.z), 0.35); }); later(t0 + w, () => { pearl.visible = false; on.free(m); on.impact(V(m.x, 0, m.z), 7.6, 24, { big: true }); }); } } },
   };
-  function choose(hero) { if (b.force) return b.force; const set = D.pool(b, flat(hero), hero.alt > 5, b.phase === 2).filter((m) => m[0] !== b.last && m[1] > 0); let q = Math.random() * set.reduce((a, m) => a + m[1], 0); for (const [n, w] of set) if ((q -= w) <= 0) return n; return set[0][0]; }
+  function choose(hero) { if (b.force) return b.force; const g = dare(id === 'gu' ? 'gu' : 'yeo', b, hero); if (g) return g; const set = D.pool(b, flat(hero), hero.alt > 5, b.phase === 2).filter((m) => m[0] !== b.last && m[1] > 0); let q = Math.random() * set.reduce((a, m) => a + m[1], 0); for (const [n, w] of set) if ((q -= w) <= 0) return n; return set[0][0]; }
+  const act = (k, a, e, hero) => { if (k === 'stay') { during(a, e, () => face(hero, 5)); return; } if (k === 'raise') later(a, () => move('cast', e - a)); if (k === 'slam') later(Math.max(0, a - 0.4), () => move('heavy', 0.4)); if (k === 'roar') { later(a + 0.05, () => move('sky', 0.7)); during(a, e, () => { b.liftTo = 1.6; }); later(e, () => { b.liftTo = 0; }); } };
+  Object.assign(MOVES, grand(id === 'gu' ? 'gu' : 'yeo', { b, on, later, during, quick, act }));
   const launch = puppetry(b, { on, go, clear, moves: MOVES });
 
   function update(dt, hero, t, me = hero) {

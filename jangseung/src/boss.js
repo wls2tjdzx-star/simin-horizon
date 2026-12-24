@@ -1,5 +1,6 @@
 // 돌장승: 스물네 미터짜리 돌기둥. 다리가 없어 쿵쿵 뛰고, 두 손은 바윗덩이로 이어져 떠 있다. 앞은 -z.
 import * as THREE from '../vendor/three.module.min.js';
+import { grand, dare } from './grand.js';
 import { bed, clamp, lerp, damp, wrap, yawTo, smooth, rnd, toon, shape, stone, puppetry, knit } from './util.js';
 import { loft, meld, pair, many } from './bestiary.js';
 
@@ -163,9 +164,13 @@ export function createBoss(scene, on, glow) {
   // (두 손을 모아 내리찍기: 표적은 하나, 손은 둘)
   const slamBoth = (hero) => { const w = slam(hero, hands[1], 0, true), one = b.act.slice(-2); one.forEach((a) => b.act.push({ from: a.from, to: a.to, run: () => { const o = hands[1], h = hands[0]; h.held = true; h.to.copy(o.to); h.to.x -= 4.2; h.rotTo.copy(o.rotTo); h.curlTo = o.curlTo; h.fast = o.fast; } })); return w; };
 
+  /** 큰 무공의 몸짓: 두 손을 들고, 벌리고, 내리친다. */
+  const act = (k, a, e) => { if (k !== 'stay') for (const h of hands) b.act.push({ from: a, to: e, run: (t) => { h.held = true; if (k === 'slam') { h.to.set(h.s * 5, 1, -9); h.rotTo.set(0, 0, 0); h.curlTo = 0; h.fast = 34; } else { h.to.set(h.s * (k === 'roar' ? 10 : 6), 17 + Math.sin(t * 9) * 0.7, -2); h.rotTo.set(1.1, 0, h.s * (k === 'roar' ? 0.5 : 0)); h.curlTo = k === 'roar' ? 0 : 0.8; h.fast = 6; } } }); };
+  Object.assign(MOVES, grand('cheon', { b, on, later, during: (from, to, run) => b.act.push({ from, to, run }), quick, act }));
   const launch = puppetry(b, { on, go, clear, moves: MOVES });
   function choose(hero) {
     if (b.force) return b.force; // (검사할 때 공격을 정해 준다)
+    const g = dare('cheon', b, hero); if (g) return g;
     const d = Math.hypot(hero.pos.x - b.pos.x, hero.pos.z - b.pos.z);
     if (hero.alt > 4.5) { const sky = [['clap', d < 34 ? 3 : 0], ['hurl', 3], ['glare', b.phase === 2 ? 2.4 : 0.9], ['leap', b.phase === 2 ? 1.6 : 0]].filter((m) => m[0] !== b.last); let q = Math.random() * sky.reduce((a, m) => a + m[1], 0); for (const [n, w] of sky) if ((q -= w) <= 0) return n; }
     if (d > 27 && b.last !== 'leap' && (b.phase === 2 || d > 45) && Math.random() < 0.5) return 'leap'; if (d > 21 && b.last !== 'hop') return Math.random() < 0.4 ? (Math.random() < 0.5 ? 'rain' : 'hurl') : 'hop';

@@ -1,5 +1,6 @@
 // 네 발로 달리는 두 상대: 쇠를 먹는 불가사리와 꼬리 아홉 달린 구미호. 뼈대와 싸우는 머리는 같고, 생김새와 무공이 다르다. 앞은 -z.
 import * as THREE from '../vendor/three.module.min.js';
+import { grand, dare } from './grand.js';
 import { leash, bed, clamp, lerp, damp, wrap, smooth, rnd, yawTo, groundAt, toon, shape, stone, puppetry } from './util.js';
 import { tube } from './imugi.js';
 import { loft, meld, tuft, many } from './bestiary.js';
@@ -137,8 +138,10 @@ export function createBeast(scene, on, glow, id) {
     } },
   };
   function volley(hero, n, gap) { const w = 1.2 * quick(); on.sound('array'); during(0, w, () => { b.lowTo = 0.3; b.fan = 1; face(hero, 3); }); for (let i = 0; i < n; i++) { const p = darts[i], at = w + i * gap; Object.assign(p, { on: true, hold: true, back: false, t: 0, a: n > 1 ? lerp(-1.3, 1.3, i / (n - 1)) : 0 }); p.g.visible = true; b.aim(p.g.position); if (i % 3 === 0) later(at - 0.2, () => on.glint(p.g.position.clone())); later(at, () => { if (!p.on) return; p.hold = false; p.t = 0; if (D.homing) p.v.set(rnd(7, -7), rnd(9, 4), rnd(7, -7)); else { const time = p.g.position.distanceTo(hero.chest) / 42; p.v.copy(hero.chest).addScaledVector(hero.vel, time * (i % 2 ? 0.75 : 0.15)).sub(p.g.position).normalize().multiplyScalar(42); } on.sound('slash'); }); } later(w + n * gap, () => { b.lowTo = 0; }); }
-  function choose(hero) { if (b.force) return b.force; const set = D.pool(b, dist(hero), hero.alt > 4.5, b.phase === 2).filter((m) => m[0] !== b.last); let q = Math.random() * set.reduce((a, m) => a + m[1], 0); for (const [n, w] of set) if ((q -= w) <= 0) return n; return set[0][0]; }
+  function choose(hero) { if (b.force) return b.force; const g = dare(id === 'gu' ? 'gumi' : 'bul', b, hero); if (g) return g; const set = D.pool(b, dist(hero), hero.alt > 4.5, b.phase === 2).filter((m) => m[0] !== b.last); let q = Math.random() * set.reduce((a, m) => a + m[1], 0); for (const [n, w] of set) if ((q -= w) <= 0) return n; return set[0][0]; }
   const face = (hero, rate) => { b.yaw += wrap(yawTo(hero.pos.x - b.pos.x, hero.pos.z - b.pos.z) - b.yaw) * (1 - Math.exp(-rate * b.dt)); };
+  const act = (k, a, e, hero) => during(a, e, () => { if (k === 'stay') { if (dist(hero) > 6) face(hero, 2.5); } else if (k === 'slam') { b.rearTo = -0.1; b.lowTo = 0.7; } else { b.rearTo = k === 'raise' ? 0.5 : 0; b.lowTo = 0; b.headTo = k === 'roar' ? 0.8 : 0.3; b.mouthTo = k === 'roar' ? 1 : 0.5; b.fan = 1; } });
+  Object.assign(MOVES, grand(id === 'gu' ? 'gumi' : 'bul', { b, on, later, during, quick, act }));
   const launch = puppetry(b, { on, go, clear, moves: MOVES });
 
   function update(dt, hero, t, me = hero) {

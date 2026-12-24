@@ -1,5 +1,6 @@
 // 용소의 이무기: 긴 몸이 머리가 지나간 길을 그대로 따라온다. 절반쯤 지면 뿔이 돋고 하늘로 오른다.
 import * as THREE from '../vendor/three.module.min.js';
+import { grand, dare } from './grand.js';
 import { ROAM, clamp, lerp, damp, smooth, wrap, rnd, yawTo, groundAt, waterAt, toon, shape, outline, Ribbon, POND, ARENA, puppetry } from './util.js';
 
 import { horn } from './regalia.js';
@@ -140,9 +141,11 @@ export function createImugi(scene, on, glow) {
     storm: { len: () => 3.3, go(hero) { on.sound('roar'); on.shake(0.4); const n = b.phase === 2 ? 11 : 7; during(0, 3.3, () => { orbit(hero, 25, 27, W); steer(W, 22); look(hero.chest, 4); b.mouth = 0.8; b.air = 1; }); for (let i = 0; i < n; i++) later(0.4 + i * 0.2, () => { const a = rnd(6.28), R = i % 3 ? rnd(10, 3) : 0, x = hero.pos.x + hero.vel.x * 0.5 + Math.cos(a) * R, z = hero.pos.z + hero.vel.z * 0.5 + Math.sin(a) * R, m = on.mark(x, z, 3.1, 1); later(b.t + 1, () => { on.free(m); on.zap(x, z, 3.2, 16); }); }); } },
   };
   MOVES.storm.len = () => 1.6 + (b.phase === 2 ? 11 : 7) * 0.2;
+  const act = (k, a, e, hero) => during(a, e, () => { if (k === 'stay') { orbit(hero, 25, b.phase === 2 ? 20 : 17, W); steer(W, 18); look(hero.chest, 4); } else b.mouth = k === 'raise' ? 0.45 : 1; });
+  Object.assign(MOVES, grand('yong', { b, on, later, during, quick, act }));
   const launch = puppetry(b, { on, go, clear, moves: MOVES });
   function choose(hero) {
-    if (b.force) return b.force; const p2 = b.phase === 2, set = (hero.under ? [['bite', 3], ['coil', 2.2], ['orbs', 2], ['rise', 1.2]] : hero.alt > 4.5 ? [['bite', 3], ['jet', 2.4], ['orbs', 1.8], ['dive', 2], ['loop', b.count > 1 ? 1 : 0], ['rise', 1.4], ['storm', p2 ? 1.6 : 0]] : [['bite', 2.6], ['tail', 2.4], ['dive', b.count > 0 ? 2.4 : 0], ['loop', b.count > 1 ? 1.3 : 0], ['jet', 1.7], ['coil', b.count > 1 ? 1.8 : 0], ['rise', b.count > 2 ? 1.7 : 0], ['orbs', 1.5], ['storm', p2 ? 2 : 0]]).filter((m) => m[0] !== b.last);
+    if (b.force) return b.force; const g = dare('yong', b, hero, 60); if (g) return g; const p2 = b.phase === 2, set = (hero.under ? [['bite', 3], ['coil', 2.2], ['orbs', 2], ['rise', 1.2]] : hero.alt > 4.5 ? [['bite', 3], ['jet', 2.4], ['orbs', 1.8], ['dive', 2], ['loop', b.count > 1 ? 1 : 0], ['rise', 1.4], ['storm', p2 ? 1.6 : 0]] : [['bite', 2.6], ['tail', 2.4], ['dive', b.count > 0 ? 2.4 : 0], ['loop', b.count > 1 ? 1.3 : 0], ['jet', 1.7], ['coil', b.count > 1 ? 1.8 : 0], ['rise', b.count > 2 ? 1.7 : 0], ['orbs', 1.5], ['storm', p2 ? 2 : 0]]).filter((m) => m[0] !== b.last);
     let q = Math.random() * set.reduce((a, m) => a + m[1], 0); for (const [n, w] of set) if ((q -= w) <= 0) return n; return set[0][0];
   }
 

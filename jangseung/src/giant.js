@@ -2,6 +2,7 @@
 // 산의 혈마다 쇠말뚝이 박혀 있다. 발목, 어깨, 가슴, 이마 차례로 뽑아야 다시 잠든다.
 // 발은 땅에 붙어 한 걸음씩 옮기고, 팔다리는 끝점에서 거꾸로 굽힘을 셈한다. 내리친 손등, 어깨, 머리 위에는 올라탈 수 있다.
 import * as THREE from '../vendor/three.module.min.js';
+import { grand, dare } from './grand.js';
 import { ROAM, bed, clamp, lerp, damp, wrap, smooth, rnd, yawTo, groundAt, noise, seeded, toon, shape, stone, puppetry, knit } from './util.js';
 import { fuse, cyl, ball, box } from './folk.js';
 
@@ -170,8 +171,11 @@ export function createGiant(scene, on, glow) {
   };
   function choose(hero) {
     if (b.force) return b.force; const d = dist(hero), p2 = b.phase === 2; if (hero.deckOn && hero.alt > 12) { if (b.last !== 'shrug' && Math.random() < 0.6) return 'shrug'; }
+    const g = dare('san', b, hero, 72); if (g) return g;
     const air = hero.alt > 5, set = (air ? [['clap', d < 58 ? 3 : 0], ['hurl', 2], ['spew', 2], ['rain', 1]] : [['palm', d < 64 ? (p2 ? 1.2 : 3.4) : 0], ['pair', p2 && d < 64 ? 3 : 0], ['stomp', d < 36 ? 3 : 0], ['sweep', d < 60 ? 2.2 : 0], ['hurl', d > 30 ? 2.4 : 0.8], ['spew', 1.6], ['gulp', b.count > 2 ? 1.5 : 0], ['rain', 1.3], ['quake', b.count > 1 ? 1.5 : 0]]).filter((m) => m[0] !== b.last && m[1] > 0); let q = Math.random() * set.reduce((a, m) => a + m[1], 0); for (const [n, w] of set) if ((q -= w) <= 0) return n; return set[0][0];
   }
+  const act = (k, a, e) => { if (k !== 'stay') during(a, e, (t) => { for (const h of arms) { h.held = true; if (k === 'slam') { h.to.set(h.s * 20, 5, -36); h.rotTo.set(0, 0, 0); h.curlTo = 0; h.fast = 22; } else { h.to.set(h.s * (k === 'roar' ? 34 : 22), 54 + Math.sin(t * 9) * 1.5, -4); h.rotTo.set(0.4, 0, h.s * 0.6); h.curlTo = 0.3; h.fast = 4; } } if (k === 'slam') { crouch(42, 0); b.quickB = 14; } else { b.hipTo = STAND; b.leanTo = -0.22; b.nodTo = -0.4; b.mouthTo = k === 'roar' ? 1 : 0.3; } }); };
+  Object.assign(MOVES, grand('san', { b, on, later, during, quick, act }));
   const launch = puppetry(b, { on, go, clear, moves: MOVES });
 
   /** 두 마디를 굽혀 끝을 맞춘다. pole은 무릎이나 팔꿈치가 향할 쪽. 가운데 마디를 mid에 적는다. */

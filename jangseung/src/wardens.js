@@ -1,5 +1,6 @@
 // 먼바다 세 섬의 주인들: 도깨비섬의 도깨비왕, 모래섬의 천년지네, 벼락섬의 뇌조. 싸우는 머리는 같고 몸과 무공이 다르다. 앞은 -z.
 import * as THREE from '../vendor/three.module.min.js';
+import { grand, dare } from './grand.js';
 import { ROAM, leash, bed, floorAt, clamp, lerp, damp, wrap, smooth, rnd, yawTo, groundAt, toon, shape, stone, outline, puppetry } from './util.js';
 import { fuse, cyl, ball, box } from './folk.js';
 import { tube } from './imugi.js';
@@ -201,7 +202,9 @@ export function createWarden(scene, on, glow, id) {
   /** 표시한 자리로 높이 뛰어 덮친다. 뛰는 동안 하늘에 뜬 이도 부딪친다. */
   function jump(hero, t0, w, R, dmg) { let m = null, x0 = 0, z0 = 0, y0 = 0, hit = false; const T = 0.85; later(t0, () => { m = on.mark(hero.pos.x, hero.pos.z, R * b.big, w + T); }); during(t0, t0 + w, (t) => { b.lowTo = 1; b.swing = smooth(0, 1, (t - t0) / w); face(hero, 6); if (t < t0 + w * 0.7) chaseMark(m, hero); }); later(t0 + w - 0.28, () => on.glint(b.head(V()))); later(t0 + w, () => { x0 = b.pos.x; z0 = b.pos.z; y0 = b.base; b.lowTo = 0; b.free = true; on.sound('leap'); on.dust(b.pos, 12); on.shake(0.4); });
     during(t0 + w, t0 + w + T, (t) => { const k = (t - t0 - w) / T, tall = clamp(hero.alt + 9, 15, 40), y1 = bed(m.x, m.z); b.pos.set(lerp(x0, m.x, k), lerp(y0, y1, k) + 4 * tall * k * (1 - k), lerp(z0, m.z, k)); b.air = 1; if (k > 0.75) { b.swing = -1; b.fast = 30; } const me = b.me; if (!hit && me.alt > 4 && b.reach(me.chest, 0.6)) { hit = true; on.touch(dmg, b.pos, { push: 14 }); } }); later(t0 + w + T, () => { on.free(m); b.free = false; b.base = bed(m.x, m.z); b.lowTo = 1; b.swing = 0; b.fast = 9; on.impact(V(m.x, 0, m.z), R * b.big, hit ? 0 : dmg, { big: true }); }); later(t0 + w + T + 0.3, () => { b.lowTo = 0; }); return t0 + w + T; }
-  function choose(hero) { if (b.force) return b.force; const set = D.pool(b, dist(hero), hero.alt > 4.5, b.phase === 2).filter((m) => m[0] !== b.last); let q = Math.random() * set.reduce((a, m) => a + m[1], 0); for (const [n, w] of set) if ((q -= w) <= 0) return n; return set[0][0]; }
+  function choose(hero) { if (b.force) return b.force; const g = dare(id, b, hero); if (g) return g; const set = D.pool(b, dist(hero), hero.alt > 4.5, b.phase === 2).filter((m) => m[0] !== b.last); let q = Math.random() * set.reduce((a, m) => a + m[1], 0); for (const [n, w] of set) if ((q -= w) <= 0) return n; return set[0][0]; }
+  const act = (k, a, e, hero) => during(a, e, (t) => { if (k === 'stay') { face(hero, 3.5); if (id === 'noe') { P.copy(b.pos).sub(hero.pos).setY(0); const l = P.length() || 1; W.copy(hero.pos).addScaledVector(P, 19 / l); W.y = hero.pos.y + 11; steer(W, 20, 3); b.flapV = 0.8; } return; } b.mouthTo = k === 'raise' ? 0.6 : 1; if (id === 'dok') { b.swing = k === 'slam' ? -1 : smooth(a, a + 0.4, t); b.fast = k === 'slam' ? 32 : 8; b.lowTo = k === 'slam' ? 0.7 : 0; b.leanTo = k === 'slam' ? -0.4 : 0.25; if (k === 'roar') { b.swing = 0.6; b.wideTo = 0.8; } } else b.leanTo = k === 'slam' ? -0.3 : 0.35; });
+  Object.assign(MOVES, grand(id, { b, on, later, during, quick, act }));
   const launch = puppetry(b, { on, go, clear, moves: MOVES });
 
   /** 쉬는 동안의 몸놀림: 지네는 빙빙 돌며 기고, 새는 머리 위를 맴돈다. 멀어지면 그만큼 빨리 쫓아온다. */

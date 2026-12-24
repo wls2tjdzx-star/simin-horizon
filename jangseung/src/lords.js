@@ -2,6 +2,7 @@
 // 처음에는 사람의 모습으로 나타난다. 1 사람, 2 각성한 사람, 3 본모습, 4 끝 모습. 체력이 넷에 하나씩 깎일 때마다 넘어간다.
 // 맞는 셈은 산채의 적들(mobs.js)과 같은 꼴이라 모든 무기와 무공이 그대로 통한다. 앞은 -z.
 import * as THREE from '../vendor/three.module.min.js';
+import { grand, GRAND, lowly } from './grand.js';
 import { clamp, damp, lerp, wrap, yawTo, rnd, smooth, groundAt, waterAt, toon, shape } from './util.js';
 import { fuse, cyl, ball, box } from './folk.js';
 import { tube } from './imugi.js';
@@ -253,6 +254,9 @@ export function createLords(scene, on, glow) {
     shell(h) { len = 3.2; later(0, () => { cur.tuckTo = 1; on.sound('guard'); }); during(0, 1.6, () => { cur.vel.multiplyScalar(0.8); on.gather(cur.aim(Q), cur.hue); }); later(1.2, glint); later(1.65, () => { cur.spinTo = 9; }); for (let j = 0; j < (cur.phase === 2 ? 4 : 3); j++) later(1.7 + j * 0.3, () => { on.sound('ice'); cur.aim(Q); const s = Math.max(5, Math.hypot(h.pos.x - Q.x, h.pos.z - Q.z)), y = clamp((h.chest.y - Q.y) / s, -2, 2); for (let i = 0; i < 18; i++) { const a = ((i + j * 0.5) / 18) * 6.283; fire(Q, W.set(Math.cos(a), y, Math.sin(a)), 23, { life: 2, size: 1.5, dmg: 8 }); } }); later(2.7, () => { cur.spinTo = cur.tuckTo = 0; }); },
   };
 
+  // 신수마다 저만 쓰는 큰 무공
+  const act = (k, a, e, hero) => during(a, e, () => { cur.vel.multiplyScalar(0.9); if (k === 'stay') { face(hero, 4); return; } cur.beat = 1; cur.mouthTo = k === 'raise' ? 0.5 : 1; cur.leanTo = k === 'raise' ? -0.3 : 0.12; cur.swing = k === 'raise' ? 1 : 0; if (R_(cur).high) cur.vel.y += 0.25; }), R_ = (m) => m.R;
+  const books = {}, book = (m) => books[m.beast] ??= grand(m.beast, { b: m, on: { ...on, who: () => m, fx: on }, later, during: (a, e, f) => during(a, e, () => f(T)), quick: () => (m.phase === 2 ? 0.86 : 1) / (m.pace ?? 1), act });
   function rouse(m) { cur = m; wipe(); m.from = m.g.visible ? m.pos.clone() : null; m.camp.up = true; m.rest = 0; m.hits_ = 0; m.pos.set(m.home[0], groundAt(...m.home) + 70, m.home[1]); m.vel.set(0, 0, 0); m.landed = false; m.g.visible = true; m.stones.visible = true; if (m.beast === 'baek') { m.from = V(...m.peak); wear(m, false); m.pos.copy(m.from); } else { wear(m, true); m.body.show(m.beast === 'hyeon'); } go('wake'); on.wake(m); core.geometry = GEO[m.beast]; }
   /** 싸움을 그만두고 제자리로 돌아가 눕는다. 숨을 돌린 만큼 낫는다. */
   function leave(quiet = false) { const m = cur; if (!m) return; wipe(); sweep(); cur = null; m.camp.up = false; if (m.alive) { m.hp = m.max; m.g.visible = false; lie(m); m.stones.visible = true; if (!quiet) on.left(m); } else bury(m); }
@@ -282,7 +286,7 @@ export function createLords(scene, on, glow) {
     else if (st === 'hunt') {
       const high = hero.alt > 7 || R.high, side = Math.sin(t * 0.31 + 1) > 0 ? 1 : -1, far = l > R.keep + 16, sp = far ? Math.min(74, R.fast + l * 0.5) : R.fast * 0.42, push = clamp((l - R.keep) / 6, -1, 1); P.set((dx / l) * push - (dz / l) * side * (far ? 0.1 : 0.7), 0, (dz / l) * push + (dx / l) * side * (far ? 0.1 : 0.7)).multiplyScalar(sp);
       P.y = high ? clamp((hero.pos.y + (m.hold ? 22 : R.high ? 4 + 2 * Math.sin(t * 0.8) : -1.5) - m.pos.y) * 2.2, -30, 30) : 0; m.vel.lerp(P, 1 - Math.exp(-2.6 * d)); face(hero, m.beast === 'hyeon' ? 2.6 : 5); m.high = high; if (far && l > 20 && Math.random() < dt * 14) on.smash(m.pos.x, m.pos.z, 2.2, 4, m.pos.y + 1); cut -= d;
-      if (!m.hold && cut <= 0 && l < 46) { const pool = (m.page < 3 ? R.man : R.moves).filter((k) => k !== last && !(k === 'roar' && hero.alt > 9) && !(k === 'quake' && hero.alt > 9) && !((k === 'rain' || k === 'swords' || k === 'pillar' || k === 'ice' || k === 'pounce') && hero.alt > 6) && !((k === 'storm' || k === 'ring') && hero.alt > 24)); last = m.force ?? pool[Math.floor(rnd(pool.length))]; go('move'); MOVES[last](hero); }
+      if (!m.hold && cut <= 0 && l < 46) { const big = GRAND[m.beast], up = hero.alt > 5 && !hero.swim, pool = [...(m.page < 3 ? R.man : R.moves), ...big].filter((k) => k !== last && !(up && lowly(m.beast, k)) && !(k === 'roar' && hero.alt > 9) && !(k === 'quake' && hero.alt > 9) && !((k === 'rain' || k === 'swords' || k === 'pillar' || k === 'ice' || k === 'pounce') && hero.alt > 6) && !((k === 'storm' || k === 'ring') && hero.alt > 24)); last = m.force ?? pool[Math.floor(rnd(pool.length))]; go('move'); if (big.includes(last)) { const g = book(m)[last]; g.go(hero); len = g.len(); } else MOVES[last](hero); }
     } else if (st === 'move') {
       for (const k of [...tasks]) if (m.state === 'move' && T >= k.at) { const i = tasks.indexOf(k); if (i >= 0) { tasks.splice(i, 1); k.f(); } } let ran = false; if (m.state === 'move') for (const a of [...acts]) if (T >= a.a && T < a.b) { ran = true; a.f(); if (m.state !== 'move') break; } if (!ran) { m.vel.multiplyScalar(Math.exp(-3 * d)); face(hero, 3); }
       if (m.state === 'move' && T > len) { wipe(); go('hunt'); cut = rnd(1.8, 1) * (m.phase === 2 ? 0.7 : 1) / (m.pace ?? 1); }
