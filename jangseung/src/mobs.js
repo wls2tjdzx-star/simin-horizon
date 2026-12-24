@@ -79,32 +79,40 @@ export function createMobs(scene, on, glow, soft) {
     bombs(m, v) { v.arm = m.t % 0.22 < 0.1 ? 2.6 : 0.6; if (m.t > m.n * 0.22 && m.n < 6) { const h = v.hero, a = m.n * 1.05, q = m.n ? 4 : 0; m.n++; plant(m, h.pos.x + h.vel.x * 0.3 + Math.cos(a) * q, h.pos.z + h.vel.z * 0.3 + Math.sin(a) * q, 2.5, 0.95, 11, 'fire'); on.sound('sweep'); } return m.t > 1.5; },
     storm(m, v) { m.up = 2.9; v.arm = 2.9; if (m.t > m.n * 0.26 && m.n < 7) { const h = v.hero; m.n++; plant(m, h.pos.x + h.vel.x * 0.3 + (m.n % 2 ? 0 : rnd(6, -6)), h.pos.z + h.vel.z * 0.3 + (m.n % 2 ? 0 : rnd(6, -6)), 2.6, 0.8, 11, 'bolt'); } return m.t > 2; },
   };
+  const pool = []; let turn = 0;
   const X = {
     CAST, traps,
     get camps() { return camps; }, extra: [], get list() { return [...camps.flatMap((c) => c.mobs), ...X.extra]; }, clear, shots, rouse,
-    left: () => camps.filter((c) => !clear.has(`${here}${c.i}`)), key: (c) => `${c.land}${c.i}`,
+    left: () => camps.filter((c) => !c.wave && !clear.has(`${here}${c.i}`)), key: (c) => `${c.land}${c.i}`,
     /** 깨어 있는 가까운 적, 가까운 차례로. */
     foes: () => X.list.filter((m) => m.jt !== undefined && m.tilt),
     near(p, r = 34, any = false) { return X.list.filter((m) => m.alive && m.g.visible && (any || m.camp.up) && m.pos.distanceTo(p) < r).sort((a, b) => a.pos.distanceTo(p) - b.pos.distanceTo(p)); },
     /** 겨눈 자리에 걸리는 적. */
     hit(f, p) { for (const m of X.list) if (m.alive && m.g.visible && m.pos.distanceToSquared(p) < 9000 && f(m)) return m; return null; },
-    settle(id) { for (const c of camps) { c.smoke.visible = false; for (const m of c.mobs) { m.unmark(); m.show(false); } } for (const q of shots) { q.on = false; q.g.visible = false; } for (const q of traps) on.free(q.mk); traps.length = 0; here = id; camps = towns[id] ??= found(id); for (const c of camps) { c.up = false; for (const m of c.mobs) { m.reset(); if (clear.has(X.key(c))) { m.alive = false; m.state = 'gone'; } } } },
+    /** 백귀야행의 한 무리: L은 [{ land, rank }]. 몸은 되살려 다시 쓴다. */
+    wave(L, x, z, { hp = 1, bite = 1, pace = 1, room = 2 }, appear) {
+      X.sweep(true); const c = { i: `w${++turn}`, x, z, land: L[0].land, up: true, wave: true, pace, room, mobs: [], smoke: { visible: false, material: {}, position: {} } };
+      L.forEach(({ land, rank }, i) => { let m = pool.find((q) => q.land === land && q.rank === rank && !q.camp.mobs.includes(q)); if (!m) { m = mob(land, rank, c, 0); pool.push(m); } const a = (i / L.length) * 6.28 + rnd(0.5), r = rnd(25, 15); m.camp = c; m.home.set(x + Math.cos(a) * r, 0, z + Math.sin(a) * r); m.max = HP[rank] * hp; m.bite = bite; m.reset(); m.g.position.y = groundAt(m.home.x, m.home.z); go(m, 'chase'); m.next = rnd(3, 0.8); m.cold = 0; c.mobs.push(m); m.show(true); appear(m.aim(V()), rank); }); camps.push(c); return c;
+    },
+    /** 다 쓰러진 무리를 치운다. done이 아니면 남은 것까지. */
+    sweep(done = false) { for (let i = camps.length - 1; i >= 0; i--) { const c = camps[i]; if (!c.wave) continue; if (done && c.mobs.some((m) => m.alive)) continue; for (const m of c.mobs) { m.unmark(); m.alive = false; m.state = 'gone'; m.show(false); } c.mobs.length = 0; camps.splice(i, 1); } },
+    settle(id) { X.sweep(); for (const c of camps) { c.smoke.visible = false; for (const m of c.mobs) { m.unmark(); m.show(false); } } for (const q of shots) { q.on = false; q.g.visible = false; } for (const q of traps) on.free(q.mk); traps.length = 0; here = id; camps = towns[id] ??= found(id); for (const c of camps) { c.up = false; for (const m of c.mobs) { m.reset(); if (clear.has(X.key(c))) { m.alive = false; m.state = 'gone'; } } } },
     fresh() { clear.clear(); if (here) X.settle(here); },
     update(dt, t, hero, live, eye) {
-      last.copy(hero.pos); let busy = 0; for (const c of camps) for (const m of c.mobs) if (['wind', 'hit', 'jump', 'whirl', 'cast'].includes(m.state)) busy++;
+      last.copy(hero.pos); let busy = 0, room = 2; for (const c of camps) if (c.wave) room = c.room; for (const c of camps) for (const m of c.mobs) if (['wind', 'hit', 'jump', 'whirl', 'cast'].includes(m.state)) busy++;
       for (const c of camps) {
         const far = Math.hypot(hero.pos.x - c.x, hero.pos.z - c.z), empty = clear.has(X.key(c)); c.smoke.visible = live && !empty && far > 30; c.smoke.material.opacity = 0.42 * smooth(30, 80, far) * smooth(430, 300, far); c.smoke.position.x = c.x + Math.sin(t * 0.3 + c.i) * 1.5;
         if (live && !empty && far < 90 && Math.random() < dt * 14) on.ember({ x: c.x + rnd(0.5, -0.5), y: groundAt(c.x, c.z) + 0.5, z: c.z + rnd(0.5, -0.5) }, c.land === 'yeo' || c.land === 'gu' ? '#6fc4ff' : c.land === 'yong' || c.land === 'dok' ? '#7ff0d0' : c.land === 'noe' ? '#ffe45a' : '#ff9a3a');
-        if (c.up && (far > 78 || hero.dead)) { c.up = false; for (const m of c.mobs) if (m.alive) { m.unmark(); go(m, 'back'); } }
+        if (c.up && !c.wave && (far > 78 || hero.dead)) { c.up = false; for (const m of c.mobs) if (m.alive) { m.unmark(); go(m, 'back'); } }
         for (const m of c.mobs) {
           if (m.state === 'gone') { m.show(false); continue; } const near = live && Math.hypot(hero.pos.x - m.pos.x, hero.pos.z - m.pos.z) < 125; if (!near) { m.show(false); if (m.alive && m.state !== 'idle') m.reset(); else if (!m.alive) go(m, 'gone'); continue; }
-          m.show(true); let d = dt; if (m.cold > 0) { m.cold -= dt; d *= 0.45; if (Math.random() < 0.2) on.ember(m.aim(P), '#bff0ff'); } m.t += d; m.flash -= dt; m.poise = Math.max(0, m.poise - dt * (m.rank === 2 ? 1.6 : 0.7));
+          m.show(true); let d = dt * (c.pace ?? 1); if (m.cold > 0) { m.cold -= dt; d *= 0.45; if (Math.random() < 0.2) on.ember(m.aim(P), '#bff0ff'); } m.t += d; m.flash -= dt; m.poise = Math.max(0, m.poise - dt * (m.rank === 2 ? 1.6 : 0.7));
           const dx = hero.pos.x - m.pos.x, dz = hero.pos.z - m.pos.z, l = Math.hypot(dx, dz) || 1, dy = hero.pos.y - m.pos.y, s = SIZE[m.rank], up = Math.abs(dy) < 3.4 * s, long = (m.land === 'gu' || m.land === 'yong' ? 1.9 : 2.5) * s; let walk = 0, arm = 0.25, lean = 0, turn = true, st = m.state;
           if (st === 'idle') { turn = false; if (!hero.dead && far < 25 && hero.pos.y - m.pos.y < 16) rouse(c); m.yaw += Math.sin(t * 0.5 + m.home.x) * dt * 0.6; }
           else if (st === 'back') { const hx = m.home.x - m.pos.x, hz = m.home.z - m.pos.z; turn = false; walk = 1; m.yaw += wrap(yawTo(hx, hz) - m.yaw) * (1 - Math.exp(-8 * d)); if (Math.hypot(hx, hz) < 1.2 || !step(m, hx, hz, 7, d) || m.t > 9) { const y = m.yaw; m.reset(); m.yaw = y; } }
           else if (st === 'chase') {
             m.next -= d; const aloof = m.rank === 1 || m.rank === 4, keep = m.rank === 1 ? 14 : m.rank === 4 ? 16 : long * 0.8, side = Math.sin(m.home.x * 7 + m.home.z) > 0 ? 1 : -1, wait = m.next > 0 && l < keep + 3.5; let x = dx, z = dz, sp = SPEED[m.rank]; if (aloof && l < 9) { x = -dx; z = -dz; sp *= 0.8; } else if (wait || (aloof && l < 18)) { x = -dz * side; z = dx * side; sp *= 0.36; } else if (l < keep) sp = 0; if (sp && l > 0.6) { step(m, x, z, sp, d); walk = sp / 6; }
-            if (m.next <= 0 && busy < 2) { const K = pick(m, l, long, up, hero, c); if (K) { busy++; m.kind = K; m.from.copy(m.pos); m.to.copy(hero.pos); m.n = 0; if (K === 'jump') m.mark = on.mark(hero.pos.x, hero.pos.z, 4.6, 1.05); if (K === 'smash') { const q = Math.min(1, 1.9 * s / l); m.to.set(m.pos.x + dx * q, 0, m.pos.z + dz * q); m.mark = on.mark(m.to.x, m.to.z, 2.6 * s, WIND.smash); } go(m, 'wind'); } }
+            if (m.next <= 0 && busy < room) { const K = pick(m, l, long, up, hero, c); if (K) { busy++; m.kind = K; m.from.copy(m.pos); m.to.copy(hero.pos); m.n = 0; if (K === 'jump') m.mark = on.mark(hero.pos.x, hero.pos.z, 4.6, 1.05); if (K === 'smash') { const q = Math.min(1, 1.9 * s / l); m.to.set(m.pos.x + dx * q, 0, m.pos.z + dz * q); m.mark = on.mark(m.to.x, m.to.z, 2.6 * s, WIND.smash); } go(m, 'wind'); } }
           } else if (st === 'wind') { const T = WIND[m.kind] ?? (m.rank === 2 ? 0.78 : 0.62); if (m.kind === 'thrust' || m.kind === 'rush') { arm = -0.1; m.pull = smooth(0, T, m.t); lean = 0.08; } if (m.rank === 4 || m.kind === G_(m).spec) { if (Math.random() < 0.5) on.ember(m.aim(P).add(Q.set(rnd(1, -1), rnd(1.4, 0), rnd(1, -1))), G_(m).ball); m.up = 2.6; } if (arm >= 0) { arm = 2.7 * smooth(0, T * 0.6, m.t); lean = -0.16; } if (!m.hit && m.t > T - 0.32) { m.hit = true; on.glint(m.aim(V()).setY(m.pos.y + 2.2 * s)); } if (m.t > T) { if (m.kind === 'throw') { throwAt(m, hero); go(m, 'rest'); } else { on.sound('sweep'); go(m, m.kind === 'jump' ? 'jump' : m.kind === 'whirl' ? 'whirl' : m.kind === 'swing' ? 'hit' : 'cast'); } } }
           else if (st === 'cast') { const v = { arm, lean, turn, walk, d, l, dx, dz, dy, up, long, s, hero, c }; if (CAST[m.kind](m, v) && m.state === 'cast') { m.unmark(); go(m, 'rest'); } arm = v.arm; lean = v.lean; turn = v.turn; walk = v.walk; }
           else if (st === 'hit') { arm = 2.7 - 2.5 * smooth(0, 0.14, m.t); lean = 0.28; if (m.t < 0.14) step(m, dx, dz, l > long * 0.7 ? 9 : 0, d); if (!m.hit && m.t > 0.07) { m.hit = true; if (l < long + 0.9 && up) on.touch(m, m.rank === 2 ? 17 : 9, m.rank === 2 ? 11 : 6); } if (m.t > 0.26 && m.state === 'hit') { if (m.n++ < (m.rank === 2 ? 2 : 1) && l < long + 2 && Math.random() < 0.6) { m.kind = 'swing'; go(m, 'wind'); m.t = 0.24; } else go(m, 'rest'); } }

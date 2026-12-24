@@ -100,10 +100,10 @@ export function createHero(scene, on, dye = {}) {
     drive(dt, t) { h.cutT -= dt; h.castT -= dt; h.sinceCut = (h.sinceCut ?? 9) + dt; h.chest.copy(h.pos); h.chest.y += 1.25; animate(dt, t); },
     /** move: 화면 기준 { x, y }, camYaw: 보는 방향, foe: 상대의 자리. */
     update(dt, move, camYaw, foe, t, lift = 0) {
-      for (const k in h.cd) h.cd[k] = Math.max(0, h.cd[k] - dt * (h.mad > 0 ? MAD.cool : 1)); if (h.mad > 0 && (h.mad -= dt) <= 0) { h.mad = 0; on.calm?.(); }
+      for (const k in h.cd) h.cd[k] = Math.max(0, h.cd[k] - dt * (h.mad > 0 ? MAD.cool : 1) * (h.keen ?? 1)); if (h.mad > 0 && (h.mad -= dt) <= 0) { h.mad = 0; on.calm?.(); }
       h.safe -= dt; h.stun -= dt; h.castT -= dt; h.hurtT -= dt; h.dashT -= dt; h.qi = Math.min(HERO.qi, h.qi + ((h.rest ?? 8) + (h.mad > 0 ? 14 : 0)) * dt * (h.dead || h.fly || h.under ? 0 : 1));
       // 나는 동안 내공이 준다. 다 떨어지면 천천히 미끄러져 내린다 (남이 움직이는 몸은 지치지 않는다)
-      if (h.tires && h.fly && !h.dead && h.mad <= 0) { h.qi = Math.max(0, h.qi - HERO.wind * dt); if (h.qi <= 0) { h.fly = false; h.glide = true; h.jumps = 2; on.spent?.(); } } if (h.ground || h.swim || h.fly || h.stun > 0) h.glide = false; if (h.dashes < HERO.dashes) h.dashes = Math.min(HERO.dashes, h.dashes + dt / 1.25);
+      if (h.tires && h.fly && !h.dead && h.mad <= 0) { h.qi = Math.max(0, h.qi - HERO.wind * dt); if (h.qi <= 0) { h.fly = false; h.glide = true; h.jumps = 2; on.spent?.(); } } if (h.ground || h.swim || h.fly || h.stun > 0) h.glide = false; if (h.dashes < HERO.dashes) h.dashes = Math.min(HERO.dashes, h.dashes + (dt / 1.25) * (h.light ?? 1));
       if (h.guardT >= 0) { h.guardT += dt; if (h.guardT > HERO.guard) h.guardT = -1; }
       const m = Math.min(1, Math.hypot(move.x, move.y)), sn = Math.sin(camYaw), cs = Math.cos(camYaw), dx = move.x * cs + move.y * -sn, dz = -move.x * sn - move.y * cs;
       // (화면 위로 미는 것이 보는 쪽으로 가는 것)
@@ -123,8 +123,8 @@ export function createHero(scene, on, dye = {}) {
       // 물: 가슴까지 잠기면 헤엄친다. 머리까지 잠기면 숨이 준다
       const was = h.swim; h.swim = !h.fly && wet && h.pos.y < sea - 0.95; if (h.swim && !was) { h.vel.y *= 0.35; h.jumps = 0; on.splash?.(h.pos, sea); } h.under = (h.swim || h.fly) && h.pos.y + 1.55 < sea;
       if (h.swim && !h.dead) { if (h.pos.y > sea - 1.12 && h.vel.y > 0) { h.pos.y = Math.min(h.pos.y, sea - 1.05); h.vel.y = 0; } h.ground = false; h.breath = h.under ? Math.max(0, h.breath - dt / (HERO.breath * h.lung)) : Math.min(1, h.breath + dt * 0.9); if (h.breath <= 0) { h.hp = Math.max(1, h.hp - 7 * dt); } } else h.breath = Math.min(1, h.breath + dt * 0.9);
-      h.alt = h.swim ? Math.max(5, h.pos.y - soil) : h.pos.y - soil; if (h.pos.y <= gy) { if (!h.ground && h.vel.y < -4) on.land(); h.pos.y = gy; h.vel.y = Math.max(0, h.vel.y); h.ground = !h.swim; h.jumps = 0; } else if (h.pos.y > gy + 0.05) h.ground = false;
-      if (h.cutT > 0) { h.cutT -= dt * (h.mad > 0 ? MAD.haste : 1); if (!h.cutDone && h.cutT < h.arm.early) { h.cutDone = true; on.slash(h.cut); } if (h.cutT <= 0 && h.queued > 0) h.attack(foe); } h.queued -= dt; h.sinceCut = (h.sinceCut ?? 9) + dt;
+      h.alt = h.swim ? Math.max(5, h.pos.y - soil) : h.pos.y - soil; if (h.pos.y <= gy) { if (!h.ground && h.vel.y < -4) on.land(h.vel.y); h.pos.y = gy; h.vel.y = Math.max(0, h.vel.y); h.ground = !h.swim; h.jumps = 0; } else if (h.pos.y > gy + 0.05) h.ground = false;
+      if (h.cutT > 0) { h.cutT -= dt * (h.mad > 0 ? MAD.haste : 1) * (h.quick ?? 1); if (!h.cutDone && h.cutT < h.arm.early) { h.cutDone = true; on.slash(h.cut); } if (h.cutT <= 0 && h.queued > 0) h.attack(foe); } h.queued -= dt; h.sinceCut = (h.sinceCut ?? 9) + dt;
       h.chest.copy(h.pos); h.chest.y += 1.25; animate(dt, t);
     },
     attack(foe) {
