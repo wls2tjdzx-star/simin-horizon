@@ -34,6 +34,8 @@ button:focus-visible { outline: 3px solid var(--red); outline-offset: 3px; }
 [data-mode=keys] #talk { bottom: 112px; } [data-mode=touch] #talk { left: 46%; width: min(370px, 39vw); }
 #sys button { width: 44px; height: 44px; border-radius: 50%; background: rgba(24, 20, 18, .55); display: grid; place-items: center; }
 #say { position: absolute; left: 50%; top: 25%; transform: translate(-50%, -50%); white-space: nowrap; font: 400 clamp(26px, 5vw, 46px)/1.1 var(--title); opacity: 0; transition: opacity .3s; text-shadow: 0 2px 10px rgba(20, 10, 4, .8); }
+#card { position: absolute; left: 0; right: 0; top: 15%; display: grid; justify-items: center; gap: 1px; padding: 6px 10px 8px; opacity: 0; pointer-events: none; background: linear-gradient(90deg, transparent, rgba(16, 10, 8, .62) 30%, rgba(16, 10, 8, .62) 70%, transparent); text-align: center; } #card b { font: 400 clamp(25px, 4.6vw, 50px)/1.1 var(--title); color: #ffe9c8; text-shadow: 0 0 18px #ff5a2a, 0 3px 0 #2a0c06; } #card span { font: 400 clamp(14px, 1.9vw, 20px)/1.3 var(--title); color: #ffb08a; } #card.on { animation: card 3.2s cubic-bezier(.2, .9, .2, 1) both; }
+@keyframes card { 0% { opacity: 0; transform: scaleY(.1); } 7% { opacity: 1; transform: scaleY(1); } 82% { opacity: 1; transform: none; } 100% { opacity: 0; transform: none; } }
 #say.on { opacity: 1; animation: ink .35s; } #say.gold { color: var(--gold); } #say.red { color: #ff8a66; }
 @keyframes ink { from { transform: translate(-50%, -50%) scale(1.35); opacity: 0; } }
 #combo { position: absolute; left: calc(max(16px, env(safe-area-inset-left)) + 128px); top: 82px; font: 400 23px/1 var(--title); color: var(--gold); transform-origin: 0 50%; } #combo.ten { animation: ten .45s ease-out; } @keyframes ten { 0% { transform: scale(2); color: #fff; } 40% { transform: scale(.92); } }
@@ -120,7 +122,7 @@ h1 { margin: 0; font: 400 clamp(60px, 11vw, 124px)/.95 var(--title); } h2 { marg
   <div id="me"><div class="bar" id="hp"><s></s><i></i></div><div class="bar" id="qi"><i></i></div><div class="bar" id="air"><i></i></div><div id="dashes"><i></i><i></i><i></i></div></div>
   <div id="foe"><b>천하대장군 돌장승</b><div class="bar" id="bhp"><s></s><i></i></div><div class="bar" id="poise"><i></i></div><div id="pal"><span></span><div class="bar"><i></i></div></div></div>
   <div id="mates"><div><b></b><span class="bar"><i></i></span></div><div><b></b><span class="bar"><i></i></span></div><div><b></b><span class="bar"><i></i></span></div></div>
-  <div id="ways"><span></span><span></span><span></span><span class="lead"></span></div><button id="map" data-act="map" aria-label="지도 펼치기"><canvas id="mini" width="232" height="152"></canvas><kbd>M</kbd></button><div id="trail"></div><div id="combo"></div><div id="ult"><b></b><span></span></div><div id="numbers"></div><div id="say" role="status"></div>
+  <div id="ways"><span></span><span></span><span></span><span class="lead"></span></div><button id="map" data-act="map" aria-label="지도 펼치기"><canvas id="mini" width="232" height="152"></canvas><kbd>M</kbd></button><div id="trail"></div><div id="combo"></div><div id="ult"><b></b><span></span></div><div id="numbers"></div><div id="say" role="status"></div><div id="card" role="status"><b></b><span></span></div>
   <div id="stick"><i></i></div>
   <div id="acts">
     <button class="drink" data-act="drink" aria-label="호리병: 체력 회복"><svg viewBox="0 0 24 24"><path d="M12 3v3M10 6h4M12 6c-4 0-4 5-1.500 6C6 13 6 21 12 21s6-8 1.500-9C16 11 16 6 12 6"/></svg><span id="gourds">3</span><kbd>F</kbd></button>

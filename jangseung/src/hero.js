@@ -76,7 +76,7 @@ export function createHero(scene, on, dye = {}) {
 
   const v3 = () => new THREE.Vector3(), tmp = v3(), side = v3(), wind = new THREE.Vector3(1, 0, 0.35);
   const h = {
-    root, rides, garb, get rideName() { return RIDES[rides.kind][0]; }, get offLine() { return RIDES[rides.kind][1]; }, pos: root.position, vel: v3(), yaw: 0, hp: HERO.hp, qi: HERO.qi, dashes: HERO.dashes, gourds: HERO.gourds, cd: { palm: 0, bolt: 0, array: 0, guard: 0 },
+    root, rides, garb, parts: { torso, head, body }, get rideName() { return RIDES[rides.kind][0]; }, get offLine() { return RIDES[rides.kind][1]; }, pos: root.position, vel: v3(), yaw: 0, hp: HERO.hp, qi: HERO.qi, dashes: HERO.dashes, gourds: HERO.gourds, cd: { palm: 0, bolt: 0, array: 0, guard: 0 },
     ground: true, jumps: 0, safe: 0, dashT: 0, guardT: -1, castT: 0, cast: '', cutT: 0, cut: 0, chain: 0, queued: 0, stun: 0, dead: false, fly: false, alt: 0, step: 0, swim: false, under: false, breath: 1, lung: 1, hurtT: 0, swift: 1, mad: 0, arm: null, wield, tip, chest: v3(),
     /** 각성한다: 정해진 시간 동안 이어진다. 0이면 푼다. 혼신의 몸이라 밀려도 멈칫하지 않는다. */
     ascend(sec) { h.mad = mad ? sec : 0; },
