@@ -1,5 +1,6 @@
 // 용소의 이무기: 긴 몸이 머리가 지나간 길을 그대로 따라온다. 절반쯤 지면 뿔이 돋고 하늘로 오른다.
 import * as THREE from '../vendor/three.module.min.js';
+import { dressImugi } from './guise.js';
 import { grand, dare } from './grand.js';
 import { ROAM, clamp, lerp, damp, smooth, wrap, rnd, yawTo, groundAt, waterAt, toon, shape, outline, Ribbon, POND, ARENA, puppetry } from './util.js';
 
@@ -49,6 +50,7 @@ export function createImugi(scene, on, glow) {
   shape(loft([[0, 1.1, -0.9, 0.12, 0.3], [0, 1.5, 0, 0.17, 0.5], [0, 2.1, 0.9, 0.12, 0.4], [0, 2.6, 1.9, 0.01]], 8), finM, root, { line: 0.045 });
   // 갈기와 꼬리털은 바람에 나부끼고, 발 넷이 허공을 움킨다
   const mane = Array.from({ length: 9 }, (_, i) => ({ n: 1 + i * 2, s: (i % 3) - 1, r: new Ribbon(scene, { n: 9, len: 0.5, width: 0.24, color: i % 2 ? '#e2a43c' : '#c4422e' }) })), tuft = [-1, 0, 1].map((s) => ({ s, r: new Ribbon(scene, { n: 10, len: 0.6, width: 0.3, color: s ? '#c4422e' : '#e2a43c' }) }));
+  const suit = dressImugi({ root, jaw, keep: [horns, finM], src: skin });
   const legs = [[13, -1], [13, 1], [40, -1], [40, 1]].map(([n, s]) => { const g = new THREE.Group(), knee = new THREE.Group(), paw = new THREE.Group(); scene.add(g); g.add(knee); knee.position.y = -2.1; knee.add(paw); paw.position.y = -1.9; shape(loft([[0, 0.5, 0, 0.6, 0.75], [0, 0, 0, 0.8, 0.95], [0, -0.9, 0.05, 0.66, 0.76], [0, -1.7, 0, 0.42, 0.46], [0, -2.25, 0.02, 0.42, 0.46]], 12), teal, g, { line: 0.055 }); shape(loft([[0, 0.2, 0.05, 0.4, 0.44], [0, -0.35, 0, 0.45, 0.52], [0, -1.2, 0, 0.28, 0.3], [0, -1.9, 0, 0.3, 0.32]], 10), teal, knee, { line: 0.05 }); for (let i = 0; i < 3; i++) shape(loft([[0, -i * 0.35, 0.3, 0.12, 0.22], [(i - 1) * 0.15, 0.1 - i * 0.4, 0.95, 0.09, 0.2], [(i - 1) * 0.3, 0.45 - i * 0.45, 1.75 - i * 0.25, 0.01]], 6, 2), finM, knee, { line: 0.035 }); shape(loft([[0, 0.25, 0, 0.3], [0, -0.05, -0.02, 0.44, 0.42], [0, -0.32, -0.05, 0.3, 0.3]], 10), teal, paw, { line: 0.045 });
     for (let i = 0; i < 4; i++) { const a = i < 3 ? (i - 1) * 0.7 : Math.PI, x = Math.sin(a), z = -Math.cos(a); shape(loft([[x * 0.15, -0.1, z * 0.15, 0.2], [x * 0.55, -0.08, z * 0.55, 0.2, 0.18], [x * 0.85, -0.38, z * 0.85, 0.14]], 7, 2), teal, paw, { line: 0.04 }); shape(loft([[x * 0.8, -0.28, z * 0.8, 0.15], [x * 1.08, -0.6, z * 1.08, 0.11], [x * 0.98, -1.2, z * 0.98, 0.01]], 6, 2), bone, paw, { line: 0.03 }); } return { g, knee, paw, n, s }; });
   // 여의주: 늘 머리 앞을 떠다닌다
@@ -162,7 +164,7 @@ export function createImugi(scene, on, glow) {
     { const r = Math.hypot(b.pos.x, b.pos.z); if (r > ARENA + 45 && !ROAM.out) { b.pos.x *= (ARENA + 45) / r; b.pos.z *= (ARENA + 45) / r; } if (!b.far && st !== 'die' && st !== 'wake' && !(st === 'move' && b.move === 'rise')) b.pos.y = Math.max(b.pos.y, groundAt(b.pos.x, b.pos.z) + 1.3); }
 
     // ---- 몸: 머리가 지나온 길 ----
-    root.rotation.set(b.pitch, b.yaw, clamp(-b.vel.x * Math.cos(b.yaw) * 0.012 + b.vel.z * Math.sin(b.yaw) * 0.012, -0.4, 0.4) + (b.alive ? 0 : 1.1 * (b.over ?? 0)), 'YXZ'); jaw.rotation.x = -b.mouth * 0.62; root.updateMatrixWorld(true);
+    root.rotation.set(b.pitch, b.yaw, clamp(-b.vel.x * Math.cos(b.yaw) * 0.012 + b.vel.z * Math.sin(b.yaw) * 0.012, -0.4, 0.4) + (b.alive ? 0 : 1.1 * (b.over ?? 0)), 'YXZ'); suit(root.visible, 0, 0); jaw.rotation.x = -b.mouth * 0.62; root.updateMatrixWorld(true);
     if (!trail.length || trail[0].distanceToSquared(b.pos) > 0.2) { const q = trail.length > 190 ? trail.pop() : V(); trail.unshift(q.copy(b.pos)); } back.set(0, -0.1, 1).applyQuaternion(root.quaternion);
     { let i = 0, acc = 0; Q.copy(b.pos); for (let n = 0; n < N; n++) {
       const s = (n / (N - 1)) * LEN; while (i < trail.length - 1) { const l = Q.distanceTo(trail[i]); if (acc + l >= s) break; acc += l; Q.copy(trail[i]); i++; } const l = Q.distanceTo(trail[i]) || 1, k = clamp((s - acc) / l), p = body.P[n].lerpVectors(Q, trail[i], k); const nk = Math.exp(-s / 3.6); P.copy(b.pos).addScaledVector(back, s + 0.9); p.lerp(P, nk);

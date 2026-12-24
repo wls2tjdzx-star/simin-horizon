@@ -2,6 +2,7 @@
 // 산의 혈마다 쇠말뚝이 박혀 있다. 발목, 어깨, 가슴, 이마 차례로 뽑아야 다시 잠든다.
 // 발은 땅에 붙어 한 걸음씩 옮기고, 팔다리는 끝점에서 거꾸로 굽힘을 셈한다. 내리친 손등, 어깨, 머리 위에는 올라탈 수 있다.
 import * as THREE from '../vendor/three.module.min.js';
+import { dressGiant } from './guise.js';
 import { grand, dare } from './grand.js';
 import { ROAM, bed, clamp, lerp, damp, wrap, smooth, rnd, yawTo, groundAt, noise, seeded, toon, shape, stone, puppetry, knit } from './util.js';
 import { fuse, cyl, ball, box } from './folk.js';
@@ -179,11 +180,12 @@ export function createGiant(scene, on, glow) {
   const launch = puppetry(b, { on, go, clear, moves: MOVES });
 
   /** 두 마디를 굽혀 끝을 맞춘다. pole은 무릎이나 팔꿈치가 향할 쪽. 가운데 마디를 mid에 적는다. */
+  let suit = null;
   const bend = (a, c, l1, l2, pole, mid) => { D.copy(c).sub(a); let d = D.length() || 1; if (d > l1 + l2 - 0.2) { c.copy(a).addScaledVector(D, (l1 + l2 - 0.2) / d); d = l1 + l2 - 0.2; } D.normalize(); const x = clamp((l1 * l1 - l2 * l2 + d * d) / (2 * d), -l1, l1), h = Math.sqrt(Math.max(0, l1 * l1 - x * x)); N.copy(pole).addScaledVector(D, -pole.dot(D)); if (N.lengthSq() < 1e-4) N.set(1, 0, 0); N.normalize(); mid.copy(a).addScaledVector(D, x).addScaledVector(N, h); }, along = (g, a, c) => { g.position.copy(a); g.quaternion.setFromUnitVectors(DOWN, D.copy(c).sub(a).normalize()); };
   function pose(dt, t) {
     T.position.set(0, b.hip, 0); const br = Math.sin(t * 1.1) * (b.state === 'sleep' || b.state === 'die' ? 0.012 : 0.02); T.rotation.set(-b.lean + br, b.twist, b.roll); H.rotation.set(-b.nod, b.turnH, 0); jaw.rotation.x = -b.mouth * 0.5; root.rotation.y = b.yaw; T.updateMatrix(); root.updateMatrixWorld(true);
     for (const f of legs) { f.hip.set(f.s * 9, b.hip + 1, 0); local(f.p, f.ankle); f.ankle.y += 5; bend(f.hip, f.ankle, THIGH, SHIN, P.set(f.s * 0.3, 0, -1), f.knee); along(f.a, f.hip, f.knee); along(f.c, f.knee, f.ankle); f.f.position.copy(f.ankle); f.f.rotation.set(0, f.yaw - b.yaw + f.s * -0.14, 0); root.localToWorld(f.hipW.copy(f.hip)); root.localToWorld(f.kneeW.copy(f.knee)); root.localToWorld(f.ankleW.copy(f.ankle)); }
-    for (const h of arms) { h.sh.set(h.s * 20, 26, 0).applyMatrix4(T.matrix); E.set(h.rot.x, h.rot.y, h.rot.z); qa.setFromEuler(E); h.wr.set(0, 0, WRIST).applyQuaternion(qa).add(h.at); Q.copy(h.wr); bend(h.sh, h.wr, UPPER, FORE, P.set(h.s * 1.1, 0.25, 0.7), h.el); h.at.add(Q.copy(h.wr).sub(Q)); h.g.position.copy(h.at); h.g.quaternion.copy(qa); along(h.a, h.sh, h.el); along(h.c, h.el, h.wr); for (const [f, k] of h.fingers) { f.rotation.x = -h.curl * 1.2; k.rotation.x = -h.curl * 1.5; } h.th.rotation.x = -h.curl * 0.8; root.localToWorld(h.shW.copy(h.sh)); root.localToWorld(h.elW.copy(h.el)); root.localToWorld(h.world.copy(h.at)); }
+    for (const h of arms) { h.sh.set(h.s * 20, 26, 0).applyMatrix4(T.matrix); E.set(h.rot.x, h.rot.y, h.rot.z); qa.setFromEuler(E); h.wr.set(0, 0, WRIST).applyQuaternion(qa).add(h.at); Q.copy(h.wr); bend(h.sh, h.wr, UPPER, FORE, P.set(h.s * 1.1, 0.25, 0.7), h.el); h.at.add(Q.copy(h.wr).sub(Q)); h.g.position.copy(h.at); h.g.quaternion.copy(qa); along(h.a, h.sh, h.el); along(h.c, h.el, h.wr); for (const [f, k] of h.fingers) { f.rotation.x = -h.curl * 1.2; k.rotation.x = -h.curl * 1.5; } h.th.rotation.x = -h.curl * 0.8; root.localToWorld(h.shW.copy(h.sh)); root.localToWorld(h.elW.copy(h.el)); root.localToWorld(h.world.copy(h.at)); } (suit ??= dressGiant({ b, root, T, H, legs, arms, keep: spikes.map((k) => k.g), src: rock, L: { THIGH, SHIN, UPPER, FORE, WRIST } }))(root.visible);
     root.updateMatrixWorld(true); T.localToWorld(trunk.a.set(0, 3, 0)); T.localToWorld(trunk.c.set(0, 21, 0)); H.localToWorld(skull.a.set(0, 4, 0)); H.localToWorld(skull.c.set(0, 11, 0)); for (const q of spikes) q.g.localToWorld(q.w.set(0, 4, 0));
   }
   /** 올라설 수 있는 자리들: 땅에 붙은 손등, 두 어깨, 정수리. */

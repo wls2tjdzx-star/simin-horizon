@@ -100,6 +100,7 @@ const GROW = { cheon: 0.16, ji: 0.14, yong: 0.28, bul: 0.14, gu: 0.2 };
 /** 보스에게 치장을 입힌다. 움직임은 보스가 움직일 때마다 함께 맞춘다. 둘째 판이 되면 살이 검게 타고, 몸집이 커지고, 새로 돋아난다. */
 export function adorn(b) {
   const tick = WEAR[b.id](b), skins = (b.hides ?? []).map(([m, w]) => char(m, w)), calm = new THREE.Color(TINT[b.id][0]), mad = new THREE.Color(TINT[b.id][1]), c = new THREE.Color(), own = b.update, show = b.show, grow = GROW[b.id] ?? 0, whole = b.id === 'yong' ? b.root : b.body; let k = 0, pop = 0;
+  b.burn = (m, w) => skins.push(char(m, w)); // 나중에 입힌 몸도 노하면 갈라져 탄다
   b.show = (v) => { show(v); if (!v) tick.hide?.(); };
   b.update = (dt, hero, t, me) => {
     own(dt, hero, t, me); if (!b.root.visible) { tick.hide?.(); return; } const on = b.phase === 2 && (b.alive || k > 0.9) && !(b.state === 'die' && b.t > 1.6); if (b.phase === 1 && k > 0.5) k = 0; k = clamp(k + (on ? dt / 1.5 : -dt / 1.2)); pop = damp(pop, k > 0.02 && k < 0.98 ? 1 : 0, 6, dt);

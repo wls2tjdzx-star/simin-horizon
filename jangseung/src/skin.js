@@ -15,10 +15,10 @@ export function hide(name) {
 }
 export const coatOf = (H, o = {}) => { const m = toon(o.color ?? '#ffffff', { map: H.map, vertexColors: Boolean(H.g.attributes.color), side: THREE.DoubleSide, emissive: '#000000', emissiveMap: H.map }); m.userData.plain = true; return m; };
 /** 모델 자리에서 관절 자리로 옮기는 셈. a에서 c로 뻗은 마디를, 관절에서 아래로 long만큼 뻗게 한다. */
-const limb = (a, c, S, long, off = 0) => { const d = V(c).sub(V(a)), l = d.length(); return new THREE.Matrix4().makeTranslation(0, off, 0).multiply(new THREE.Matrix4().makeScale(S, long / l, S)).multiply(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(d.normalize(), DOWN))).multiply(new THREE.Matrix4().makeTranslation(-a[0], -a[1], -a[2])); };
-const solid = (at, S, y = 0) => new THREE.Matrix4().makeTranslation(0, y, 0).multiply(new THREE.Matrix4().makeScale(S, S, S)).multiply(new THREE.Matrix4().makeTranslation(-at[0], -at[1], -at[2]));
+export const limb = (a, c, S, long, off = 0) => { const d = V(c).sub(V(a)), l = d.length(); return new THREE.Matrix4().makeTranslation(0, off, 0).multiply(new THREE.Matrix4().makeScale(S, long / l, S)).multiply(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(d.normalize(), DOWN))).multiply(new THREE.Matrix4().makeTranslation(-a[0], -a[1], -a[2])); };
+export const solid = (at, S, y = 0) => new THREE.Matrix4().makeTranslation(0, y, 0).multiply(new THREE.Matrix4().makeScale(S, S, S)).multiply(new THREE.Matrix4().makeTranslation(-at[0], -at[1], -at[2]));
 /** 관절 열 개(몸통, 머리, 왼팔 둘, 오른팔 둘, 왼다리 둘, 오른다리 둘)와 셈을 받아 살을 입힌다. */
-function wrap(H, joints, fit, into, mat, line, r) {
+export function wrap(H, joints, fit, into, mat, line, r) {
   const sk = new THREE.Skeleton(joints, fit), put = (m) => { const o = new THREE.SkinnedMesh(H.g, m); o.bind(sk, new THREE.Matrix4()); o.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, r * 0.7, 0), r * 1.5); into.add(o); return o; }, mesh = put(mat), rim = put(ink(line)); mesh.castShadow = true;
   return { mesh, rim, sk };
 }

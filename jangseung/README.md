@@ -244,6 +244,7 @@ patch의 〈Small Magic〉에 바치는 오마주이며, 코드와 소리는 모
 - `src/spirit.js` 저승사자와 여인 모습의 구미호, 세 단계 변신 · `src/regalia.js` 보스의 장식과 변신한 모습 · `src/rival.js` 추격자 · `src/brutes.js` 추격자의 몸 · `src/feral.js` 추격자의 무공 · `src/relics.js` 사신수가 사람일 때 드는 무기
 - `models/` 저승사자와 구미호의 몸(Meshy로 만든 모델을 줄이고 뼈대 동작과 함께 담은 자료), `skin-*.js`는 추격자와 졸개에게 입힌 patch 자료실 모델
 - `src/skin.js` 모델을 게임 관절에 입히기(`tools/skin.mjs`가 관절 자리로 무게를 매겨 굽는다). 불러오지 못하면 손으로 빚은 몸으로 선다
+- `src/puppet.js` 뼈대와 움직임이 든 짐승 모델 놀리기(`tools/puppet.mjs`가 굽는다), `src/guise.js` 큰 보스에게 모델 입히기. 옛 몸은 맞는 자리와 손의 뼈대로 남고 화면에서만 숨는다
 - `music/` 땅마다 다른 음악 아홉 곡 · `tex/grain.webp` 땅, 벼랑, 나무, 비단, 쇠의 결 · 임자는 `CREDITS.md`
 - `src/net.js` 함께 싸우기(주고받는 자료)
 - `src/flair.js` 폭발, 진법, 갈라진 땅, 꼬리 빛, 충격파. `src/ultimate.js` 비기 여섯 가지
