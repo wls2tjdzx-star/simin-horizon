@@ -61,13 +61,13 @@ export function heightG(X, Z) {
 const cell = (A, X, Z) => A[Math.round(clamp((Z - Z0) / CELL, 0, NZ - 1)) * NX + Math.round(clamp((X - X0) / CELL, 0, NX - 1))];
 export const wideAt = (x, z) => heightG(x + ox, z + oz), wornG = (X, Z) => cell(worn, X, Z) / 255, lavaG = (X, Z) => cell(lava, X, Z) / 255, frostG = (X, Z) => cell(frost, X, Z) / 255, lavaAt = (x, z) => cell(lava, x + ox, z + oz) / 255;
 /** 이 너머는 끝없는 바다다: 세계의 가장자리에서 붙든다. */
-export const fence = (p) => { p.x = clamp(p.x, -4960 - ox, 4960 - ox); p.z = clamp(p.z, -2260 - oz, 2260 - oz); };
+export const fence = (p) => { p.x = clamp(p.x, -4960 - ox, 4960 - ox); p.z = clamp(p.z, -2900 - oz, 2900 - oz); };
 export const WIDE_GLSL = `uniform sampler2D uWide; uniform vec2 uOrg; vec4 wideQ(vec2 p) { return texture2D(uWide, ((p + uOrg - vec2(${X0.toFixed(1)}, ${Z0.toFixed(1)})) / ${CELL.toFixed(1)} + 0.5) / vec2(${NX.toFixed(1)}, ${NZ.toFixed(1)})); } float wornAt(vec2 p) { return wideQ(p).g; } float wideAt(vec2 p) { return wideQ(p).r; }`;
 /** 볼만한 자리: 산꼭대기, 절벽 위, 폭포 아래, 섬. (지역 안의 자리) */
 export const sights = (id) => PLAN[id].sights;
 /** 바다가 깊은 자리 하나. (지역 안의 자리) */
 export function deepSpot(id) {
-  const [a, b] = ORG[id], [I, J] = WILDS[id].isles[0]; let best = [I - a, J - b], low = 0; for (let r = 60; r < 170; r += 8) for (let t = 0; t < 6.28; t += 0.3) { const X = I + Math.cos(t) * r, Z = J + Math.sin(t) * r, y = at(X, Z); if (Math.abs(X) < 4900 && Math.abs(Z) < 2200 && y < low - 0.3) { low = y; best = [X - a, Z - b]; } } return best;
+  const [a, b] = ORG[id], [I, J] = WILDS[id].isles[0]; let best = [I - a, J - b], low = 0; for (let r = 60; r < 170; r += 8) for (let t = 0; t < 6.28; t += 0.3) { const X = I + Math.cos(t) * r, Z = J + Math.sin(t) * r, y = at(X, Z); if (Math.abs(X) < 4900 && Math.abs(Z) < 2840 && y < low - 0.3) { low = y; best = [X - a, Z - b]; } } return best;
 }
 /** 그 땅의 언저리까지 남은 거리. */
 export const near = (id, X, Z) => Math.max(0, Math.hypot(X - ORG[id][0], Z - ORG[id][1]) - 900);
