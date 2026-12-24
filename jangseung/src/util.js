@@ -76,7 +76,10 @@ export const bed = (x, z) => Math.max(groundAt(x, z), waterAt(x, z) - 4.5), floo
 export const ROAM = { out: false };
 export const leash = (p, pad) => { if (ROAM.out) return p; const r = Math.hypot(p.x, p.z), R = ARENA - pad; if (r > R) { p.x *= R / r; p.z *= R / r; } return p; };
 /** 어느 자리의 땅 높이. 아래 GLSL과 같은 식이어야 한다. */
+/** 하늘고래의 등에 서 있는 동안에만 그 등을 땅으로 친다. (주인공과 무공이 움직이는 사이에만 켠다) */
+export const DECK = { f: null };
 export function groundAt(x, z) {
+  if (DECK.f) { const y = DECK.f(x, z); if (y > -900) return y; }
   const r = Math.hypot(x, z), y = r < ARENA + 5 ? bend((sample(x, z, 0) - 128) / 64) + (sample(x, z, 2) - sample(x, z, 3) * 2) / 32 : 0; return r <= ARENA - 6 ? y : y + wideAt(x, z);
 }
 /** 다른 지역의 땅 높이: 아직 가 보지 않은 곳의 것들을 미리 지을 때 쓴다. */
