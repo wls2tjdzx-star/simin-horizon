@@ -177,6 +177,18 @@ export function stone(geo, into, { at = [0, 0, 0], rot = [0, 0, 0], amp = 0.3, f
   return m;
 }
 
+/** 다 빚은 몸을 가볍게: 따로 움직일 일이 없는 조각들을 한 묶음 안에서 재질마다 하나로 꿰맨다. 움직이는 조각은 skip에 넣는다. */
+export function knit(root, mats, skip = []) {
+  const all = new Set(mats), off = new Set(skip), groups = []; root.traverse((o) => groups.push(o));
+  const sew = (list, names) => { const g = new THREE.BufferGeometry(); for (const n of names) { const A = list.map((e) => e.geo.attributes[n]), out = new Float32Array(A.reduce((k, a) => k + a.array.length, 0)); let at = 0; for (const a of A) { out.set(a.array, at); at += a.array.length; } g.setAttribute(n, new THREE.BufferAttribute(out, A[0].itemSize)); } const idx = []; let base = 0; for (const { geo } of list) { const n = geo.attributes.position.count; if (geo.index) for (const i of geo.index.array) idx.push(i + base); else for (let i = 0; i < n; i++) idx.push(i + base); base += n; } g.setIndex(idx); return g; };
+  for (const g of groups) {
+    const skins = new Map(), lines = new Map(), put = (map, k, v) => (map.get(k) ?? map.set(k, []).get(k)).push(v);
+    for (const m of g.children) { if (!m.isMesh || m.isInstancedMesh || !all.has(m.material) || off.has(m) || m.children.some((c) => !c.isMesh || c.children.length)) continue; const names = Object.keys(m.geometry.attributes).filter((n) => n !== 'uv').sort(); put(skins, [m.material.uuid, m.castShadow, names].join(), { m, names, mat: m.material }); for (const c of m.children) put(lines, c.material.uuid, { m, c, mat: c.material }); }
+    const done = new Set(); for (const list of skins.values()) { if (list.length < 2) { const e = list[0]; for (const l of lines.values()) for (let i = l.length; i--;) if (l[i].m === e.m) l.splice(i, 1); continue; } for (const e of list) { e.m.updateMatrix(); e.geo = e.m.geometry.clone().applyMatrix4(e.m.matrix); done.add(e.m); } const w = new THREE.Mesh(sew(list, list[0].names), list[0].mat); w.castShadow = list[0].m.castShadow; w.receiveShadow = list[0].m.receiveShadow; g.add(w); }
+    for (const list of lines.values()) { if (!list.length) continue; for (const e of list) e.geo = e.c.geometry.clone().applyMatrix4(e.m.matrix); g.add(new THREE.Mesh(sew(list, ['position', 'normal']), list[0].mat)); } for (const m of done) g.remove(m);
+  }
+}
+
 /** 흔들리는 천이나 끈: 앞의 매듭을 따라가는 점들을 잇는다. */
 export class Ribbon {
   constructor(scene, { n = 7, len = 0.12, width = 0.06, color = '#b3322a' } = {}) {

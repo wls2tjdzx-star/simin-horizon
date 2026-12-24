@@ -1,6 +1,7 @@
 // 돌장승: 스물네 미터짜리 돌기둥. 다리가 없어 쿵쿵 뛰고, 두 손은 바윗덩이로 이어져 떠 있다. 앞은 -z.
 import * as THREE from '../vendor/three.module.min.js';
-import { bed, clamp, lerp, damp, wrap, yawTo, smooth, rnd, toon, shape, stone, puppetry } from './util.js';
+import { bed, clamp, lerp, damp, wrap, yawTo, smooth, rnd, toon, shape, stone, puppetry, knit } from './util.js';
+import { loft, meld, pair, many } from './bestiary.js';
 
 export const BOSS = { hp: 6000, poise: 100, name: '천하대장군' };
 
@@ -9,27 +10,37 @@ export function createBoss(scene, on, glow) {
   const rock = toon('#ffffff', { vertexColors: true, emissive: '#000000' }), dark = toon('#2b2826'), ivory = toon('#d9ceb0'), straw = toon('#c8a04f'), paper = toon('#f3eee0', { side: THREE.DoubleSide });
   const eyeM = new THREE.MeshBasicMaterial({ color: '#3a3733' }), coreM = new THREE.MeshBasicMaterial({ color: '#3a3733' }), S = (g, o) => stone(g, body, { mat: rock, line: 0.13, ...o });
   // 몸기둥
-  S(new THREE.CylinderGeometry(3.6, 4.3, 14, 22, 9), { at: [0, 6.6, 0], amp: 0.32, seed: 3 });
-  S(new THREE.CylinderGeometry(5.2, 5.9, 1.6, 18, 2), { at: [0, 0.6, 0], amp: 0.45, seed: 8 });
+  S(loft([[0, -0.6, 0, 4.5, 4.5], [0, 2, 0, 4.2, 4.2], [0, 6.5, 0, 3.95, 3.95], [0, 11, 0, 3.7, 3.7], [0, 12.9, 0, 4.1, 3.75], [0, 14.2, 0, 3.3, 3.1]], 26, 4), { amp: 0.24, seed: 3 });
+  // (옷주름처럼 깊게 판 골과, 밑동에서 갈라져 솟은 바위 쐐기)
+  for (let i = 0; i < 13; i++) { const a = 0.75 + (i / 12) * 4.78, x = -Math.sin(a), z = -Math.cos(a), d = i % 2; S(loft([[x * 3.65, 11.8 - d * 1.4, z * 3.65, 0.16], [x * 3.95, 8, z * 3.95, 0.42, 0.5], [x * 4.15, 4, z * 4.15, 0.5, 0.55], [x * 4.6, 0.6, z * 4.6, 0.66, 0.6]], 6, 2), { amp: 0.14, seed: i, line: 0.07, moss: 0.4 }); }
+  for (let i = 0; i < 15; i++) { const a = (i / 15) * 6.283 + 0.21, x = Math.sin(a), z = Math.cos(a), h = 1.5 + (i % 3) * 0.95 - (z < -0.7 ? 0.7 : 0); S(loft([[x * 4.3, -1.2, z * 4.3, 1.25, 0.9], [x * 5.1, 0.35, z * 5.1, 1.05, 0.75], [x * 5.6, h, z * 5.6, 0.12]], 5, 2), { amp: 0.24, seed: i * 3, line: 0.1, moss: 0.35 }); }
   shape(new THREE.CylinderGeometry(4.9, 4.6, 3, 14), dark, body, { at: [0, -1.4, 0] }); // (땅이 패여도 밑동이 뜨지 않게 묻힌 부분)
   // 머리
-  S(new THREE.SphereGeometry(4.6, 26, 18).scale(1, 1.05, 0.92), { at: [0, 17.2, 0], amp: 0.28, seed: 5 });
-  S(new THREE.CapsuleGeometry(0.8, 2.3, 4, 10).rotateZ(1.35), { at: [-2.05, 19.6, -3.55], rot: [0.1, 0.35, 0], amp: 0.18, moss: 0.35 }); S(new THREE.CapsuleGeometry(0.8, 2.3, 4, 10).rotateZ(-1.35), { at: [2.05, 19.6, -3.55], rot: [0.1, -0.35, 0], amp: 0.18, seed: 4, moss: 0.35 });
-  S(new THREE.SphereGeometry(1.15, 14, 12).scale(1, 1.75, 1.05), { at: [0, 16.9, -4.5], amp: 0.12 }); S(new THREE.SphereGeometry(1.7, 14, 8).scale(1, 0.55, 0.8), { at: [0, 15.75, -4.7], amp: 0.12, seed: 2 });
+  S(loft([[0, 12.9, -0.4, 1.7, 1.9], [0, 13.7, -0.35, 3.1, 3], [0, 15.2, -0.15, 4.05, 3.7], [0, 17.2, 0, 4.3, 3.95], [0, 19.2, 0, 4.2, 3.95], [0, 21.2, 0, 3.7, 3.5]], 24, 4), { amp: 0.16, seed: 5 });
+  // 콧대와 콧방울, 미간의 깊은 주름
+  S(loft([[0, 19.6, -3.8, 0.55], [0, 18.4, -4.35, 0.6, 0.55], [0, 17.2, -4.9, 0.8, 0.7], [0, 16.2, -5.35, 1.2, 0.85], [0, 15.6, -4.6, 0.95, 0.7]], 10, 3), { amp: 0.08, line: 0.1, moss: 0.8 });
   for (const s of [-1, 1]) {
-    S(new THREE.TorusGeometry(1.36, 0.36, 8, 20), { at: [s * 1.95, 17.95, -4.0], rot: [0, -s * 0.38, 0], amp: 0.07 });
-    S(new THREE.SphereGeometry(1.3, 16, 12), { at: [s * 1.95, 17.95, -3.75], amp: 0.03, tint: '#c3bca6', moss: 9, line: 0.06 });
-    shape(new THREE.SphereGeometry(0.55, 14, 10), eyeM, body, { at: [s * 1.95, 17.85, -4.75], line: 0.09 });
-    S(new THREE.SphereGeometry(1.2, 10, 8).scale(0.55, 1.9, 0.9), { at: [s * 4.6, 17, 0.2], amp: 0.15 }); S(new THREE.SphereGeometry(1.5, 12, 8).scale(1, 0.8, 0.8), { at: [s * 2.7, 15.4, -3.3], amp: 0.12 });
+    S(loft([[s * 0.45, 16.7, -4.85, 0.3], [s * 1.25, 16.15, -4.85, 0.68, 0.55], [s * 1.8, 16.15, -4.05, 0.25]], 9, 3), { amp: 0.06, line: 0.08, moss: 0.9 }); shape(loft([[s * 0.35, 15.75, -5.45, 0.1], [s * 0.8, 15.62, -5.2, 0.34, 0.2], [s * 1.25, 15.75, -4.7, 0.08]], 7, 2), dark, body, { cast: false }); S(loft([[s * 0.32, 20.3, -3.9, 0.12], [s * 0.42, 19.5, -4.5, 0.3, 0.26], [s * 0.3, 18.7, -4.5, 0.1]], 7, 2), { amp: 0.05, line: 0.06, moss: 1 });
+    // 치켜뜬 눈: 겹 눈꺼풀이 부릅뜬 눈알을 감싼다
+    shape(loft([[s * 0.55, 17.45, -3.7, 0.2], [s * 1.3, 17.62, -4.05, 0.85, 0.7], [s * 2.3, 18.05, -3.8, 0.95, 0.75], [s * 3.6, 18.75, -2.5, 0.2]], 12), ivory, body, { line: 0.05 }); shape(loft([[s * 1.2, 17.45, -4.72, 0.06], [s * 1.95, 17.82, -4.62, 0.46, 0.42], [s * 2.75, 18.3, -4.1, 0.06]], 9, 3), eyeM, body, { line: 0.07 });
+    S(loft([[s * 0.5, 17.7, -4.45, 0.16], [s * 1.5, 18.5, -4.75, 0.4, 0.3], [s * 2.7, 19, -4.1, 0.42, 0.3], [s * 4.1, 19.3, -2.2, 0.12]], 8), { amp: 0.05, line: 0.09, moss: 1 }); S(loft([[s * 0.55, 17.25, -4.35, 0.14], [s * 1.6, 16.95, -4.65, 0.34, 0.28], [s * 2.8, 17.45, -4.1, 0.34, 0.28], [s * 3.9, 18.4, -2.5, 0.1]], 8), { amp: 0.05, line: 0.08, moss: 1 });
+    // 불꽃처럼 치켜 오른 눈썹
+    S(loft([[s * 0.35, 18.6, -4.75, 0.3], [s * 1.5, 19.35, -5, 0.68, 0.5], [s * 3, 20.15, -4.15, 0.72, 0.5], [s * 4.5, 21, -2.2, 0.4, 0.34], [s * 5.5, 22, -1, 0.05]], 9), { amp: 0.12, line: 0.11, moss: 0.35, seed: 4 }); for (const [x, y, z] of [[2, 19.8, -4.8], [3.2, 20.4, -3.9]]) S(loft([[s * x, y, z, 0.36, 0.3], [s * (x + 0.7), y + 0.75, z + 0.2, 0.3, 0.22], [s * (x + 1.5), y + 1.2, z + 0.9, 0.04]], 7, 2), { amp: 0.05, line: 0.07, moss: 0.4 });
+    // 광대뼈와 팔자주름, 턱
+    S(loft([[s * 1.4, 16.4, -4.1, 0.35], [s * 2.6, 16.35, -3.95, 0.85, 0.65], [s * 3.7, 16.8, -2.6, 0.75, 0.6], [s * 4.3, 17.4, -1, 0.2]], 10), { amp: 0.1, line: 0.08, seed: 2 }); S(loft([[s * 1.7, 16, -4.3, 0.2], [s * 2.9, 15.2, -3.95, 0.42, 0.36], [s * 3.6, 14, -2.9, 0.45, 0.4], [s * 3, 13, -2.6, 0.2]], 8), { amp: 0.08, line: 0.08, moss: 0.7 });
+    S(loft([[s * 4.1, 15.4, -0.2, 0.35], [s * 4.75, 16.2, 0.1, 0.5, 0.85], [s * 5.1, 17.8, 0.3, 0.45, 1.05], [s * 5.4, 19.4, 0.7, 0.05]], 9), { amp: 0.09, line: 0.09 }); S(loft([[s * 4.8, 16.3, -0.6, 0.14], [s * 5.35, 17.4, -0.55, 0.2], [s * 5.55, 18.6, 0, 0.06]], 6, 2), { amp: 0.03, line: 0.05, moss: 1 });
   }
-  // 웃는 입과 이빨
-  const lip = new THREE.CatmullRomCurve3([[-2.9, 14.75, -3.3], [-1.6, 13.75, -4.45], [0, 13.4, -4.8], [1.6, 13.75, -4.45], [2.9, 14.75, -3.3]].map((p) => new THREE.Vector3(...p)));
-  shape(new THREE.TubeGeometry(lip, 24, 0.95, 10), dark, body, { line: 0.12 });
-  for (let i = 0; i < 9; i++) { const u = 0.1 + i * 0.1, p = lip.getPoint(u), big = i === 1 || i === 7; const m = shape(big ? new THREE.ConeGeometry(0.42, 1.9, 6).rotateX(Math.PI) : new THREE.BoxGeometry(0.6, 1.0, 0.45), ivory, body, { at: [p.x * 1.05, p.y + (big ? -0.25 : 0.1), p.z - 0.72], rot: [0, -p.x * 0.17, p.x * 0.12], line: 0.06 }); m.castShadow = false; }
+  // 으르렁대는 입: 찢어진 입가, 잇몸, 제멋대로 솟은 이빨
+  const lip = new THREE.CatmullRomCurve3([[-3, 15, -3.1], [-1.7, 14.05, -4.2], [0, 13.75, -4.6], [1.7, 14.05, -4.2], [3, 15, -3.1]].map((p) => new THREE.Vector3(...p)));
+  shape(loft([[-3.1, 15.1, -2.9, 0.12, 0.2], [-1.7, 14.3, -3.85, 0.6, 0.95], [0, 14.05, -4.2, 0.7, 1.15], [1.7, 14.3, -3.85, 0.6, 0.95], [3.1, 15.1, -2.9, 0.12, 0.2]], 12, 4), dark, body);
+  S(loft([[-3.3, 15.4, -3, 0.15], [-1.9, 15.25, -4.25, 0.36, 0.32], [0, 15.1, -4.75, 0.42, 0.34], [1.9, 15.25, -4.25, 0.36, 0.32], [3.3, 15.4, -3, 0.15]], 8), { amp: 0.05, line: 0.08, moss: 1 }); S(loft([[-3.2, 15, -3, 0.15], [-1.9, 13.4, -4.1, 0.42, 0.36], [0, 12.95, -4.55, 0.52, 0.42], [1.9, 13.4, -4.1, 0.42, 0.36], [3.2, 15, -3, 0.15]], 8), { amp: 0.06, line: 0.09, moss: 1 });
+  for (let i = 0; i < 9; i++) { const u = 0.1 + i * 0.1, p = lip.getPoint(u), big = i === 1 || i === 7, h = big ? 1.75 : 0.72 + ((i * 7) % 4) * 0.12, w = big ? 0.4 : 0.32; const m = shape(loft([[0, 0.62, 0.1, w, 0.26], [0, 0.62 - h * 0.6, -0.05, w * 0.92, 0.24], [p.x * 0.04, 0.62 - h, 0.02, big ? 0.03 : w * 0.45, big ? 0.03 : 0.12]], 7, 2), ivory, body, { at: [p.x * 1.02, p.y + 0.42 + p.x * p.x * 0.02, p.z - 0.3], rot: [0, -p.x * 0.17, p.x * 0.05], line: 0.05 }); m.castShadow = false; if (i % 2) shape(loft([[0, -0.4, 0, 0.27, 0.22], [0, 0.15, -0.05, 0.22, 0.18], [0, 0.5, 0, 0.06]], 6, 2), ivory, body, { at: [p.x * 0.98, p.y - 0.35, p.z - 0.25], rot: [0, -p.x * 0.17, 0], line: 0.04, cast: false }); }
+  // 돌로 깎은 수염: 물결치며 가슴까지 흘러내린다
+  for (let i = 0; i < 9; i++) { const u = i / 4 - 1, l = 4.4 - Math.abs(u) * 2.2 + (i % 2) * 0.5, y = 12.9 + Math.abs(u) * 0.9, z = -4.1 + u * u * 1.2; S(loft([[u * 2.5, y + 0.3, z, 0.36], [u * 2.7 + 0.12 * (i % 2 ? 1 : -1), y - l * 0.35, z - 0.45, 0.44, 0.36], [u * 2.4 - 0.15 * (i % 2 ? 1 : -1), y - l * 0.75, z - 0.35, 0.28], [u * 2.1, y - l, z - 0.55, 0.03]], 7, 3), { amp: 0.05, line: 0.07, tint: i % 2 ? '#77746a' : '#8d8a80', moss: 0.9, seed: i }); }
   // 벙거지
-  S(new THREE.LatheGeometry([[0.1, 0], [6.1, 0], [6.3, 0.5], [4.4, 1.15], [3.9, 2.4], [2.9, 3.7], [1.2, 4.2], [0.05, 4.25]].map((p) => new THREE.Vector2(...p)), 24), { at: [0, 20.5, 0], rot: [0.05, 0, 0], amp: 0.22, tint: '#6d6b67', moss: 0.3 });
-  S(new THREE.SphereGeometry(0.85, 10, 8), { at: [0, 25.2, 0], amp: 0.1 });
-  const core = shape(new THREE.IcosahedronGeometry(0.62, 1), coreM, body, { at: [0, 20.35, -4.35], line: 0.1 });
+  { const g = new THREE.LatheGeometry([[0.1, 0], [3, -0.1], [6.2, 0.05], [6.7, 0.45], [6.1, 0.75], [4.4, 0.95], [3.95, 1.6], [3.8, 2.7], [3.1, 3.7], [1.9, 4.4], [0.8, 4.75], [0.05, 4.8]].map((p) => new THREE.Vector2(...p)), 34), q = g.attributes.position; for (let i = 0; i < q.count; i++) { const x = q.getX(i), z = q.getZ(i), r = Math.hypot(x, z), e = Math.max(0, r - 3.4); q.setY(i, q.getY(i) + e * e * (0.13 * (x * x) / (r * r || 1) - 0.05) + (r < 3.9 && q.getY(i) > 1 ? 0.14 * Math.cos(Math.atan2(z, x) * 8) : 0)); } S(g, { at: [0, 20.6, 0], rot: [0.05, 0, 0], amp: 0.12, tint: '#6d6b67', moss: 0.45 }); }
+  S(loft([[0, 25.2, 0, 0.75], [0, 25.8, 0, 0.42], [0, 26.3, 0, 0.72], [0, 26.9, 0, 0.5], [0, 27.8, 0, 0.03]], 9, 3), { amp: 0.05, line: 0.09, tint: '#6d6b67' });
+  const core = shape(loft([[0, -0.95, 0, 0.04], [0, 0, -0.05, 0.55, 0.32], [0, 1.1, 0, 0.04]], 8, 3), coreM, body, { at: [0, 20.35, -4.5], line: 0.09 });
   // 금줄과 종이
   { const pts = []; for (let i = 0; i < 40; i++) { const a = (i / 40) * 6.283; pts.push(new THREE.Vector3(Math.cos(a) * 4.15, 12.1 - 0.5 * Math.cos(a * 2) * 0.5, Math.sin(a) * 4.15)); } const rope = new THREE.CatmullRomCurve3(pts, true); shape(new THREE.TubeGeometry(rope, 80, 0.3, 7, true), straw, body, { line: 0.07 });
     for (let i = 0; i < 9; i++) { const p = rope.getPoint(i / 9 + 0.03), g = new THREE.PlaneGeometry(0.62, 1.7, 1, 4), q = g.attributes.position; for (let k = 0; k < q.count; k++) q.setX(k, q.getX(k) + (Math.round((q.getY(k) + 0.85) / 0.425) % 2 ? 0.16 : -0.16)); g.computeVertexNormals(); shape(g, paper, body, { at: [p.x * 1.1, p.y - 1.1, p.z * 1.1], rot: [0, Math.atan2(p.x, p.z), 0] }); } }
@@ -43,13 +54,13 @@ export function createBoss(scene, on, glow) {
   // 두 손: 바윗덩이 셋으로 이어진다
   const hand = (s) => {
     const g = new THREE.Group(); root.add(g); const H = (geo, o) => stone(geo, g, { mat: rock, line: 0.11, ...o });
-    H(new THREE.BoxGeometry(3.7, 1.7, 3.5, 5, 3, 5), { amp: 0.32, freq: 0.7, seed: s * 5 }); const fingers = [];
-    for (let i = 0; i < 4; i++) { const f = new THREE.Group(); f.position.set(-1.38 + i * 0.92, 0, -1.6); g.add(f); stone(new THREE.BoxGeometry(0.82, 1.05, 1.6, 2, 2, 3), f, { mat: rock, line: 0.09, at: [0, 0, -0.75], amp: 0.13, seed: i }); const k = new THREE.Group(); k.position.z = -1.5; f.add(k); stone(new THREE.BoxGeometry(0.76, 0.92, 1.35, 2, 2, 2), k, { mat: rock, line: 0.09, at: [0, 0, -0.6], amp: 0.13, seed: i + 9 }); fingers.push([f, k]); }
-    const th = new THREE.Group(); th.position.set(-s * 1.9, 0, -0.2); th.rotation.y = s * 0.7; g.add(th); stone(new THREE.BoxGeometry(0.95, 1, 1.9, 2, 2, 3), th, { mat: rock, line: 0.09, at: [0, 0, -0.8], amp: 0.13 });
-    const links = [1.15, 1.0, 0.85].map((r, i) => stone(new THREE.IcosahedronGeometry(r, 1), root, { mat: rock, line: 0.1, amp: 0.22, seed: i * 3 + s }));
+    H(loft([[0, 0.05, 2.1, 0.75, 0.7], [0, 0, 1.2, 1.35, 0.85], [0, 0.05, 0, 1.95, 0.92], [0, 0, -1.2, 1.95, 0.75], [0, -0.05, -1.9, 1.6, 0.5]], 13, 3), { amp: 0.16, freq: 0.7, seed: s * 5 }); const fingers = [], F = (geo, into, seed) => stone(geo, into, { mat: rock, line: 0.08, amp: 0.06, seed });
+    for (let i = 0; i < 4; i++) { const w = i === 3 ? 0.4 : 0.47, f = new THREE.Group(); f.position.set(-1.38 + i * 0.92, 0, -1.6); g.add(f); F(loft([[0, 0.05, 0.35, w * 1.1, 0.55], [0, 0.18, -0.1, w * 1.15, 0.6], [0, 0, -0.8, w * 0.85, 0.44], [0, 0.05, -1.55, w, 0.5]], 9), f, i); const k = new THREE.Group(); k.position.z = -1.5; f.add(k); F(loft([[0, 0.08, 0.1, w * 0.98, 0.5], [0, 0, -0.6, w * 0.8, 0.4], [0, -0.02, -1.1, w * 0.74, 0.36], [0, -0.1, -1.35, w * 0.4, 0.2]], 9), k, i + 9); shape(loft([[0, 0.12, -1, w * 0.5, 0.12], [0, 0.1, -1.5, w * 0.42, 0.1], [0, -0.15, -2, 0.03]], 7, 2), dark, k, { line: 0.05 }); fingers.push([f, k]); }
+    const th = new THREE.Group(); th.position.set(-s * 1.9, 0, -0.2); th.rotation.y = s * 0.7; g.add(th); F(loft([[0, 0, 0.45, 0.6, 0.62], [0, 0.05, -0.4, 0.62, 0.62], [0, 0, -1.1, 0.46, 0.46], [0, 0, -1.6, 0.5, 0.44], [0, -0.1, -2, 0.2, 0.16]], 9), th, 5);
+    const links = [1.15, 1.0, 0.85].map((r, i) => stone(new THREE.IcosahedronGeometry(r * 1.05, 1).scale(1, 0.85, 1.15), root, { mat: rock, line: 0.1, amp: 0.5, freq: 0.95, seed: i * 3 + s }));
     return { s, g, fingers, th, links, at: new THREE.Vector3(s * 7.5, 5, -1), to: new THREE.Vector3(s * 7.5, 5, -1), rot: new THREE.Vector3(), rotTo: new THREE.Vector3(), curl: 0.3, curlTo: 0.3, fast: 5, held: false };
   };
-  const hands = [hand(-1), hand(1)];
+  const hands = [hand(-1), hand(1)]; knit(body, [rock, ivory]); for (const h of hands) knit(h.g, [rock, dark]);
   // 안광
   const rays = [-1, 1].map((s) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.5, 1, 10, 1, true).translate(0, 0.5, 0), new THREE.MeshBasicMaterial({ color: '#ff5a26', transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false })); m.visible = false; m.userData.s = s; scene.add(m); return m; });
   const halo = [-1, 1, 0].map((s) => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, color: '#ff7a2e', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0 })); m.position.set(s * 1.95, s ? 17.85 : 20.35, s ? -5.6 : -5.2); body.add(m); return m; });
