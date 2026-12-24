@@ -69,7 +69,7 @@ export function stamp(x, z, r, d) {
 }
 
 /** 물속이면 물 높이, 아니면 -99. 바깥에서는 바다와 계곡물이 모두 같은 높이다. */
-export const waterAt = (x, z) => (Math.hypot(x, z) > ARENA + 4 ? (wideAt(x, z) < POND.water ? POND.water : -99) : Math.hypot(x - POND.x, z - POND.z) < POND.r * 1.08 ? POND.water : -99);
+export const waterAt = (x, z) => (REALM.f ? -99 : Math.hypot(x, z) > ARENA + 4 ? (wideAt(x, z) < POND.water ? POND.water : -99) : Math.hypot(x - POND.x, z - POND.z) < POND.r * 1.08 ? POND.water : -99);
 /** 덩치 큰 것이 딛고 서는 높이: 깊은 물에서는 허리까지만 잠긴다. */
 export const bed = (x, z) => Math.max(groundAt(x, z), waterAt(x, z) - 4.5), floorAt = (x, z) => Math.max(groundAt(x, z), waterAt(x, z));
 /** 싸움이 싸움터를 벗어났는지. 벗어나면 보스를 싸움터에 붙들어 두지 않는다. */
@@ -78,7 +78,10 @@ export const leash = (p, pad) => { if (ROAM.out) return p; const r = Math.hypot(
 /** 어느 자리의 땅 높이. 아래 GLSL과 같은 식이어야 한다. */
 /** 하늘고래의 등에 서 있는 동안에만 그 등을 땅으로 친다. (주인공과 무공이 움직이는 사이에만 켠다) */
 export const DECK = { f: null };
+/** 굴, 저승, 천상에 들어가 있는 동안의 땅: f 바닥, c 천장, out 벽 밖으로 나간 거리, hold 안으로 붙들기. */
+export const REALM = { f: null, c: null, out: null, hold: null };
 export function groundAt(x, z) {
+  if (REALM.f) return REALM.f(x, z);
   if (DECK.f) { const y = DECK.f(x, z); if (y > -900) return y; }
   const r = Math.hypot(x, z), y = r < ARENA + 5 ? bend((sample(x, z, 0) - 128) / 64) + (sample(x, z, 2) - sample(x, z, 3) * 2) / 32 : 0; return r <= ARENA - 6 ? y : y + wideAt(x, z);
 }

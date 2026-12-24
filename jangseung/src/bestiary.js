@@ -212,3 +212,4 @@ export function muster(G, id, rank) {
   const leg = race === 'ghost' ? [[bit(0.01), top, [0, -0.3, 0.1]]] : [[loft([[0, 0.05, 0, 0.13 * k], [0.01, -0.2, -0.02, (race === 'desert' ? 0.15 : 0.115) * k], [0, -0.4, 0, (race === 'desert' ? 0.11 : 0.08) * k], [0, -0.6, 0.02, 0.07 * k]], 9), ogre ? S : low], [loft([[0, -0.42, 0.01, 0.08 * k, 0.08 * k], [0, -0.64, 0.02, 0.07 * k, 0.075 * k], [0, -0.7, -0.05, 0.075 * k, 0.05], [0, -0.715, -0.2, 0.06 * k, 0.035], [0, -0.68, -0.27, 0.02, 0.02]], 9), ogre ? S : DARK]]; if (ogre) leg.push(...claws(3, 0.14, -0.71, -0.29, 0.024, 0.09)); else if (race !== 'ghost') leg.push([cyl(0.09, 0.085, 0.05, 9), trim, [0, -0.44, 0.01]]);
   const out = { body: meld(b), arm: meld(R), armL: meld(Lf), leg: meld(leg), wide: (ogre ? 0.47 : 0.33) * (boss ? 1.12 : 1), high: ogre ? 1.44 : 1.5 }; crew.set(key, out); return out;
 }
+export { tuft, quad, wing, teeth, claws, eyes, pair, many, sm };

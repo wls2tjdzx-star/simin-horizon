@@ -87,7 +87,7 @@ export function createProwl(scene, on) {
   }
   const drop = (c) => { for (const m of c.mobs) if (!m.gone) lose(m); const i = herds.indexOf(c); if (i >= 0) herds.splice(i, 1); }, lose = (m) => { m.gone = true; m.alive = false; m.unmark(); m.g.visible = false; on.leave(m); const L = spare.get(m.B.key) ?? []; L.push(m.B); spare.set(m.B.key, L); for (const q of m.B.parts) q.material = mat; };
   /** 땅과 물을 가려 디딘다. */
-  const step = (m, x, z, sp, dt) => { const l = Math.hypot(x, z) || 1, nx = m.pos.x + (x / l) * sp * dt, nz = m.pos.z + (z / l) * sp * dt; if (!m.S.air) { const y = groundAt(nx, nz), deep = waterAt(nx, nz) - y; if (m.S.sea ? deep < 3 : deep > 0.6) return false; const k = !m.S.sea && y - m.pos.y > sp * dt * 1.8 + 0.05 ? 0.35 : 1; m.pos.x += (nx - m.pos.x) * k; m.pos.z += (nz - m.pos.z) * k; return true; } m.pos.x = nx; m.pos.z = nz; return true; };
+  const step = (m, x, z, sp, dt) => { const l = Math.hypot(x, z) || 1, nx = m.pos.x + (x / l) * sp * dt, nz = m.pos.z + (z / l) * sp * dt; if (on.bar?.(nx, nz)) return false; if (!m.S.air) { const y = groundAt(nx, nz), deep = waterAt(nx, nz) - y; if (m.S.sea ? deep < 3 : deep > 0.6) return false; const k = !m.S.sea && y - m.pos.y > sp * dt * 1.8 + 0.05 ? 0.35 : 1; m.pos.x += (nx - m.pos.x) * k; m.pos.z += (nz - m.pos.z) * k; return true; } m.pos.x = nx; m.pos.z = nz; return true; };
 
   // ==== 재주 ====
   // T 벼르는 시간. on 벼르기 시작할 때, go 벼른 뒤 한 번, run 이어지는 몸놀림(참을 돌려주면 끝). c는 이번 셈의 값들, o는 몸짓.
@@ -192,7 +192,7 @@ export function createProwl(scene, on) {
     update(dt, t, hero, live, calm, id) {
       last.copy(hero.pos); if (live && calm && !hero.dead) { wait -= dt; if (wait <= 0) wait = herds.length < 2 && X.lure(hero, id) ? rnd(42, 24) : 6; }
       for (const c of [...herds]) {
-        for (const m of c.mobs) if (!m.gone) act(m, c, dt, t, hero, live); const L = c.mobs.filter((m) => !m.gone); if (!L.length) { drop(c); continue; } const far = Math.min(...L.map((m) => Math.hypot(m.pos.x - hero.pos.x, m.pos.z - hero.pos.z))); if (far > 170 || (!live && !L.some((m) => m.alive))) drop(c); else if (c.up && (hero.dead || far > 62 || (!L[0].S.air && !L[0].S.sea && hero.alt > 22) || (L[0].S.sea && hero.pos.y > waterAt(hero.pos.x, hero.pos.z) + 9))) { c.up = false; for (const m of L) if (m.alive) { m.unmark(); m.sunk = false; if (m.state !== 'heap') go(m, 'roam'); m.shy = 6; } }
+        for (const m of c.mobs) if (!m.gone) { act(m, c, dt, t, hero, live); on.hold?.(m.pos); } const L = c.mobs.filter((m) => !m.gone); if (!L.length) { drop(c); continue; } const far = Math.min(...L.map((m) => Math.hypot(m.pos.x - hero.pos.x, m.pos.z - hero.pos.z))); if (far > 170 || (!live && !L.some((m) => m.alive))) drop(c); else if (c.up && (hero.dead || far > 62 || (!L[0].S.air && !L[0].S.sea && hero.alt > 22) || (L[0].S.sea && hero.pos.y > waterAt(hero.pos.x, hero.pos.z) + 9))) { c.up = false; for (const m of L) if (m.alive) { m.unmark(); m.sunk = false; if (m.state !== 'heap') go(m, 'roam'); m.shy = 6; } }
       }
       if (live) hazards(dt, t, hero); else core.count = halo.count = 0;
     },
