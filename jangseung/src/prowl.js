@@ -3,6 +3,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { clamp, damp, wrap, yawTo, rnd, smooth, groundAt, waterAt, toon, outline } from './util.js';
 import { build } from './bestiary.js';
+import { wear, stock } from './flock.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), PI = Math.PI, UP = V(0, 1, 0);
 /** hp 체력, tough 버티는 힘, r 둘레, tall 키, sp 빠르기, n 한 무리의 수, dmg 아픈 정도, keep 맴도는 거리, gait 걸음새, guard 앞을 막는다, again 한 번 되살아난다 */
@@ -62,7 +63,7 @@ export function createProwl(scene, on) {
   const reachOf = (h, x, z) => Math.hypot(h.pos.x - x, h.pos.z - z);
   function body(kind) {
     const key = kind[0] + kind[2], free = spare.get(key)?.pop(); if (free) return free; const G = build(kind), g = new THREE.Group(), tilt = new THREE.Group(), S = BEASTS[kind[0]], parts = [], part = (geo, at, line) => { const q = new THREE.Mesh(geo, mat); q.position.set(...at); q.castShadow = true; if (line) outline(q, line); tilt.add(q); parts.push(q); return q; };
-    part(G.body, [0, 0, 0], 0.016); const limbs = G.limbs.map(([geo, at, name]) => ({ q: part(geo, at, name === 'leg' || name === 'tent' || name === 'flame' ? 0 : 0.013), name, at })), back = strip('#1b1614', 0.7), bar = strip(S.elite ? '#ffb43a' : '#e8513a'); back.renderOrder = 6; bar.renderOrder = 7; back.position.y = bar.position.y = S.tall / S.size + 0.35; g.add(tilt, back, bar); g.scale.setScalar(S.size); scene.add(g); return { key, g, tilt, parts, limbs, back, bar };
+    part(G.body, [0, 0, 0], 0.016); const limbs = G.limbs.map(([geo, at, name]) => ({ q: part(geo, at, name === 'leg' || name === 'tent' || name === 'flame' ? 0 : 0.013), name, at })), back = strip('#1b1614', 0.7), bar = strip(S.elite ? '#ffb43a' : '#e8513a'); back.renderOrder = 6; bar.renderOrder = 7; back.position.y = bar.position.y = S.tall / S.size + 0.35; g.add(tilt, back, bar); g.scale.setScalar(S.size); scene.add(g); const B = { key, g, tilt, parts, limbs, back, bar, pup: null }; wear(B, kind, S).catch(() => {}); return B;
   }
   function beast(kind, c, x, z) {
     const S = BEASTS[kind[0]], B = body(kind), { g, tilt } = B; tilt.rotation.set(0, 0, 0); tilt.position.set(0, 0, 0); tilt.scale.setScalar(1); g.visible = true;
@@ -186,7 +187,7 @@ export function createProwl(scene, on) {
     call(kind, x, z, id = land) { land = id; const c = { i: -1, x, z, land: id, up: false, chief: false, prowl: true, mobs: [] }; for (let k = 0; k < BEASTS[kind[0]].n; k++) c.mobs.push(beast(kind, c, x + rnd(4, -4) * (k ? 1 : 0), z + rnd(4, -4) * (k ? 1 : 0))); herds.push(c); return c; },
     /** 이따금 가까운 어딘가에 나타난다. 마을, 산채, 싸움터 곁은 비켜 간다. */
     lure(hero, id) {
-      land = id; const sea = waterAt(hero.pos.x, hero.pos.z) - groundAt(hero.pos.x, hero.pos.z) > 8 && hero.pos.y < waterAt(hero.pos.x, hero.pos.z) + 12, run = Math.hypot(hero.vel.x, hero.vel.z) > 4 ? Math.atan2(hero.vel.x, hero.vel.z) : null;
+      if (land !== id) { land = id; stock(HERDS[id]); stock(SEAS); } const sea = waterAt(hero.pos.x, hero.pos.z) - groundAt(hero.pos.x, hero.pos.z) > 8 && hero.pos.y < waterAt(hero.pos.x, hero.pos.z) + 12, run = Math.hypot(hero.vel.x, hero.vel.z) > 4 ? Math.atan2(hero.vel.x, hero.vel.z) : null;
       for (let i = 0; i < 14; i++) { const a = run === null ? rnd(6.28) : run + rnd(1.1, -1.1), d = rnd(95, 62), x = hero.pos.x + Math.sin(a) * d, z = hero.pos.z + Math.cos(a) * d, y = groundAt(x, z), w = waterAt(x, z) - y; if (sea) { if (w > 7) return X.call(SEAS[Math.floor(Math.random() * (w > 12 ? SEAS.length : SHOAL))], x, z, id); continue; } if (w > 0.2 || on.quiet(x, z) || Math.abs(y - groundAt(hero.pos.x, hero.pos.z)) > 26 || Math.abs(groundAt(x + 3, z) - y) + Math.abs(groundAt(x, z + 3) - y) > 3.4) continue; const L = HERDS[id].filter((k) => hero.alt < 18 || k[0] === 'hawk' || k[0] === 'moth'); if (!L.length) return null; let kind = L[Math.floor(Math.random() * L.length)]; if ((BEASTS[kind[0]].elite && Math.random() < 0.35) || kind[1] === X.seen) kind = L[Math.floor(Math.random() * L.length)]; X.seen = kind[1]; return X.call(kind, x, z, id); } return null;
     },
     update(dt, t, hero, live, calm, id) {
@@ -245,7 +246,9 @@ export function createProwl(scene, on) {
     const S = m.S, T = m.tilt, st = m.state, w = Math.min(1, o.walk); m.g.visible = !o.hide; m.g.rotation.y = m.yaw + o.whirl; m.spinning = o.spin || o.flip; T.rotation.x = m.spinning ? -o.spin - o.flip : damp(Math.abs(T.rotation.x) > 2 ? 0 : T.rotation.x, -o.lean, 14, d || dt); T.rotation.z = damp(T.rotation.z, o.roll, 12, d || dt); m.stride = (m.stride ?? 0) + d * (heavy ? 5 : 6 + o.walk * 7);
     const flat = heavy || S.air || S.sea || S.gait === 'slither'; m.lift = damp(m.lift ?? 0, o.hop / S.size, 26, dt); T.position.y = (flat ? 0 : Math.abs(Math.sin(m.stride)) * 0.09 * w) + m.lift - o.sink * (S.tall / S.size + 0.4) + (m.spinning ? S.tall / S.size * 0.5 * (1 - Math.cos(m.spinning)) * 0.9 : 0); if (S.low && S.air) T.position.y += Math.sin(t * 2.4 + m.seed) * 0.16; if (S.gait === 'waddle') T.rotation.z += Math.sin(m.stride) * 0.13 * w;
     if (st !== 'die') { const q = o.squash + o.pulse * 0.16; m.sq = damp(m.sq ?? 0, q, 18, dt); const k = 1 - 0.28 * o.curl; T.scale.set((1 + m.sq * 0.6) * k, (1 - m.sq) * k, (1 + m.sq * 0.6) * k); }
+    const pup = m.B.pup; if (pup) pup.drive(m, o, st === 'die' ? dt : d, t, w);
     m.B.limbs.forEach(({ q, name, at }, i) => {
+      if (pup && !q.visible && name !== 'tongue') return;
       if (name === 'leg') { q.rotation.x = Math.sin(m.stride + (heavy ? i * PI : i < 2 ? i * 0.6 : PI + i * 0.6)) * 0.75 * w + (o.leap ? (i < 2 ? 0.9 : -0.9) : 0) + (o.paw && i < 2 ? (i ? o.paw : -o.paw) * 0.5 + 0.7 : 0); if (S.gait === 'side') { q.rotation.z = Math.sin(m.stride * 1.6 + i * 1.1) * 0.35 * w; q.rotation.x = Math.sin(m.stride * 1.6 + i) * 0.2 * w; } }
       else if (name === 'arm') { q.rotation.x = damp(q.rotation.x, o.arm + Math.sin(m.stride + i * PI) * 0.35 * w, 20, d); } else if (name === 'tail') q.rotation.set(Math.sin(t * 2.1 + m.seed + i) * 0.15 + (S.sea ? o.pulse * 0.5 : 0), Math.sin(t * 2.6 + m.seed) * 0.4, 0); else if (name === 'fin') q.rotation.y = Math.sin(t * (5 + o.walk * 6)) * 0.5; else if (name === 'wingL' || name === 'wingR') { const f = o.glide ? 0.55 : Math.sin(t * o.beat * (S.low ? 1.7 : 1) + m.seed) * (S.low ? 0.8 : 0.55) + 0.12; q.rotation.z = name === 'wingR' ? f : -f; }
       else if (name === 'jaw') q.rotation.x = damp(q.rotation.x, -0.05 - o.mouth * 0.62, 20, dt); else if (name === 'pincer') { const s = Math.sign(at[0]); q.rotation.y = damp(q.rotation.y, s * o.pinch * -0.55, 20, dt); q.rotation.x = damp(q.rotation.x, 0.45 * o.pinch, 18, dt); } else if (name === 'sting') q.rotation.x = damp(q.rotation.x, -o.sting + Math.sin(t * 2 + m.seed) * 0.05, 24, dt);
@@ -253,7 +256,7 @@ export function createProwl(scene, on) {
       else if (name === 'flame') { q.scale.set(1, 0.8 + 0.5 * Math.abs(Math.sin(t * 7 + i * 1.7)), 1); q.rotation.set(Math.sin(t * 5 + i) * 0.2, 0, Math.cos(t * 6 + i * 2) * 0.2); } else if (name === 'orb') { const a = t * 2.2 + i * 2.09, r = 0.95; q.position.set(Math.cos(a) * r, 0.8 + Math.sin(t * 3 + i) * 0.25, Math.sin(a) * r); }
       else if (name === 'tent') { const a = Math.atan2(at[0], -at[2]), u = Math.sin(t * (o.flail ? 9 : 1.8) + i * 1.3) * (o.flail ? 0.55 : 0.2) + o.pulse * 0.5; q.rotation.set(-u * Math.cos(a), 0, -u * Math.sin(a)); const front = o.stretch && Math.abs(wrap(a)) < 0.9 ? 1 + o.stretch * 4.5 : 1; q.scale.setScalar(front > 1 ? 1 : 1); q.scale.z = front; }
     });
-    const k = m.flash > 0 ? hot : mat; if (m.B.parts[0].material !== k) for (const q of m.B.parts) q.material = k; const hurt = m.alive && m.hp < m.max && !m.sunk; m.B.bar.visible = m.B.back.visible = hurt; if (hurt) { const q = S.elite ? 1.5 : 1.1, f = m.hp / m.max; m.B.back.scale.set(q + 0.06, 0.15, 1); m.B.bar.scale.set(q * f, 0.09, 1); m.B.bar.center.set(0.5 / Math.max(f, 0.02), 0.5); }
+    pup?.flash(m.flash > 0); const k = m.flash > 0 ? hot : mat; if (m.B.parts[0].material !== k) for (const q of m.B.parts) q.material = k; const hurt = m.alive && m.hp < m.max && !m.sunk; m.B.bar.visible = m.B.back.visible = hurt; if (hurt) { const q = S.elite ? 1.5 : 1.1, f = m.hp / m.max; m.B.back.scale.set(q + 0.06, 0.15, 1); m.B.bar.scale.set(q * f, 0.09, 1); m.B.bar.center.set(0.5 / Math.max(f, 0.02), 0.5); }
   }
   return X;
 }
