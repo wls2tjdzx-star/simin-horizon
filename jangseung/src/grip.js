@@ -9,7 +9,7 @@ export function createGrip(scene, on) {
   const { hero, fx, sound } = on, root = new THREE.Group(); scene.add(root); root.visible = false; const v = () => new THREE.Vector3(), P = v(), D = v(); let held = null, shot = null, look = 0, near = null;
   const ring = new THREE.Mesh(new THREE.TorusGeometry(1, 0.035, 6, 40), new THREE.MeshBasicMaterial({ color: '#9fe9ff', transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false })); ring.visible = false; scene.add(ring);
   /** 들 수 있나. 한 손에는 사람 키만 한 것, 각성하면 집채만 한 것까지. */
-  const fits = (it) => !it.shard && !it.hall && it.kind !== 'st' && it.kind !== 'cp' && it.kind !== 'gl' && (hero.mad > 0 ? it.name !== '금당' && it.name !== '산문' : it.tree || (it.S ? it.r < 2.7 && it.h < 9.5 : !it.big && it.name !== '석탑'));
+  const fits = (it) => !it.fixed && !it.shard && !it.hall && it.kind !== 'st' && it.kind !== 'cp' && it.kind !== 'gl' && (hero.mad > 0 ? it.name !== '금당' && it.name !== '산문' : it.tree || (it.S ? it.r < 2.7 && it.h < 9.5 : !it.big && it.name !== '석탑'));
   /** 보는 쪽에서 가장 잡기 좋은 것. 졸개가 코앞이면 졸개부터. */
   const seek = (yaw) => {
     const fx_ = -Math.sin(yaw), fz = -Math.cos(yaw); let best = null, low = 1e9; const look_ = (x, y, z, r, what, bias) => { const dx = x - hero.pos.x, dz = z - hero.pos.z, d = Math.hypot(dx, dz), far = Math.max(0, d - r), c = d < 0.1 ? 1 : (dx * fx_ + dz * fz) / d; if (far > 13 || Math.abs(y - hero.pos.y) > 9 || c < 0.1 && far > 3) return; const s = far * (1.9 - c) + bias; if (s < low) { low = s; best = what; } };

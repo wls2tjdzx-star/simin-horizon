@@ -9,7 +9,7 @@ const HAZE = '#e9d3ad';
 export const MARKS = 6;
 
 export function createWorld(scene, Q) {
-  const r = seeded(7), uTime = { value: 0 }, uFocus = { value: new THREE.Vector3() }, uHaze = { value: new THREE.Color(HAZE) }, uRage = { value: 0 }, uFog = { value: new THREE.Vector2(40, 520) }, uDeep = { value: 0 }, uStorm = { value: new THREE.Vector3(1.02, 0.62, 0.55) }, dry = new THREE.Color(HAZE), wetC = new THREE.Color();
+  const r = seeded(7), uTime = { value: 0 }, uBare = { value: new THREE.Vector3() }, uFocus = { value: new THREE.Vector3() }, uHaze = { value: new THREE.Color(HAZE) }, uRage = { value: 0 }, uFog = { value: new THREE.Vector2(40, 520) }, uDeep = { value: 0 }, uStorm = { value: new THREE.Vector3(1.02, 0.62, 0.55) }, dry = new THREE.Color(HAZE), wetC = new THREE.Color();
   scene.fog = new THREE.Fog(HAZE, 40, 520); scene.background = new THREE.Color(HAZE);
 
   // ---- 빛 ----
@@ -122,9 +122,9 @@ export function createWorld(scene, Q) {
     const spots = new Float32Array(Q.grass * 4); for (let i = 0; i < Q.grass; i++) spots.set([r() * S, r() * S, r() * 6.28, r()], i * 4);
     g.setAttribute('spot', new THREE.InstancedBufferAttribute(spots, 4)); g.instanceCount = Q.grass;
     const m = new THREE.Mesh(g, new THREE.ShaderMaterial({
-      side: THREE.DoubleSide, uniforms: { uTime, uFocus, uHaze, uMarks, uCam, uGust, uFog, uTip, uTip2, uPlume, uLow, uSize, uSky: uLand.uSky, uSeed: uLand.uSeed, uDent: { value: dents }, uWide: { value: wideMap }, uOrg, S: { value: S } },
+      side: THREE.DoubleSide, uniforms: { uTime, uFocus, uHaze, uBare, uMarks, uCam, uGust, uFog, uTip, uTip2, uPlume, uLow, uSize, uSky: uLand.uSky, uSeed: uLand.uSeed, uDent: { value: dents }, uWide: { value: wideMap }, uOrg, S: { value: S } },
       vertexShader: `
-        attribute vec4 spot; attribute float up, kind; uniform float uTime, S; uniform vec3 uFocus, uCam, uTip, uTip2, uPlume, uLow; uniform float uSize; ${CLOUD_GLSL} uniform vec4 uMarks[${MARKS}], uGust; varying vec3 vc; varying float vd;
+        attribute vec4 spot; attribute float up, kind; uniform float uTime, S; uniform vec3 uBare, uFocus, uCam, uTip, uTip2, uPlume, uLow; uniform float uSize; ${CLOUD_GLSL} uniform vec4 uMarks[${MARKS}], uGust; varying vec3 vc; varying float vd;
         float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
         float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
         ${GROUND_GLSL}
@@ -135,7 +135,7 @@ export function createWorld(scene, Q) {
           float size = (0.62 + 0.75 * n(ga * 0.07 + 4.0) + 0.3 * spot.w) * (1.0 - bare) * smoothstep(S * 0.5, S * 0.4, d) * smoothstep(1.6, 3.6, distance(at, uCam.xz));
           size *= mix(0.72, 1.25, smoothstep(26.0, 58.0, r)) * mix(1.0, 0.78, smoothstep(62.0, 80.0, r)) * uSize * step(dentAt(at).a, r < 124.0 ? 0.02 : 2.0); if (r > 116.0) { float y = wideAt(at); vec2 sl = vec2(wideAt(at + vec2(2.0, 0.0)) - y, wideAt(at + vec2(0.0, 2.0)) - y); vec4 wq = wideQ(at); size *= (1.0 - 0.96 * clamp(max(wq.b, wq.a) * 1.6, 0.0, 1.0)) * smoothstep(1.3, 0.7, length(sl)) * smoothstep(132.0, 104.0, y) * mix(1.0, smoothstep(1.4, 3.0, y), smoothstep(150.0, 190.0, r)) * (1.0 - 0.93 * smoothstep(0.25, 0.8, wornAt(at) + 0.25 * n(ga * 0.6) - 0.12)); }
           float red = 0.0; for (int i = 0; i < ${MARKS}; i++) if (uMarks[i].z > 0.0) red = max(red, uMarks[i].w * smoothstep(uMarks[i].z + 0.4, uMarks[i].z - 0.4, distance(at, uMarks[i].xy)));
-          size *= (1.0 - 0.45 * red) * (1.0 - 0.95 * dentAt(at).g);
+          size *= smoothstep(uBare.z - 0.6, uBare.z + 0.9, distance(at, uBare.xy)); size *= (1.0 - 0.45 * red) * (1.0 - 0.95 * dentAt(at).g);
           float c = cos(spot.z), s = sin(spot.z); vec3 p = vec3(position.x * c - position.z * s, position.y, position.x * s + position.z * c) * size;
           float wave = n(ga * 0.085 - vec2(uTime * 0.9, uTime * 0.35)); vec2 bend = vec2(0.55, 0.2) * (wave * 1.25 - 0.2 + 0.09 * sin(uTime * 5.0 + spot.z * 9.0));
           vec2 away = at - uFocus.xz; bend += normalize(away + 0.001) * 0.9 * smoothstep(1.5, 0.2, d) * step(uFocus.y - groundAt(uFocus.xz), 0.9);
@@ -192,7 +192,7 @@ export function createWorld(scene, Q) {
     hide: 0,
     heal() { torn = null; const all_ = mendAll(); if (all_.length) { const by = new Map(); for (const [X, Z] of all_) { const k = `${Math.floor(X / 64)}|${Math.floor(Z / 64)}`, b = by.get(k); if (b) { b[0] = Math.min(b[0], X - 4); b[1] = Math.min(b[1], Z - 4); b[2] = Math.max(b[2], X + 4); b[3] = Math.max(b[3], Z + 4); } else by.set(k, [X - 4, Z - 4, X + 4, Z + 4]); } for (const b of by.values()) patch(b); } clearDents(); for (const T of tiles) if (T.hurt) { mend(T, 0, 0, 999); T.hurt = false; } },
     /** 땅을 훑고 지나가는 바람 고리. */
-    gust: { at: 99, x: 0, z: 0, power: 0 },
+    bare: uBare.value, gust: { at: 99, x: 0, z: 0, power: 0 },
     update(t, dt, focus, cam, foe = focus) {
       if (this.inner) {
         // 땅 밑과 하늘 위: 그 세계의 빛깔만 입힌다. dark는 어둑시니가 삼킨 만큼.
