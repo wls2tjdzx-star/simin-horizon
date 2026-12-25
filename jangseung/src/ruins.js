@@ -1,7 +1,7 @@
 // 부서지는 것들: 석탑, 돌담, 장독, 정자, 돌등, 소나무, 바위, 산문. 조각마다 따로 튀어 구르고, 새 판이 열리면 제자리로 돌아온다.
 import { leafy, crown, bole, shadeOf, LEAF } from './grove.js';
 import * as THREE from '../vendor/three.module.min.js';
-import { ARENA, waterAt, seeded, noise, groundOf, clamp, smooth, rnd, toon, shape, stone, plots } from './util.js';
+import { ARENA, waterAt, seeded, noise, groundOf, clamp, smooth, rnd, toon, shape, stone, plots, pack } from './util.js';
 import { foxIdol, foxThrone } from './idols.js';
 import { PLAN, SPREAD, landAt, ORG } from './wilds.js';
 
@@ -26,7 +26,7 @@ export function* createRuins(root, Q, on, land) {
   const fuse = (g, pieces) => {
     const by = new Map(), back = new THREE.Matrix4(), M = new THREE.Matrix4(); g.updateMatrixWorld(true); back.copy(g.matrixWorld).invert();
     g.traverse((m) => { if (!m.isMesh) return; const q = by.get(m.material) ?? { parts: [], cast: false }; q.cast ||= m.castShadow; const f = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone(); f.applyMatrix4(M.multiplyMatrices(back, m.matrixWorld)); q.parts.push(f); by.set(m.material, q); });
-    const whole = new THREE.Group(); for (const [mat, q] of by) { const out = new THREE.BufferGeometry(); for (const n of mat.vertexColors ? ['position', 'normal', 'color'] : ['position', 'normal']) { const all = new Float32Array(q.parts.reduce((a, f) => a + f.attributes[n].array.length, 0)); let at = 0; for (const f of q.parts) { all.set(f.attributes[n].array, at); at += f.attributes[n].array.length; } out.setAttribute(n, new THREE.BufferAttribute(all, 3)); } const m = new THREE.Mesh(out, mat); m.castShadow = q.cast; whole.add(m); }
+    const whole = new THREE.Group(); for (const [mat, q] of by) { const out = new THREE.BufferGeometry(); for (const n of mat.vertexColors ? ['position', 'normal', 'color'] : ['position', 'normal']) { const all = new Float32Array(q.parts.reduce((a, f) => a + f.attributes[n].array.length, 0)); let at = 0; for (const f of q.parts) { all.set(f.attributes[n].array, at); at += f.attributes[n].array.length; } out.setAttribute(n, new THREE.BufferAttribute(all, 3)); } const m = new THREE.Mesh(pack(out), mat); m.castShadow = q.cast; whole.add(m); }
     g.add(whole); for (const p of pieces) p.m.visible = false; return whole;
   };
 

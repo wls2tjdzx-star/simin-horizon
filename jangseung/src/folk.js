@@ -2,7 +2,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { face, HAIR, HATS, beard, hand, jacket, sleeve, skirt, trouser, shoe_, sew } from './people.js';
 import { loft, many } from './bestiary.js';
-import { clamp, damp, wrap, yawTo, rnd, groundAt, waterAt, toon, outline } from './util.js';
+import { clamp, damp, wrap, yawTo, rnd, groundAt, waterAt, toon, outline, pack } from './util.js';
 import { createHero } from './hero.js';
 import { finery, hue, dusk, SQUIRE } from './finery.js';
 import { menace } from './menace.js';
@@ -98,7 +98,7 @@ let EMBER = null; const TINT = new THREE.Color(), sin = Math.sin, cos = Math.cos
 /** 여러 덩어리를 색칠해 한 덩어리로 굳힌다. */
 export function fuse(list) {
   const pos = [], nor = [], col = []; for (const [geo, color, at = [0, 0, 0], rot = [0, 0, 0]] of list) { const g = geo.index ? geo.toNonIndexed() : geo; g.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(...at), new THREE.Quaternion().setFromEuler(new THREE.Euler(...rot)), new THREE.Vector3(1, 1, 1))); TINT.set(color); pos.push(...g.attributes.position.array); nor.push(...g.attributes.normal.array); for (let i = 0; i < g.attributes.position.count; i++) col.push(TINT.r, TINT.g, TINT.b); }
-  const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); o.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); o.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); return o;
+  const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); o.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); o.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); return pack(o);
 }
 export const cyl = (a, b, h, n = 10) => new THREE.CylinderGeometry(a, b, h, n), ball = (r, x = 1, y = 1, z = 1) => new THREE.SphereGeometry(r, 12, 9).scale(x, y, z), box = (...s) => new THREE.BoxGeometry(...s);
 

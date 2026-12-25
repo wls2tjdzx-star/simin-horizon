@@ -42,15 +42,17 @@ export const POND = { x: 0, z: 0, r: 1, d: 1, water: -0.42 }, TOMBS = [], YARDS 
 const DN = 256, DS = 256, px = new Uint8Array(DN * DN * 4), STEP = DS / DN;
 export const uLand = { uSeed: { value: 0 }, uPool: { value: new THREE.Vector4() }, uSky: { value: new THREE.Vector4(0, 0, 0, 0) }, uRim: { value: new THREE.Color('#ffd9a0') } };
 /** 그 지역 싸움터의 타고난 땅 그림. 한 번 그리면 간직한다. */
-const drawn = {}, plot = (id) => {
-  if (drawn[id]) return drawn[id]; const L = LANDS[id], P = L.pond, out = drawn[id] = new Uint8Array(DN * DN * 4);
-  for (let j = 0; j < DN; j++) for (let i = 0; i < DN; i++) {
+const drawn = {}, plot = (id) => { if (!drawn[id]) for (const _ of plotting(id)); return drawn[id]; };
+/** 같은 그림을 줄마다 쉬어 가며 그린다. */
+export function* plotting(id) {
+  if (drawn[id]) return; const L = LANDS[id], P = L.pond, out = new Uint8Array(DN * DN * 4);
+  for (let j = 0; j < DN; j++, yield) for (let i = 0; i < DN; i++) {
     const x = (i + 0.5) * STEP - DS / 2, z = (j + 0.5) * STEP - DS / 2, k = (j * DN + i) * 4, w = 2.5 * (noise(x * 0.16, z * 0.16) - 0.5), p = (Math.hypot(x - P.x, z - P.z) + w) / P.r; let up = 0, bare = smooth(1 + 7 / P.r, 1.06, p), dry = 1;
     for (const [a, b, r, h] of L.tombs) up = Math.max(up, h * smooth(1, 0.12, Math.hypot(x - a, z - b) / r)); for (const [a, b, r] of L.yards) bare = Math.max(bare, 0.75 * smooth(1.1, 0.7, (Math.hypot(x - a, z - b) + w * 2) / r));
     for (const [a, b, r] of L.isles) dry = Math.min(dry, smooth(r - 1, r + 7, Math.hypot(x - a, z - b) + w));
     const rim = clamp((1.02 - p) * P.r / Math.min(P.r * 0.5, 20)); out[k] = 128; out[k + 1] = Math.round(bare * 255); out[k + 2] = Math.round(up * 32); out[k + 3] = Math.round(16 * P.d * dry * rim * rim * (3 - 2 * rim) * (0.86 + 0.14 * noise(x * 0.09, z * 0.09, 3)));
-  } return out;
-};
+  } drawn[id] = out;
+}
 /** 원점을 그 지역으로 옮긴다. */
 export function setLand(id) {
   land = LANDS[id]; Object.assign(POND, land.pond); TOMBS.splice(0, 99, ...land.tombs); YARDS.splice(0, 99, ...land.yards); uLand.uSeed.value = land.seed; frame(id); uLand.uSky.value.z = uOrg.value.x; uLand.uSky.value.w = uOrg.value.y; uLand.uPool.value.set(POND.x, POND.z, POND.r * 1.08, POND.water);
@@ -151,31 +153,45 @@ const inks = new Map();
 export function ink(width) {
   if (!inks.has(width)) {
     const m = new THREE.MeshBasicMaterial({ color: '#17191d', side: THREE.BackSide });
-    m.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', `vec3 transformed = position + normalize(normal) * ${width.toFixed(4)};`); };
-    m.customProgramCacheKey = () => `ink${width}`;
+    m.onBeforeCompile = (s) => { s.uniforms.uInk = { value: width }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uInk;').replace('#include <begin_vertex>', 'vec3 transformed = position + normalize(normal) * uInk;'); };
+    m.customProgramCacheKey = () => 'ink'; /* (굵기만 다른 것은 한 셰이더를 함께 쓴다) */
     inks.set(width, m);
   }
   return inks.get(width);
 }
 
+/** 폰에서는 먹선을 성기게 두른다. */
+export const LITE = { on: false };
+/** 정수 n개짜리 열쇠를 세는 빠른 표: 같은 열쇠면 처음 번호를, 새것이면 -1을 돌려준다. */
+function table(size, n) {
+  let cap = 16; while (cap < size * 2) cap *= 2; const slot = new Int32Array(cap).fill(-1), keys = new Int32Array(size * n);
+  return (key, id) => { let q = 17; for (let i = 0; i < n; i++) q = Math.imul(q ^ key[i], 0x9e3779b1) ^ (q >>> 13); q = (q ^ (q >>> 16)) & (cap - 1);
+    for (;; q = (q + 1) & (cap - 1)) { const o = slot[q]; if (o < 0) { slot[q] = id; for (let i = 0; i < n; i++) keys[id * n + i] = key[i]; return -1; } let same = true; for (let i = 0; i < n && same; i++) same = keys[o * n + i] === key[i]; if (same) return o; } };
+}
 /** 같은 자리의 꼭짓점을 하나로 묶는다. 틈 없이 우그러뜨리고 먹선을 두르려면 있어야 한다. */
-export function weld(geo) {
-  const g = geo.index ? geo.toNonIndexed() : geo, p = g.attributes.position, at = new Map(), pos = [], idx = [];
+export function weld(geo, step = 0.002) {
+  const p = geo.attributes.position, I = geo.index, N = I ? I.count : p.count, pos = [], idx = [], find = table(N, 3), key = [0, 0, 0], k = 1 / step;
   const skip = geo.userData.skip ?? []; // (얼굴에 그린 눈과 입에는 먹선을 두르지 않는다)
-  for (let i = 0; i < p.count; i++) {
-    if (skip.some(([a, b]) => i >= a && i < b)) continue;
-    const k = `${Math.round(p.getX(i) * 500)},${Math.round(p.getY(i) * 500)},${Math.round(p.getZ(i) * 500)}`;
-    if (!at.has(k)) { at.set(k, pos.length / 3); pos.push(p.getX(i), p.getY(i), p.getZ(i)); }
-    idx.push(at.get(k));
+  for (let j = 0; j < N; j++) {
+    if (skip.length && skip.some(([a, b]) => j >= a && j < b)) continue; const i = I ? I.getX(j) : j;
+    key[0] = Math.round(p.getX(i) * k); key[1] = Math.round(p.getY(i) * k); key[2] = Math.round(p.getZ(i) * k);
+    const n = pos.length / 3, o = find(key, n); if (o < 0) { pos.push(p.getX(i), p.getY(i), p.getZ(i)); idx.push(n); } else idx.push(o);
   }
   const out = [];
   for (let i = 0; i < idx.length; i += 3) if (idx[i] !== idx[i + 1] && idx[i + 1] !== idx[i + 2] && idx[i] !== idx[i + 2]) out.push(idx[i], idx[i + 1], idx[i + 2]);
   const w = new THREE.BufferGeometry(); w.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); w.setIndex(out); w.computeVertexNormals();
   return w;
 }
+/** 모든 값이 똑같은 꼭짓점을 함께 쓰게 한다. 모습은 그대로, 폰이 셈할 꼭짓점은 몇 배 준다. */
+export function pack(geo) {
+  const P = geo.attributes.position; if (geo.index || P.count < 300) return geo; const names = Object.keys(geo.attributes), A = names.map((n) => geo.attributes[n]), W = A.reduce((a, q) => a + q.itemSize, 0), key = new Array(W), find = table(P.count, W), take = [], idx = [];
+  for (let i = 0; i < P.count; i++) { let c = 0; for (const q of A) for (let j = 0; j < q.itemSize; j++) key[c++] = Math.round(q.array[i * q.itemSize + j] * (q === P ? 8192 : 512)); const o = find(key, take.length); if (o < 0) { idx.push(take.length); take.push(i); } else idx.push(o); }
+  if (take.length > P.count * 0.8) return geo;
+  names.forEach((n, k) => { const q = A[k], z = q.itemSize, to = new Float32Array(take.length * z); take.forEach((i, t) => { for (let j = 0; j < z; j++) to[t * z + j] = q.array[i * z + j]; }); geo.setAttribute(n, new THREE.BufferAttribute(to, z)); }); geo.setIndex(idx); return geo;
+}
 
 export function outline(mesh, width, geo = null) {
-  const line = new THREE.Mesh(geo ?? weld(mesh.geometry), ink(width)); mesh.add(line); return line;
+  const line = new THREE.Mesh(geo ?? weld(mesh.geometry, LITE.on ? Math.max(0.002, width * 0.6) : 0.002), ink(width)); mesh.add(line); return line;
 }
 
 export function shape(geo, mat, into, { at = [0, 0, 0], rot = [0, 0, 0], line = 0, cast = true } = {}) {

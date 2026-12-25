@@ -1,5 +1,6 @@
 // 떠도는 짐승과 요괴의 몸: 뼈대를 따라 살을 붙인 몸통에, 등과 배의 빛깔이 번지고 무늬가 앉는다. 움직이는 곳(다리, 날개, 꼬리, 마디)은 따로 떼어 둔다.
 import * as THREE from '../vendor/three.module.min.js';
+import { pack } from './util.js';
 
 const PI = Math.PI, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 export const cone = (r, h, n = 5) => new THREE.ConeGeometry(r, h, n), ball = (r, x = 1, y = 1, z = 1, a = 10, b = 7) => new THREE.SphereGeometry(r, a, b).scale(x, y, z), bit = (r, x = 1, y = 1, z = 1) => ball(r, x, y, z, 7, 5), cyl = (a, b, h, n = 8) => new THREE.CylinderGeometry(a, b, h, n), box = (...s) => new THREE.BoxGeometry(...s), rock = (r, x = 1, y = 1, z = 1) => new THREE.DodecahedronGeometry(r, 0).scale(x, y, z);
@@ -25,7 +26,7 @@ export function meld(list) {
     const g = geo.index ? geo.toNonIndexed() : geo.clone(); g.applyMatrix4(new THREE.Matrix4().compose(V(...at), new THREE.Quaternion().setFromEuler(new THREE.Euler(...rot)), V(1, 1, 1))); const p = g.attributes.position, q = g.attributes.normal, f = typeof color === 'function'; if (!f) CO.set(color);
     for (let i = 0; i < p.count; i++) { P.fromBufferAttribute(p, i); N.fromBufferAttribute(q, i); if (f) color(P, N, CO); pos.push(P.x, P.y, P.z); nor.push(N.x, N.y, N.z); col.push(CO.r, CO.g, CO.b); }
   }
-  const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); o.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); o.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); return o;
+  const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); o.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); o.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); return pack(o);
 }
 const sm = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
 /** 등은 a, 배는 b. mark(자리)가 0보다 크면 그만큼 c가 앉는다. */
