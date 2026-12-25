@@ -12,7 +12,8 @@ const SONGS=[
   tune:'6--6-87-6--- 5--5-65----- 6-69-87-6-5- 6-----8-7-6- a--a-98-7-6- 9-87-68-7--- 6-8-9-8-76-5 6-----5-----'},
  {name:'휘모리',sub:4,scale:[0,3,5,8,10],root:123.47,shake:0,bend:4,jang:['D...T.T.K.T.K...','D.TTK.T.KTT.K.TT'],kk:'x.xxx.x.x.xxx.x.',buk:'x...x...x.x.x...',drone:[0,5],
   tune:'7---7-8-7-6-5--- 5-6-7-7-8-7-6--- 7---a-9-8-9-7--- 8-7-6-5-7------- a---a-b-a-9-8--- 9-9-8-7-8---7--- 7-8-9-8-7-6-5-6- 7-------7-6-5-6-'}].map(s=>({...s,tune:s.tune.replace(/ /g,'')}));
-const note=d=>{const s=SONGS[song],n=s.scale.length;return s.root*2**((s.scale[((d%n)+n)%n]+12*Math.floor(d/n))/12)};
+const ACC={scale:[0,2,4,7,9]};
+const note=d=>{if(ac&&ac.currentTime<ariEnd)return doh()/2*2**((ACC.scale[((d%5)+5)%5]+12*Math.floor(d/5))/12);const s=SONGS[song],n=s.scale.length;return s.root*2**((s.scale[((d%n)+n)%n]+12*Math.floor(d/n))/12)};
 function make(name,dur,f){const n=Math.ceil(ac.sampleRate*dur),b=ac.createBuffer(1,n,ac.sampleRate),d=b.getChannelData(0);let pk=0;for(let i=0;i<n;i++){d[i]=f(i/ac.sampleRate,i);pk=Math.max(pk,Math.abs(d[i]))}const e=Math.min(n,400);for(let i=0;i<n;i++)d[i]*=.9/pk*(i>n-e?(n-i)/e:1);bank[name]=b}
 const modes=(t,list)=>{let s=0;for(const [f,a,k] of list)s+=Math.sin(TAU*f*t)*a*Math.exp(-t*k);return s};
 function setup(ctx){ac=ctx;bank={};strings={};
@@ -33,12 +34,16 @@ function setup(ctx){ac=ctx;bank={};strings={};
   for(let v=0;v<3;v++){const p=Array.from({length:13},()=>[R(1500,7200),R(.2,.8),R(16,48),R(0,.13)]);make('break'+v,.55,t=>{let s=R(-1,1)*.75*Math.exp(-t*42);for(const [f,a,k,d] of p)if(t>d)s+=Math.sin(TAU*f*(t-d))*a*Math.exp(-(t-d)*k)*.5;return s})}
   make('hit',.24,t=>{const p=sweep(t,300,74,42);y+=.35*(R(-1,1)-y);return Math.tanh(2.4*Math.sin(p)*Math.exp(-t*17))+y*1.3*Math.exp(-t*48)});
   make('crit',.42,t=>{const p=sweep(t,420,58,30);y+=.5*(R(-1,1)-y);return Math.tanh(3*Math.sin(p)*Math.exp(-t*10))+y*1.2*Math.exp(-t*32)+.25*modes(t,[[1480,1,18],[2217,.7,22]])});
+  make('slice',.26,t=>{y+=.75*(R(-1,1)-y);z+=.12*(y-z);return (y-z)*1.2*Math.exp(-t*20)*Math.min(1,t/.006)+modes(t,[[2650,.3,26],[3980,.2,30],[5400,.13,38]])});
+  make('thud',.5,t=>{const p=sweep(t,205,41,24);return Math.tanh(3.2*Math.sin(p)*Math.exp(-t*8.5))+R(-1,1)*.55*Math.exp(-t*170)});
+  make('chip',.13,t=>modes(t,[[2100,.8,48],[3370,.6,60],[5150,.4,75]])+R(-1,1)*.6*Math.exp(-t*140));
   make('boom',1.5,t=>{const p=sweep(t,115,33,9);y+=(.05+.4*Math.exp(-t*9))*(R(-1,1)-y);return Math.tanh(2.2*Math.sin(p)*Math.exp(-t*3.6))+y*2.4*Math.exp(-t*4.2)});
   make('whoosh',.3,t=>{const e=Math.sin(Math.PI*t/.3)**2,k=.06+.4*e;y+=k*(R(-1,1)-y);z+=.03*(y-z);return (y-z)*e});
   make('hurt',.4,t=>{const p=sweep(t,190,48,14);y+=.18*(R(-1,1)-y);return Math.tanh(3*(Math.sin(p)+.5*Math.sin(p*1.06))*Math.exp(-t*9))+y*1.4*Math.exp(-t*18)});
   make('air',1,()=>{y+=.4*(R(-1,1)-y);return y});step=0}
 function live(){if(ac){if(ac.state!=='running')ac.resume();return}const C=window.AudioContext||window.webkitAudioContext;if(C)try{setup(new C())}catch(e){ac=null}}
-function chain(src,o){const g=ac.createGain();g.gain.value=o.vol;let n=g;if(o.pan&&ac.createStereoPanner){n=ac.createStereoPanner();n.pan.value=Math.max(-.8,Math.min(.8,o.pan));g.connect(n)}src.connect(g);n.connect(o.music?mus:sfx);if(o.rev){const s=ac.createGain();s.gain.value=o.rev;n.connect(s);s.connect(rev)}return g}
+let ari=null,ariNow=null,ariEnd=0; // 합주 때만 쓰는 통로. 끊어야 할 때 한 번에 줄인다
+function chain(src,o){const g=ac.createGain();g.gain.value=o.vol;let n=g;if(o.pan&&ac.createStereoPanner){n=ac.createStereoPanner();n.pan.value=Math.max(-.8,Math.min(.8,o.pan));g.connect(n)}src.connect(g);n.connect(ari||(o.music?mus:sfx));if(o.rev&&!ari){const s=ac.createGain();s.gain.value=o.rev;n.connect(s);s.connect(rev)}return g}
 function play(name,o={}){if(!ac)return;o={at:0,vol:.5,rate:1,rev:.12,...o};const t=ac.currentTime+o.at;
   if(!o.music){if(t-(last[name]??-9)<.035)return;last[name]=t}const s=ac.createBufferSource();s.buffer=bank[name];s.playbackRate.value=o.rate*(o.music?1:R(.94,1.06));chain(s,o);s.start(t);
   if(o.duck){const g=mus.gain;g.cancelScheduledValues(t);g.setTargetAtTime(.62*(1-o.duck),t,.008);g.setTargetAtTime(.62,t+.13,.16)}}
@@ -73,10 +78,26 @@ function pulse(at0,n,beat,lv,fight){const s=SONGS[song],len=s.sub*4,k=n%len,bar=
     if(fight&&(lv||song===2))bow('hae',at,f,du,.085,{shake,bend,from:from||f,pan:.22});
     if((fight&&lv>1&&m>1)||(!fight&&m>1))flute(at,note(d+(fight?5:0)),du*.92,fight?.045:.075,{music:M,pan:.05});
     if(fight&&lv>2)bow('tae',at,note(d+5),du*.95,.04,{shake,bend:bend?note(d+4):0,from:from?from*2:0,pan:-.3});from=bend||f}}
-function tick(bt,beat,lv,fight){const q=beat/SONGS[song].sub;if(!ac||ac.state!=='running'){step=Math.ceil(bt/q);return}if(step*q<bt-.3)step=Math.ceil(bt/q);while(step*q<bt+.13){pulse(Math.max(0,step*q-bt),step,beat,lv,fight);step++}}
-return {live,note,play,pluck,flute,tick,suspend:()=>ac?.suspend(),
+/* 아리랑(전래 민요, 본조아리랑 가락). 세마치장단 9/8, [도에서의 반음, 소박 길이]. 0절은 후렴, 1절은 메기는 소리 */
+const TAIL=[[0,5],[2,1],[0,2],[2,1], [4,2],[2,1],[0,2],[-3,1],[-5,2],[-3,1], [0,5],[2,1],[0,3], [0,9]];
+const ARI=[[[-5,5],[-3,1],[-5,2],[-3,1], [0,5],[2,1],[0,2],[2,1], [4,2],[2,1],[4,2],[0,1],[-3,2],[-5,1], [-5,5],[-3,1],[-5,2],[-3,1],...TAIL],
+ [[7,6],[7,3], [7,3],[4,5],[2,1], [4,2],[2,1],[4,2],[0,1],[-3,2],[-5,1], [-5,5],[-3,1],[-5,2],[-3,1],...TAIL]];
+const doh=()=>[293.66,261.63,277.18][song];
+function arirang(verse,bar){if(!ac)return;const q=bar/9,t0=.05,D=doh();ariEnd=0;ari=ac.createGain();ari.gain.value=.56;ari.connect(low);const s=ac.createGain();s.gain.value=.3;ari.connect(s);s.connect(rev);ariNow=ari;
+  try{let n=0,prev=0;for(const [d,m] of ARI[verse%2]){const f=D*2**(d/12),at=t0+n*q,du=m*q,big=n>=36;
+      bow('tae',at,f*2,du*.96,.075,{from:prev?prev*2:0,shake:m>4,pan:-.2});bow('hae',at,f,du,.1,{from:prev,shake:m>4,pan:.25});if(m>1)flute(at,f*2,du*.92,.06,{pan:.05});
+      pluck(at,f,.24,{long:m>3,pan:-.1});if(m>4){pluck(at+3*q,f/2,.13,{pan:-.2});pluck(at+4.5*q,f,.1,{pan:-.2})}if(big)pluck(at+.012,f*2,.13,{pan:.15});prev=f;n+=m}
+    const root=[0,0,-3,-5,0,-3,-5,0];for(let b=0;b<8;b++){const at=t0+b*bar,L=v=>({at:at+v*q,rev:.2});for(const x of [root[b]-12,root[b]-5])bow('aj',at,D*2**(x/12),bar*.95,.075,{from:D*2**(x/12)});
+      // 세마치: 덩 · · 덩 · 덕 쿵 덕 ·
+      for(const v of [0,3]){play('kung',{...L(v),vol:.5,pan:-.25,music:1});play('deok',{...L(v),vol:.36,pan:.3,music:1})}play('deok',{...L(5),vol:.3,pan:.3,music:1});play('kung',{...L(6),vol:.42,pan:-.25,music:1});play('deok',{...L(7),vol:.34,pan:.3,music:1});
+      play('buk',{...L(0),vol:.6,music:1});if(b>3)for(const v of [0,2,3,5,6,8])play('kkwaeng',{...L(v),vol:v?.07:.15,pan:-.45,music:1});if(b%2===0)play('jing',{...L(0),vol:.34,music:1});if(b===7)for(let k=0;k<9;k++)play(k%2?'deok':'kung',{...L(k),vol:.14+.035*k,music:1})}
+    play('jing',{at:t0+8*bar,vol:.5,music:1})}finally{ari=null}
+  ariEnd=ac.currentTime+t0+8*bar+.1;mus.gain.cancelScheduledValues(ac.currentTime);mus.gain.setTargetAtTime(.62,ac.currentTime,.05)}
+function stopArirang(){if(ac&&ac.currentTime<ariEnd&&ariNow)ariNow.gain.setTargetAtTime(0,ac.currentTime,.12);ariEnd=0}
+function tick(bt,beat,lv,fight){const q=beat/SONGS[song].sub;if(ac&&ac.currentTime<ariEnd-.12){step=Math.ceil((bt+.12)/q);return}if(!ac||ac.state!=='running'){step=Math.ceil(bt/q);return}if(step*q<bt-.3)step=Math.ceil(bt/q);while(step*q<bt+.13){pulse(Math.max(0,step*q-bt),step,beat,lv,fight);step++}}
+return {arirang,stopArirang,live,note,play,pluck,flute,tick,suspend:()=>ac?.suspend(),
  song(i){song=i;step=0;from=0},
  hush(on){muted=on;if(ac)low.frequency.setTargetAtTime(on?230:18000,ac.currentTime,on?.18:.08)},
  volume(v){vol=v;if(ac)out.gain.setTargetAtTime(v*1.12,ac.currentTime,.03)},
- async bounce(i,lv,beat,bars,fx){const keep=[ac,out,mus,sfx,rev,low,bank,strings,step,song,last],o=new OfflineAudioContext(2,44100*(beat*4*bars+1),44100);last={};setup(o);song=i;if(fx)fx();else{const u=SONGS[i].sub;for(let n=0;n<bars*u*4;n++)pulse(n*beat/u,n,beat,lv,true)};const p=o.startRendering();[ac,out,mus,sfx,rev,low,bank,strings,step,song,last]=keep;return p} // 시험용 녹음
+ async bounce(i,lv,beat,bars,fx){const keep=[ac,out,mus,sfx,rev,low,bank,strings,step,song,last],o=new OfflineAudioContext(2,44100*(beat*4*bars+1),44100);last={};setup(o);song=i;if(fx==='ari')arirang(lv,beat);else if(fx)fx();else{const u=SONGS[i].sub;for(let n=0;n<bars*u*4;n++)pulse(n*beat/u,n,beat,lv,true)};const p=o.startRendering();[ac,out,mus,sfx,rev,low,bank,strings,step,song,last]=keep;ariEnd=0;return p} // 시험용 녹음
 }})();
