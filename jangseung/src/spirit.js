@@ -4,6 +4,7 @@ import { grand, dare } from './grand.js';
 import { leash, clamp, lerp, damp, wrap, smooth, rnd, yawTo, groundAt, waterAt, toon, outline, ink, puppetry } from './util.js';
 import { fuse, cyl, ball, box } from './folk.js';
 import { nimbus, orbit, flames, sprout, horn, coat, cone, char } from './regalia.js';
+import { vixen } from './majesty.js';
 
 const POISE = 100, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), FWD = V(0, 0, -1);
 const raw = (s, T) => { const b = atob(s), a = new Uint8Array(b.length); for (let i = 0; i < a.length; i++) a[i] = b.charCodeAt(i); return new T(a.buffer); };
@@ -42,10 +43,10 @@ const RED = '#ff2a2a', DEFS = {
     anim: { slash: [['cast', 0.6], ['spell', 0.65], ['cast', 0.6]], heavy: ['cast', 0.6], thrust: ['spell', 1.7], cast: ['spell', 0.65], sky: ['spell', 1.7] },
     pool: (b, d, air, p2) => air ? [['fires', 3], ['vanish', 2.4], ['ring', 2]] : d < 9 ? [['slash', 3], ['beat', 2.2], ['vanish', 2], ['ring', 1.4]] : [['fires', 3], ['graves', 2.4], ['pearl', 2.2], ['ring', p2 ? 2.4 : 1.2], ['vanish', 2], ['thrust', 1.6]],
     dress(body, B, glow) {
-      const night = coat('#061826'), tails = sprout(B.bone('Hips'), Array.from({ length: 9 }, (_, i) => { const a = (i - 4) / 4, s = Math.sin(a * 1.45), c = Math.cos(a * 1.2); return [[0, 0.05, -0.12], fuse([[horn([[0, 0, 0], [s * 0.3, 0.02 + c * 0.1, -0.4], [s * 0.85, 0.35 + c * 0.35, -0.72], [s * 1.35, 0.85 + c * 0.75, -0.62], [s * 1.5, 1.2 + c * 1.05, -0.3]], 0.15, 20), i % 2 ? '#e6f0ff' : '#ffffff'], [ball(0.07), '#59c8ff', [s * 1.5, 1.2 + c * 1.05, -0.3]]])]; }), night, 0.01);
+      const night = coat('#061826'), regal = vixen(body, B.bone);
       const crown = sprout(B.bone('Head'), [-1, 1].map((s) => [[s * 0.08, 0.24, 0.02], fuse([[horn([[0, 0, 0], [s * 0.14, 0.12, 0.0], [s * 0.2, 0.32, -0.04], [s * 0.1, 0.5, -0.06]], 0.03), '#0e1a2c']])]), night, 0.007), claw = [-1, 1].map((s) => sprout(B.bone(s < 0 ? 'RightHand' : 'LeftHand'), [-1, 0, 1].map((i) => [[i * 0.03, 0.1, 0], fuse([[horn([[0, 0, 0], [i * 0.03, 0.14, 0.02], [i * 0.04, 0.3, 0.1]], 0.018), '#bfefff']])]), coat('#1a4a66'), 0.005));
       const ring = nimbus(body, 0.85, [0, 0.78, 0.28], '#ffb06a'), wisp = new THREE.MeshBasicMaterial({ color: '#ffd9a0' }), lights = orbit(body, 9, new THREE.IcosahedronGeometry(0.036, 1), wisp, 0.75, 0.5, 0), fire = flames(body, [[0, 0, 0.12, 0.34], [0.24, 0, 0, 0.24, 0, -0.35], [-0.24, 0, 0, 0.24, 0, 0.35], [0, 0, -0.2, 0.2, -0.3, 0]], '#59c8ff');
-      return (t, k, wake, c) => { tails(k, (g, i) => { g.rotation.set(Math.sin(t * 1.6 + i) * 0.14, Math.sin(t * 1.1 + i * 1.7) * 0.14, Math.sin(t * 1.9 + i * 0.9) * 0.12); }); crown(k); claw.forEach((f) => f(k)); ring.material.opacity = wake * (0.18 + 0.4 * k); ring.material.color.copy(c); ring.rotation.z = t * 0.3; wisp.color.copy(c).lerp(new THREE.Color('#ffffff'), 0.5); lights.g.scale.setScalar(Math.max(0.01, wake)); lights.turn(t, 0.7 + k); fire(t, k * wake, c); };
+      return (t, k, wake, c) => { regal(t, k, wake); crown(k); claw.forEach((f) => f(k)); ring.material.opacity = wake * (0.18 + 0.4 * k); ring.material.color.copy(c); ring.rotation.z = t * 0.3; wisp.color.copy(c).lerp(new THREE.Color('#ffffff'), 0.5); lights.g.scale.setScalar(Math.max(0.01, wake)); lights.turn(t, 0.7 + k); fire(t, k * wake, c); };
     },
   },
 };

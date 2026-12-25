@@ -119,6 +119,8 @@ export function createHero(scene, on, dye = {}) {
       // 나는 동안 내공이 준다. 다 떨어지면 몸을 숙여 내리꽂힌다 (남이 움직이는 몸은 지치지 않는다)
       if (h.tires && h.fly && !h.dead && h.mad <= 0) { h.qi = Math.max(0, h.qi - HERO.wind * dt); if (h.qi <= 0) { h.fly = false; h.glide = true; h.jumps = 2; on.spent?.(); } } if (h.ground || h.swim || h.fly || h.stun > 0) h.glide = false; if (h.dashes < HERO.dashes) h.dashes = Math.min(HERO.dashes, h.dashes + (dt / 1.25) * (h.light ?? 1));
       if (h.guardT >= 0) { h.guardT += dt; if (h.guardT > HERO.guard) h.guardT = -1; }
+      // (어쩌다 셈이 깨지면 마지막으로 멀쩡하던 자리로 되돌린다. 주인공이 사라지지 않게)
+      if (!Number.isFinite(h.vel.x + h.vel.y + h.vel.z)) h.vel.set(0, 0, 0); if (!Number.isFinite(h.step)) h.step = 0; if (Number.isFinite(h.pos.x + h.pos.y + h.pos.z)) (h.sane ??= h.pos.clone()).copy(h.pos); else if (h.sane) h.pos.copy(h.sane);
       const m = Math.min(1, Math.hypot(move.x, move.y)), sn = Math.sin(camYaw), cs = Math.cos(camYaw), dx = move.x * cs + move.y * -sn, dz = -move.x * sn - move.y * cs;
       // (화면 위로 미는 것이 보는 쪽으로 가는 것)
       h.wish = m > 0.1 && !h.busy() ? { x: dx, z: dz } : null; h.stick.x = move.x; h.stick.y = move.y; h.stick.s = sn; h.stick.c = cs;
@@ -177,7 +179,7 @@ export function createHero(scene, on, dye = {}) {
     const c = 1 / Math.hypot(1, S); let va = 0, vb = 0; if (h.slip) { va = -8; on.scrape?.(h.pos, dt); } else if (h.bound > 0) { va = 15; } else if (run) { va = 17; on.scrape?.(h.pos, dt * 0.6); } else if (move) { const pull = 0.35 + Math.abs(Math.sin(h.grab)) * 1.0; va = a > 0 ? a * HERO.crag * hard * lerp(1, h.swift, 0.6) * pull : a * 6; vb = b * 3.2 * hard * pull; }
     let dx = (ux * va * c - uz * vb) * dt, dz = (uz * va * c + ux * vb) * dt; const y = groundAt(h.pos.x + dx, h.pos.z + dz) - h.pos.y, cap = (Math.abs(va) + Math.abs(vb) * 0.7) * dt * 1.25; if (Math.abs(y) > cap && cap > 0) { const k = cap / Math.abs(y); dx *= k; dz *= k; }
     const y0 = h.pos.y; h.pos.x += dx; h.pos.z += dz; h.pos.y = groundAt(h.pos.x, h.pos.z); const was = Math.floor(h.grab / Math.PI); h.grab += (Math.hypot(dx, dz, h.pos.y - y0)) * (run ? 1.7 : 2.5); if (!run && h.bound <= 0 && !h.slip && Math.floor(h.grab / Math.PI) !== was) on.hold?.(h.pos);
-    h.vel.set(dx / dt, 0, dz / dt); h.ground = true; h.jumps = 0; h.yaw += wrap(yawTo(ux, uz) - h.yaw) * (idle ? 1 - Math.exp(-12 * dt) : 0); return true;
+    if (dt > 0) h.vel.set(dx / dt, 0, dz / dt); /* (타격으로 멈춘 순간에는 시간이 0이다) */ h.ground = true; h.jumps = 0; h.yaw += wrap(yawTo(ux, uz) - h.yaw) * (idle ? 1 - Math.exp(-12 * dt) : 0); return true;
   }
   /** 등에 멘 무기: 두 손을 쓸 때 옮겨 멘다. */
   let slung = null; const sling = (v) => { if (own || bare || held) v = false; if (v === Boolean(slung)) return; if (!v) { slung.removeFromParent(); slung = null; for (const q of kit[h.arm.id].parts) q.g.visible = !held; return; } slung = new THREE.Group(); torso.add(slung); kit[h.arm.id].parts.forEach((q, i) => { if (q.kind === 'glove' || q.side === 'T' || !q.side && q.g.parent === torso) return; const c = q.g.clone(); c.visible = true; c.rotation.set(0, 0, 0); c.position.set(0, 0, 0); const s = i ? -1 : 1, m = new THREE.Group(), pole = q.kind === 'pole' || q.kind === 'maul'; m.add(c); m.position.set(s * (pole ? 0.05 : 0.16), pole ? 0.1 : q.kind === 'stand' ? 0.25 : 0.6, 0.25 + i * 0.05); m.rotation.set(0, 0, q.kind === 'gun' ? s * -0.5 : pole ? -0.55 : q.kind === 'stand' ? 0.5 : Math.PI - s * 0.6); slung.add(m); q.g.visible = false; }); };
