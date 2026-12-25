@@ -136,4 +136,4 @@ function pose(h,i,t,run,atk,n,dash,mood){const r=h.r,w=t*13,s=Math.sin(w)*run,c=
   if(i===2){b.rotation.x=-.28+s*.3;b.f.rotation.x=-.45;if(k){const u=Math.min(1,k*1.4);// 대금을 가로로 들어 분다
       b.rotation.set(-1.25*u,.0,.35*u);b.f.rotation.set(-1.25*u,1.3*u,0);a.rotation.set(-1.35*u,0,-.35*u);a.f.rotation.set(-1.0*u,0,-.35*u);r.head.rotation.x=-.16*k;r.head.rotation.z=-.12*k;r.b.rotation.x=-.1*k}}
   const m=mood||((t+i*1.7)%3.6<.11?'blink':'calm');if(r.face.now!==m){r.face.now=m;r.face.material.map=r.face.maps[m]}}
-return {make,pose}};
+return {make,pose,tube}};
