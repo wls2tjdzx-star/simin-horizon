@@ -44,7 +44,7 @@ button:focus-visible{outline:3px solid var(--ochre);outline-offset:3px}
 .touch #ult{grid-column:1;grid-row:1}.touch #skl{grid-column:2;grid-row:1}.touch #dsh{grid-column:2;grid-row:2}
 #ban{position:fixed;left:0;right:0;top:27%;text-align:center;pointer-events:none;opacity:0;transition:opacity .35s;text-shadow:0 3px 0 #14282e,0 0 16px #14282e}
 #ban.on{opacity:1}#ban h2{font-size:clamp(46px,8vw,86px)}#ban p{margin:4px 20px}
-@media(max-width:600px){#team button,#team button.on{width:112px;height:44px}#team img{width:34px;height:34px}#top{left:auto;right:68px;transform:none;width:calc(100vw - 206px);font-size:14px}#cards button{width:100%;max-width:330px;padding:12px 16px}#title h1{font-size:92px}}
+@media(max-width:600px){.row{gap:10px}.go{padding:10px 18px;font-size:17px}#team button,#team button.on{width:112px;height:44px}#team img{width:34px;height:34px}#top{left:auto;right:68px;transform:none;width:calc(100vw - 206px);font-size:14px}#cards button{width:100%;max-width:330px;padding:12px 16px}#title h1{font-size:92px}}
 @media(max-height:480px){#title h1{font-size:76px}#title p{font-size:14px}.panel{gap:10px}.panel h2{font-size:42px}#cards button{width:30%;padding:10px 12px}#cards b{font-size:16px}#team{gap:3px}#team button,#team button.on{height:40px;width:130px}#team img{width:32px;height:32px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body>
@@ -55,8 +55,8 @@ button:focus-visible{outline:3px solid var(--ochre);outline-offset:3px}
 <div id="acts"><button id="ult">합주<small>L</small><em></em></button><button id="skl">기술<small>K</small><em></em></button><button id="dsh">회피<small>Space</small><em></em></button><button id="atk">공격<small>J</small></button></div></div>
 <div id="ban"><h2 class="brush"></h2><p></p></div>
 <section class="screen" id="title"><div><h1 class="brush">마지막 소리</h1><p>거대한 종 ‘고요’가 세상의 소리를 삼키고 있다. 아직 울릴 수 있는 사람은 셋뿐이다.</p></div>
-<div><div class="row"><button class="go" id="start">울리러 간다</button><button class="go alt" id="easy">난이도: 보통</button></div><div id="keys"></div></div></section>
+<div><div class="row"><button class="go" id="start">울리러 간다</button><button class="go alt" id="easy">난이도: 보통</button><button class="go alt" id="endless">끝없는 장단</button><button class="go alt" id="vol">소리: 크게</button></div><div id="keys"></div></div></section>
 <section class="screen panel" id="pick"><h2 class="brush">새 가락을 익힌다</h2><div id="cards"></div></section>
-<section class="screen panel" id="end"><h2 class="brush"></h2><p></p><div class="row"><button class="go" id="again"></button><button class="go alt" id="home">처음 화면</button></div></section>
-<script src="three.min.js"></script><script src="game.js"></script>
+<section class="screen panel" id="end"><h2 class="brush"></h2><p></p><div class="row"><button class="go" id="again"></button><button class="go alt" id="home">처음 화면</button><button class="go alt" id="vol2">소리: 크게</button></div></section>
+<script src="three.min.js"></script><script src="sound.js"></script><script src="game.js"></script>
 </body></html>
