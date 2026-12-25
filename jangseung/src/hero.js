@@ -22,7 +22,7 @@ export function createHero(scene, on, dye = {}) {
 
   // 주인공과 동료는 다리가 길고 머리가 작다. 옷 테두리에 살기가 어리고, 싸울 때면 눈이 타오른다
   const heroic = !dye.own && !plainly && !bare && !dye.who, LEG = heroic ? 1.18 : 1, RISE = 0.95 * (LEG - 1), aura = heroic ? menace(skinM, dye.glow ?? '#ff4a30', { deep: 0.3, rim: 0.4 }) : null; if (heroic) head.scale.setScalar(0.92);
-  const gaze = heroic ? glare(head, [0.04, 0.128, -0.106], dye.glow ?? '#ff3426', 0.034, 1.25) : null, fires = heroic ? head.children[head.children.length - 1] : null, mane = heroic ? [0, 1, 2, 3].map((i) => new Ribbon(scene, { n: 9, len: 0.105 - (i % 2) * 0.014, width: 0.058 - (i % 2) * 0.014, color: dye.hair ?? '#17141b' })) : [];
+  const gaze = heroic ? glare(head, [0.04, 0.128, -0.106], dye.glow ?? '#ff3426', 0.034, 1.25) : null, fires = heroic ? head.children[head.children.length - 1] : null, mane = heroic ? [0, 1, 2, 3].map((i) => new Ribbon(scene, { n: 9, len: 0.105 - (i % 2) * 0.014, width: 0.058 - (i % 2) * 0.014, color: '#050408' })) : [];
   // 팔다리
   const limb = (into, at) => { const g = new THREE.Group(); g.position.set(...at); into.add(g); return g; };
   const arm = (s) => { const a = limb(torso, bare ? [s * wildling.sh[0], wildling.sh[1], 0] : [s * 0.245, 0.5, 0]); return [a, limb(a, [0, bare ? -wildling.up : -0.28, 0])]; };
@@ -59,7 +59,7 @@ export function createHero(scene, on, dye = {}) {
     if (bare) return; w = { ...START, ...(dye.own ? { robe: 'lord', head: 'lord', armor: 'lord', cape: 'lord' } : null), ...w }; const was = wear; wear = w; if (was && Object.keys(w).every((k) => w[k] === was[k])) return; temper(w.blade); if (was && Object.keys(w).every((k) => k === 'blade' || w[k] === was[k])) return;
     for (const m of worn) { m.removeFromParent(); m.traverse((o) => o.geometry?.dispose()); } worn.length = 0; const F = outfit(w, dye, { who: dye.who, iris: dye.own ? dye.glow : undefined }), put = (into, list, w_ = 0.009) => { if (!list.length) return; const m = new THREE.Mesh(sew(list), into === head ? faceM : skinM); m.castShadow = true; outline(m, w_); into.add(m); worn.push(m); };
     put(torso, F.torso); put(head, F.head, 0.006); put(body, F.body); [[aL, F.upper(-1)], [aR, F.upper(1)], [eL, F.fore(-1)], [eR, F.fore(1)], [lL, F.thigh(-1)], [lR, F.thigh(1)], [kL, F.shin(-1)], [kR, F.shin(1)]].forEach(([g, l]) => put(g, l));
-    cutOf = F.skirt; for (const [g, all, cut] of slit) g.setIndex(cutOf.open ? cut : all); const c = rg.attributes.color; for (let j = 0; j < RH; j++) for (let i = 0; i <= RS; i++) { const q = F.skirt.skin(j, i % RS); c.setXYZ(j * (RS + 1) + i, q.r, q.g, q.b); } c.needsUpdate = true; hem.visible = Boolean(F.skirt.hem); if (F.skirt.hem) hemM.color.set(F.skirt.hem); for (const r of sashes) r.mesh.material.color.set(F.skirt.trim); garb?.cape(F.cape);
+    cutOf = F.skirt; for (const [g, all, cut] of slit) g.setIndex(cutOf.open ? cut : all); const c = rg.attributes.color; for (let j = 0; j < RH; j++) for (let i = 0; i <= RS; i++) { const q = F.skirt.skin(j, i % RS); c.setXYZ(j * (RS + 1) + i, q.r, q.g, q.b); } c.needsUpdate = true; hem.visible = Boolean(F.skirt.hem); if (F.skirt.hem) hemM.color.set(F.skirt.hem); for (const r of sashes) r.mesh.material.color.set(F.skirt.trim); garb?.cape(F.cape); if (aura) aura.c.value.set(F.skirt.aura ?? dye.glow ?? '#ff4a30');
   };
 
   // 검이 지나간 자리

@@ -22,12 +22,12 @@ export const GANGS = {
 /** 무리마다 입힐 자료실 모델: [모델, 키, 물들일 빛깔, 무기를 쥐는가, 밝기]. 차례는 졸개, 던지는 놈, 두목, 창잡이, 술사 */
 const HIDES = {
   cheon: [['barb', 1.98, '#ffffff', 1], ['ashi', 1.9, '#c8e0b0', 1], ['barb', 2.1, '#ffc8b0', 1], ['samurai', 2.15, '#ffffff', 1], ['wander', 2, '#ffffff', 1]],
-  yeo: [['goblin', 1.85, '#ff9a80', 1, 1.25], ['goblin', 1.75, '#d8a0ff', 1, 1.25], ['ogre', 2.05, '#ff9478', 1, 1.2], ['goblin', 2.05, '#ffb04a', 1, 1.1], ['wraith', 2.05, '#ffa088', 1, 2]],
+  yeo: [['goblin', 2.2, '#ff9a80', 1, 1.6], ['goblin', 2.15, '#d8a0ff', 1, 1.6], ['ogre', 2.05, '#ff9478', 1, 1.2], ['goblin', 2.3, '#ffb04a', 1, 1.5], ['wraith', 2.05, '#ffa088', 1, 2]],
   yong: [['slime', 1.75, '#7fc8ff', 0, 1.2], ['slime', 1.65, '#b0a8ff', 1, 1.2], ['fish2', 1.95, '#a8ffcf', 0], ['zombie', 1.95, '#8ff0e8', 1, 1.8], ['wraith', 2.05, '#9fe8ff', 1, 2]],
   bul: [['knight', 2.05, '#ffffff', 1, 1.3], ['knight', 1.95, '#ffb898', 1, 1.4], ['hknight', 2.1, '#ffc8a0', 1], ['knight', 2.05, '#c8ccd8', 1, 1.4], ['wander', 2.05, '#ff9c78', 1]],
   gu: [['zombie', 1.95, '#c0d8ff', 0, 1.9], ['zombie', 1.9, '#d8b8ff', 1, 1.9], ['hknight', 2.1, '#c8e4ff', 0], ['zombie', 1.98, '#a8d0ff', 1, 1.8], ['wander', 2.05, '#b4ccff', 1]],
   san: [['ogre', 1.95, '#d8f0a0', 1, 1.25], ['ogre', 1.85, '#ffd8a0', 1, 1.25], ['ogre', 2.1, '#ffffff', 1, 1.15], ['ogre', 1.95, '#ffb088', 1, 1.2], ['wraith', 2.05, '#c0e8a0', 1, 2]],
-  dok: [['goblin', 1.8, '#80d0ff', 1, 1.3], ['goblin', 1.7, '#ffffff', 1, 1.1], ['ogre', 2.05, '#90b8ff', 1, 1.3], ['goblin', 2, '#c8a0ff', 1, 1.3], ['wander', 2, '#c8a8ff', 1]],
+  dok: [['goblin', 2.3, '#80d0ff', 1, 2.1], ['goblin', 2.2, '#ffb070', 1, 2], ['ogre', 2.5, '#90b8ff', 1, 2], ['goblin', 2.45, '#c8a0ff', 1, 2.1], ['wander', 2.3, '#c8a8ff', 1, 1.6]],
   sa: [['barb', 1.95, '#ffe0a8', 1, 1.2], ['wander', 1.95, '#ffe8c0', 1], ['barb', 2.1, '#ffc880', 1, 1.3], ['ashi', 2, '#ffd0a0', 1, 1.2], ['wander', 2.05, '#ffc890', 1]],
   noe: [['wraith', 2, '#b0b8ff', 0, 2.2], ['wander', 1.95, '#a8b8ff', 1], ['hknight', 2.1, '#ffe48a', 0], ['samurai', 2.1, '#ffe8a0', 1, 1.2], ['wraith', 2.05, '#ffe090', 1, 2]],
 }, coats = new Map(), NONE = new THREE.BufferGeometry();
@@ -46,7 +46,7 @@ export function createMobs(scene, on, glow, soft) {
       reset() { Object.assign(m, { hp: m.max, poise: 0, alive: true, state: 'idle', t: rnd(3), next: rnd(1.4, 0.3), flash: 0, down: false, cold: 0, hit: false, spin: 0, wake: 0, air: 0, n: 0, held: null, jam: 0 }); m.push.set(0, 0, 0); m.pos.copy(home); m.pos.y = groundAt(home.x, home.z); tilt.rotation.set(0, 0, 0); tilt.position.y = 0; tilt.scale.setScalar(1); m.unmark(); },
       unmark() { if (m.mark) { on.free(m.mark); m.mark = null; } }, show(v) { g.visible = v; if (v) m.wear(); }, /** 처음 보일 때 자료실 모델을 입는다. 불러오지 못하면 손으로 빚은 몸 그대로다. */ async wear() {
         if (m.dressed) return; m.dressed = true; try {
-          const [name, tall, tint, armed, lift = 1] = HIDES[id][rank], H = await hide(name), key = name + tint; if (!coats.has(key)) { const c = coatOf(H, { color: new THREE.Color(tint).multiplyScalar(lift * 1.3) }); menace(c, tint, { deep: 0.3, rim: 0.35 }); coats.set(key, c); } m.coat = coats.get(key); const w = drape(H, m, tall, m.coat); m.hide = w; body.geometry = NONE; for (const o of [body, arm, armL, ...legs]) { o.geometry = NONE; for (const c of o.children) c.visible = false; }
+          const [name, tall, tint, armed, lift = 1] = HIDES[id][rank], H = await hide(name), key = name + tint; if (!coats.has(key)) { const c = coatOf(H, { color: new THREE.Color(tint).multiplyScalar(lift * 1.3) }); menace(c, tint, name === 'goblin' || id === 'dok' ? { deep: 0.08, rim: 0.9 } : { deep: 0.3, rim: 0.35 }); coats.set(key, c); } m.coat = coats.get(key); const w = drape(H, m, tall, m.coat); m.hide = w; body.geometry = NONE; for (const o of [body, arm, armL, ...legs]) { o.geometry = NONE; for (const c of o.children) c.visible = false; }
           if (armed && B.gear) { const t = part(B.gear, [0, 0.6 - w.long, 0], arm, 0.014); m.gear = t; } if (B.hat && name === 'zombie') m.hat = part(B.hat, [0, 0.93 * tall - 1.84, -0.06], tilt, 0.012);
         } catch { m.hide = null; }
       },
