@@ -8,6 +8,8 @@ const dyed = (glow = '#000000') => { if (!plain.has(glow)) plain.set(glow, toon(
 const radial = (() => { let t = null; return () => { if (t) return t; const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, '#fff'); g.addColorStop(0.35, 'rgba(255,255,255,.45)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return (t = new THREE.CanvasTexture(c)); }; })();
 export const lightOf = (color, size, into, at) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: radial(), color, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); s.scale.setScalar(size); s.position.set(...at); into.add(s); return s; };
 
+/** 망토 등판의 문장: 붓으로 쓴 글자와 그 둘레의 불꽃 고리. */
+const seals = new Map(), seal = ([word, color]) => { const key = word + color; if (seals.has(key)) return seals.get(key); const c = document.createElement('canvas'); c.width = 256; c.height = 512; const x = c.getContext('2d'), Y = 176; x.fillStyle = '#000'; x.fillRect(0, 0, 256, 512); x.translate(128, Y); x.fillStyle = x.strokeStyle = color; for (let i = 0; i < 16; i++) { x.save(); x.rotate((i / 16) * Math.PI * 2); x.beginPath(); x.moveTo(-10, -74); x.quadraticCurveTo(-4, -90, 9, i % 2 ? -98 : -112); x.quadraticCurveTo(6, -88, 12, -74); x.fill(); x.restore(); } x.lineWidth = 6; x.beginPath(); x.arc(0, 0, 72, 0, 7); x.stroke(); x.lineWidth = 2; x.beginPath(); x.arc(0, 0, 62, 0, 7); x.stroke(); x.font = '900 92px "Noto Serif KR", "Nanum Myeongjo", serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(word, 0, 5); x.lineWidth = 3; x.strokeText(word, 0, 5); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; seals.set(key, t); return t; };
 /** 몸을 따라 흔들리는 것: 망토. */
 export function demonGarb(scene, { head, body }, dye) {
   const { glow = '#ff2a2a' } = dye, eyes = dye.own ? [-1, 1].map((s) => lightOf(glow, 0.09, head, [s * 0.041, 0.131, -0.135])) : [];
@@ -17,7 +19,7 @@ export function demonGarb(scene, { head, body }, dye) {
   return {
     /** 각성하면 망토 안이 타오른다. */
     awaken(v) { inner.material.emissive.set(v ? '#8a0c12' : '#000000'); },
-    cape(q) { K = q; outer.visible = inner.visible = Boolean(K) && seen; if (!K) return; for (let j = 0; j <= N; j++) for (let i = 0; i <= W; i++) { c.set(K.skin(i, j, W, N)); g.attributes.color.setXYZ(j * (W + 1) + i, c.r, c.g, c.b); } g.attributes.color.needsUpdate = true; inner.material.color.set(K.inner); outer.material.emissive.set(K.glow ?? '#000000'); },
+    cape(q) { K = q; outer.material.emissiveMap = K?.mark ? seal(K.mark) : null; outer.material.needsUpdate = true; outer.visible = inner.visible = Boolean(K) && seen; if (!K) return; for (let j = 0; j <= N; j++) for (let i = 0; i <= W; i++) { c.set(K.skin(i, j, W, N)); g.attributes.color.setXYZ(j * (W + 1) + i, c.r, c.g, c.b); } g.attributes.color.needsUpdate = true; inner.material.color.set(K.inner); outer.material.emissive.set(K.glow ?? '#000000'); },
     show() {}, veil(v) { seen = v; outer.visible = inner.visible = v && Boolean(K); },
     /** back: 앞으로 가는 빠르기, across: 옆으로 가는 빠르기. */
     update(dt, t, back, across, fall) {

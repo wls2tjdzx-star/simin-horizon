@@ -10,6 +10,7 @@ import { demonGarb, createRides, RIDES, lightOf } from './garb.js';
 import { createAscend, MAD } from './ascend.js';
 import { BRUTES, flesh, whirl } from './brutes.js';
 import { relic } from './relics.js';
+import { menace, glare } from './menace.js';
 
 export const HERO = { hp: 100, qi: 100, dashes: 3, gourds: 5, speed: 9.5, breath: 26, parry: 0.42, guard: 0.95, sky: 70, soar: 20, climb: 9, wind: 7, lift: 15 };
 
@@ -17,13 +18,17 @@ export function createHero(scene, on, dye = {}) {
   let astride = 0;
   const root = new THREE.Group(), body = new THREE.Group(), torso = new THREE.Group(), head = new THREE.Group(); scene.add(root); root.add(body); body.add(torso); torso.add(head);
   const wildling = BRUTES[dye.brute]; body.position.y = 0.95; torso.position.y = 0.08; head.position.y = 0.645; if (wildling) head.position.set(...wildling.neck);
-  const plainly = dye.look === 'gat', bare = Boolean(wildling), skinM = toon('#ffffff', { vertexColors: true, side: THREE.DoubleSide }), hemM = toon('#a3151f', { side: THREE.DoubleSide });
+  const plainly = dye.look === 'gat', bare = Boolean(wildling), skinM = toon('#ffffff', { vertexColors: true, side: THREE.DoubleSide }), faceM = toon('#ffffff', { vertexColors: true, side: THREE.DoubleSide }), hemM = toon('#a3151f', { side: THREE.DoubleSide });
 
+  // 주인공과 동료는 다리가 길고 머리가 작다. 옷 테두리에 살기가 어리고, 싸울 때면 눈이 타오른다
+  const heroic = !dye.own && !plainly && !bare && !dye.who, LEG = heroic ? 1.18 : 1, RISE = 0.95 * (LEG - 1), aura = heroic ? menace(skinM, dye.glow ?? '#ff4a30', { deep: 0.3, rim: 0.4 }) : null; if (heroic) head.scale.setScalar(0.92);
+  const gaze = heroic ? glare(head, [0.04, 0.128, -0.106], dye.glow ?? '#ff3426', 0.034, 1.25) : null, fires = heroic ? head.children[head.children.length - 1] : null, mane = heroic ? [0, 1, 2, 3].map((i) => new Ribbon(scene, { n: 9, len: 0.105 - (i % 2) * 0.014, width: 0.058 - (i % 2) * 0.014, color: dye.hair ?? '#17141b' })) : [];
   // 팔다리
   const limb = (into, at) => { const g = new THREE.Group(); g.position.set(...at); into.add(g); return g; };
   const arm = (s) => { const a = limb(torso, bare ? [s * wildling.sh[0], wildling.sh[1], 0] : [s * 0.245, 0.5, 0]); return [a, limb(a, [0, bare ? -wildling.up : -0.28, 0])]; };
   const leg = (s) => { const a = limb(body, [s * (wildling?.hip ?? 0.1), 0, 0]); return [a, limb(a, [0, -0.45, 0])]; };
   const [aL, eL] = arm(-1), [aR, eR] = arm(1), [lL, kL] = leg(-1), [lR, kR] = leg(1);
+  for (const l of [lL, lR]) l.scale.set(heroic ? 0.94 : 1, LEG, heroic ? 0.94 : 1);
   // 검
   const sword = limb(eR, [0, -(wildling?.low ?? 0.31), 0]); sword.rotation.x = -1.25;
   const tip = limb(sword, [0, 1.25, 0]), mid = limb(sword, [0, 0.35, 0]);
@@ -43,16 +48,18 @@ export function createHero(scene, on, dye = {}) {
   // 도포 자락: 달리면 뒤로 날린다
   const RS = 20, RH = 6, prof = [[0.176, 0.06], [0.206, -0.06], [0.248, -0.2], [0.29, -0.36], [0.335, -0.52], [0.385, -0.68]], rg = new THREE.CylinderGeometry(1, 1, 1, RS, RH - 1, true), rp = rg.attributes.position;
   rg.setAttribute('color', new THREE.BufferAttribute(new Float32Array(rp.count * 3), 3)); const robe = shape(rg, skinM, body, {}); robe.frustumCulled = false; const hem = shape(new THREE.BufferGeometry(), hemM, body, { cast: false }); hem.frustumCulled = false; hem.geometry.setAttribute('position', rp); hem.geometry.setAttribute('normal', rg.attributes.normal); { const ix = [], a = (RH - 2) * (RS + 1); for (let i = 0; i < RS; i++) ix.push(a + i, a + i + RS + 1, a + i + 1, a + i + 1, a + i + RS + 1, a + i + RS + 2); hem.geometry.setIndex(ix); } hem.scale.setScalar(1.012); if (bare) robe.visible = hem.visible = false;
+  // 앞을 튼 자락은 앞 한가운데의 한 폭을 빼고 두 갈래로 벌린다
+  const slit = [rg, hem.geometry].map((g) => { const all = Array.from(g.index.array), cut = []; for (let n = 0; n < all.length; n += 3) { const c = all.slice(n, n + 3).map((v) => v % (RS + 1)); if (!(c.includes(RS / 2) && c.includes(RS / 2 + 1))) cut.push(...all.slice(n, n + 3)); } return [g, all, cut]; });
   const drag = new THREE.Vector3();
   const sashes = bare ? [] : [new Ribbon(scene, { n: 8, len: 0.1, width: 0.045, color: dye.trim }), new Ribbon(scene, { n: 7, len: 0.1, width: 0.04, color: dye.trim })], strings = (plainly ? [-1, 1] : []).map(() => new Ribbon(scene, { n: 5, len: 0.075, width: 0.012, color: '#22242b' }));
 
   // 차림: 부위마다 한 덩이씩 새로 지어 입힌다
   const worn = []; let cutOf = { len: 1, wide: 1 }, wear = null;
   const dress = (w) => {
-    if (bare) return; w = { ...START, ...w }; const was = wear; wear = w; if (was && Object.keys(w).every((k) => w[k] === was[k])) return; temper(w.blade); if (was && Object.keys(w).every((k) => k === 'blade' || w[k] === was[k])) return;
-    for (const m of worn) { m.removeFromParent(); m.traverse((o) => o.geometry?.dispose()); } worn.length = 0; const F = outfit(w, dye, { who: dye.who, iris: dye.own ? dye.glow : undefined }), put = (into, list, w_ = 0.009) => { if (!list.length) return; const m = new THREE.Mesh(sew(list), skinM); m.castShadow = true; outline(m, w_); into.add(m); worn.push(m); };
+    if (bare) return; w = { ...START, ...(dye.own ? { robe: 'lord', head: 'lord', armor: 'lord', cape: 'lord' } : null), ...w }; const was = wear; wear = w; if (was && Object.keys(w).every((k) => w[k] === was[k])) return; temper(w.blade); if (was && Object.keys(w).every((k) => k === 'blade' || w[k] === was[k])) return;
+    for (const m of worn) { m.removeFromParent(); m.traverse((o) => o.geometry?.dispose()); } worn.length = 0; const F = outfit(w, dye, { who: dye.who, iris: dye.own ? dye.glow : undefined }), put = (into, list, w_ = 0.009) => { if (!list.length) return; const m = new THREE.Mesh(sew(list), into === head ? faceM : skinM); m.castShadow = true; outline(m, w_); into.add(m); worn.push(m); };
     put(torso, F.torso); put(head, F.head, 0.006); put(body, F.body); [[aL, F.upper(-1)], [aR, F.upper(1)], [eL, F.fore(-1)], [eR, F.fore(1)], [lL, F.thigh(-1)], [lR, F.thigh(1)], [kL, F.shin(-1)], [kR, F.shin(1)]].forEach(([g, l]) => put(g, l));
-    cutOf = F.skirt; const c = rg.attributes.color; for (let j = 0; j < RH; j++) for (let i = 0; i <= RS; i++) { const q = F.skirt.skin(j, i % RS); c.setXYZ(j * (RS + 1) + i, q.r, q.g, q.b); } c.needsUpdate = true; hem.visible = Boolean(F.skirt.hem); if (F.skirt.hem) hemM.color.set(F.skirt.hem); for (const r of sashes) r.mesh.material.color.set(F.skirt.trim); garb?.cape(F.cape);
+    cutOf = F.skirt; for (const [g, all, cut] of slit) g.setIndex(cutOf.open ? cut : all); const c = rg.attributes.color; for (let j = 0; j < RH; j++) for (let i = 0; i <= RS; i++) { const q = F.skirt.skin(j, i % RS); c.setXYZ(j * (RS + 1) + i, q.r, q.g, q.b); } c.needsUpdate = true; hem.visible = Boolean(F.skirt.hem); if (F.skirt.hem) hemM.color.set(F.skirt.hem); for (const r of sashes) r.mesh.material.color.set(F.skirt.trim); garb?.cape(F.cape);
   };
 
   // 검이 지나간 자리
@@ -63,14 +70,14 @@ export function createHero(scene, on, dye = {}) {
 
   // 자세: [오른어깨x, 오른어깨z, 오른팔꿈치, 왼어깨x, 왼어깨z, 왼팔꿈치, 몸통x, 몸통y, 허리높이]
   const P = {
-    stand: [0.15, 0.22, 0.55, 0.1, -0.2, 0.35, 0, -0.12, 0], run: [-0.5, 0.35, 0.5, -0.4, -0.35, 0.5, -0.32, 0, -0.03], wing: [-0.25, 0.95, 0.25, -0.25, -0.95, 0.25, -0.1, 0, 0], fly: [-0.35, 0.75, 0.3, 0.5, -1.05, 0.35, -0.16, -0.3, -0.13], air: [0.5, 1.1, 0.5, 0.4, -1.2, 0.4, -0.12, 0, 0], dash: [-1, 0.4, 0.2, -1, -0.4, 0.2, -0.75, 0, -0.2],
+    stand: [0.15, 0.22, 0.55, 0.1, -0.2, 0.35, 0, -0.12, 0], run: [-0.5, 0.35, 0.5, -0.4, -0.35, 0.5, -0.32, 0, -0.03], wing: [-0.25, 0.95, 0.25, -0.25, -0.95, 0.25, -0.1, 0, 0], fly: [-0.35, 0.75, 0.3, 0.5, -1.05, 0.35, -0.16, -0.3, -0.13], air: [0.5, 1.1, 0.5, 0.4, -1.2, 0.4, -0.12, 0, 0], drop: [-1.15, 0.75, 0.35, -1.15, -0.75, 0.35, -0.45, 0, 0], thud: [0.55, 0.5, 0.35, -0.9, -0.95, 0.5, -0.62, -0.15, -0.42], dash: [-1, 0.4, 0.2, -1, -0.4, 0.2, -0.75, 0, -0.2],
     guard: [1.5, -0.55, 1.1, 1.45, 0.4, 1.2, 0.05, 0.1, -0.1], palm: [-0.4, 0.4, 0.8, 1.6, 0, 0.05, -0.22, -0.5, -0.12], sky: [3, 0.15, 0.1, 0.9, -0.5, 1.4, 0.12, 0, 0], seal: [1.2, -0.45, 1.5, 1.2, 0.45, 1.5, 0, 0, 0], drink: [0.1, 0.25, 0.4, 1.9, 0.3, 1.8, 0.2, 0, 0], hurt: [-0.6, 0.7, 0.4, -0.5, -0.7, 0.4, 0.4, 0.2, -0.08], dead: [0.6, 1.2, 0.2, 0.6, -1.2, 0.2, 0, 0, -0.72],
   };
   Object.assign(P, { twin: [1.5, -0.12, 0.06, 1.5, 0.12, 0.06, -0.06, 0, -0.04], rifle: [0.95, -0.1, 0.75, 1.35, 0.62, 0.25, -0.08, -0.2, -0.05], draw: [1.35, 0.75, 1.5, 1.55, -0.1, 0.02, 0, 0.35, -0.04], tube: [1.5, 0.25, 1.35, 1.7, 0.35, 0.8, -0.05, 0, -0.08] }); P.aim = P.palm;
   Object.assign(P, { maul: [2.75, 0.55, 0.5, 2.75, -0.55, 0.5, 0.28, 0, 0], pound: [0.75, 0.25, 0.15, 0.75, -0.25, 0.15, -0.62, 0, -0.26], roar: [-0.55, 1, 0.6, -0.55, -1, 0.6, 0.18, 0, -0.08], spread: [0.15, 1.55, 0.05, 0.15, -1.55, 0.05, 0, 0, 0] }); P.prowl = [0.55, 0.62, 0.75, 0.55, -0.62, 0.75, -0.12, 0, 0]; P.model = [-0.35, 0.42, 0, 0.12, -0.3, 0.3, 0, 0, 0]; P.rest = [-0.42, 0.36, 0, 0.12, -0.26, 0.2, 0, 0, 0]; P.swim = P.fly.slice(); P.tread = P.air.slice();
   const cuts = [[[2.7, 0.9, 0.6, 0.3, -0.6, 0.6, 0.1, -0.8, -0.05], [0.6, -0.9, 0.1, -0.5, -0.6, 0.4, -0.3, 0.9, -0.12]], [[0.9, -1.1, 0.9, 0.2, -0.5, 0.6, -0.1, 1, -0.1], [1.7, 1.3, 0.05, -0.4, -0.7, 0.4, -0.12, -0.8, -0.05]], [[3.2, 0.1, 0.9, 2.6, -0.1, 0.9, 0.3, 0, 0.05], [0.4, -0.1, 0.05, 0.4, 0.1, 0.4, -0.55, 0, -0.22]]];
   const jab = [[[-0.9, 0.35, 1.3, 0.9, -0.3, 0.9, -0.1, -0.7, -0.12], [1.35, -0.1, 0.1, -0.4, -0.5, 0.5, -0.35, 0.65, -0.18]], [[-0.6, 0.2, 1.4, 1, -0.3, 0.8, -0.05, -0.6, -0.08], [1.55, 0, 0.05, -0.5, -0.5, 0.5, -0.28, 0.6, -0.12]], [[-1.2, 0.5, 1.5, 1.2, -0.2, 0.8, 0.1, -1, -0.16], [1.4, -0.15, 0, -0.7, -0.6, 0.4, -0.5, 0.9, -0.26]]];
-  const cur = P.stand.slice(), want = P.stand.slice();
+  let fury = 0; const cur = P.stand.slice(), want = P.stand.slice();
 
   const v3 = () => new THREE.Vector3(), tmp = v3(), side = v3(), wind = new THREE.Vector3(1, 0, 0.35);
   const h = {
@@ -99,14 +106,14 @@ export function createHero(scene, on, dye = {}) {
       if (h.cuts !== s.cuts) { now.cut = h.cuts !== undefined; h.cuts = s.cuts; h.cut = s.cut; h.cutLen = h.arm.pace[h.cut]; h.cutT = now.cut ? h.cutLen : 0; } if (h.poses !== s.poses) { if (h.poses !== undefined && Object.hasOwn(P, s.pose)) { now.pose = s.pose; h.cast = s.pose; h.castT = 0.5; } h.poses = s.poses; }
       const gy = groundAt(h.pos.x, h.pos.z); if (h.ground && s.y - gy < 3) h.pos.y = damp(h.pos.y, gy, 20, dt); h.alt = h.swim ? Math.max(5, h.pos.y - gy) : Math.max(0, h.pos.y - gy); h.chest.copy(h.pos); h.chest.y += 1.25; animate(dt, t); return now;
     },
-    show(v) { root.visible = trail.visible = v; for (const r of [...sashes, ...strings]) { r.mesh.visible = v; r.fresh = true; } garb?.show(v); },
+    show(v) { root.visible = trail.visible = v; for (const r of [...sashes, ...strings, ...mane]) { r.mesh.visible = v; r.fresh = true; } garb?.show(v); },
     /** 남이 움직여 주는 몸: 자리와 빠르기는 밖에서 정하고, 여기서는 자세만 잡는다. */
     drive(dt, t) { h.cutT -= dt; h.castT -= dt; h.sinceCut = (h.sinceCut ?? 9) + dt; h.chest.copy(h.pos); h.chest.y += 1.25; animate(dt, t); },
     /** move: 화면 기준 { x, y }, camYaw: 보는 방향, foe: 상대의 자리. */
     update(dt, move, camYaw, foe, t, lift = 0) {
       for (const k in h.cd) h.cd[k] = Math.max(0, h.cd[k] - dt * (h.mad > 0 ? MAD.cool : 1) * (h.keen ?? 1)); if (h.mad > 0 && (h.mad -= dt) <= 0) { h.mad = 0; on.calm?.(); }
       h.safe -= dt; h.stun -= dt; h.castT -= dt; h.hurtT -= dt; h.dashT -= dt; h.qi = Math.min(HERO.qi, h.qi + ((h.rest ?? 8) + (h.mad > 0 ? 14 : 0)) * dt * (h.dead || h.fly || h.under ? 0 : 1));
-      // 나는 동안 내공이 준다. 다 떨어지면 천천히 미끄러져 내린다 (남이 움직이는 몸은 지치지 않는다)
+      // 나는 동안 내공이 준다. 다 떨어지면 몸을 숙여 내리꽂힌다 (남이 움직이는 몸은 지치지 않는다)
       if (h.tires && h.fly && !h.dead && h.mad <= 0) { h.qi = Math.max(0, h.qi - HERO.wind * dt); if (h.qi <= 0) { h.fly = false; h.glide = true; h.jumps = 2; on.spent?.(); } } if (h.ground || h.swim || h.fly || h.stun > 0) h.glide = false; if (h.dashes < HERO.dashes) h.dashes = Math.min(HERO.dashes, h.dashes + (dt / 1.25) * (h.light ?? 1));
       if (h.guardT >= 0) { h.guardT += dt; if (h.guardT > HERO.guard) h.guardT = -1; }
       const m = Math.min(1, Math.hypot(move.x, move.y)), sn = Math.sin(camYaw), cs = Math.cos(camYaw), dx = move.x * cs + move.y * -sn, dz = -move.x * sn - move.y * cs;
@@ -116,7 +123,7 @@ export function createHero(scene, on, dye = {}) {
         const slow = h.castT > 0 ? Math.max(0.4, h.arm.walk - 0.1) : h.cutT > 0 ? h.arm.walk : h.guarding ? 0.35 : 1, sp = h.wish ? (h.fly || h.glide ? HERO.soar * h.swift * Math.max(slow, 0.7) : h.swim ? 10.5 * lerp(1, h.swift, 0.7) * Math.max(slow, 0.6) : HERO.speed * (h.mount ? 2.05 : 1 + (h.big - 1) * 0.16) * h.swift * (h.mount ? Math.max(slow, 0.8) : slow)) : 0, k = h.swim ? 4 : h.ground ? (h.mount ? 6 : 13) : h.fly ? 5 : 4.5;
         h.vel.x = damp(h.vel.x, (h.wish?.x ?? 0) * sp, h.stun > 0 ? 3 : k, dt); h.vel.z = damp(h.vel.z, (h.wish?.z ?? 0) * sp, h.stun > 0 ? 3 : k, dt);
         if (h.wish && h.cutT <= 0 && h.castT <= 0 && !h.guarding) h.yaw += wrap(yawTo(dx, dz) - h.yaw) * (1 - Math.exp(-14 * dt));
-        if (h.fly) h.vel.y = damp(h.vel.y, lift * 17, 7, dt); else if (h.swim) h.vel.y = damp(h.vel.y, h.dead ? -0.8 : h.breath <= 0 ? 7 : lift * 8 + (h.under ? 0 : 0.6), 3.4, dt); else { h.vel.y -= 27 * dt; if (h.glide) h.vel.y = Math.max(h.vel.y, -6.5); }
+        if (h.fly) h.vel.y = damp(h.vel.y, lift * (lift < 0 ? 30 : 17), 7, dt); else if (h.swim) h.vel.y = damp(h.vel.y, h.dead ? -0.8 : h.breath <= 0 ? 7 : lift * 8 + (h.under ? 0 : 0.6), 3.4, dt); else h.vel.y = Math.max(-56, h.vel.y - (h.glide || h.vel.y < -13 ? 58 : 27) * dt); /* (뛰어오른 것은 가볍게, 높은 데서는 무겁게 떨어진다) */
       }
       // 가파른 벼랑은 벽을 타고 오른다: 오르는 빠르기에 끝이 있다. 경공이면 두 배로 오른다
       if (!h.fly && !h.swim) { const y = groundAt(h.pos.x + h.vel.x * dt, h.pos.z + h.vel.z * dt) - h.pos.y, most = HERO.climb * (h.dashT > 0 ? 2.2 : 1) * dt; if (y > most && y > Math.hypot(h.vel.x, h.vel.z) * dt * 0.9) { h.vel.y = Math.max(h.vel.y, 0); const k = most / y; h.pos.x += h.vel.x * dt * k; h.pos.z += h.vel.z * dt * k; h.pos.y += h.vel.y * dt; } else h.pos.addScaledVector(h.vel, dt); } else h.pos.addScaledVector(h.vel, dt);
@@ -127,7 +134,7 @@ export function createHero(scene, on, dye = {}) {
       // 물: 가슴까지 잠기면 헤엄친다. 머리까지 잠기면 숨이 준다
       const was = h.swim; h.swim = !h.fly && wet && h.pos.y < sea - 0.95; if (h.swim && !was) { h.vel.y *= 0.35; h.jumps = 0; on.splash?.(h.pos, sea); } h.under = (h.swim || h.fly) && h.pos.y + 1.55 < sea;
       if (h.swim && !h.dead) { if (h.pos.y > sea - 1.12 && h.vel.y > 0) { h.pos.y = Math.min(h.pos.y, sea - 1.05); h.vel.y = 0; } h.ground = false; h.breath = h.under ? Math.max(0, h.breath - dt / (HERO.breath * h.lung)) : Math.min(1, h.breath + dt * 0.9); if (h.breath <= 0) { h.hp = Math.max(1, h.hp - 7 * dt); } } else h.breath = Math.min(1, h.breath + dt * 0.9);
-      h.alt = h.swim ? Math.max(5, h.pos.y - soil) : h.pos.y - soil; if (h.pos.y <= gy) { if (!h.ground && h.vel.y < -4) on.land(h.vel.y); h.pos.y = gy; h.vel.y = Math.max(0, h.vel.y); h.ground = !h.swim; h.jumps = 0; } else if (h.pos.y > gy + 0.05) h.ground = false;
+      h.alt = h.swim ? Math.max(5, h.pos.y - soil) : h.pos.y - soil; if (h.pos.y <= gy) { if (!h.ground && h.vel.y < -4) { on.land(h.vel.y); if (h.vel.y < -22) h.squat = clamp(-h.vel.y / 50, 0.45, 1); } h.pos.y = gy; h.vel.y = Math.max(0, h.vel.y); h.ground = !h.swim; h.jumps = 0; } else if (h.pos.y > gy + 0.05) h.ground = false;
       if (h.cutT > 0) { h.cutT -= dt * (h.mad > 0 ? MAD.haste : 1) * (h.quick ?? 1); if (!h.cutDone && h.cutT < h.arm.early) { h.cutDone = true; on.slash(h.cut); } if (h.cutT <= 0 && h.queued > 0) h.attack(foe); } h.queued -= dt; h.sinceCut = (h.sinceCut ?? 9) + dt;
       h.chest.copy(h.pos); h.chest.y += 1.25 * h.big; animate(dt, t);
     },
@@ -135,7 +142,7 @@ export function createHero(scene, on, dye = {}) {
       if (h.busy() || h.castT > 0 || h.dashT > 0) return false; if (h.cutT > 0) { h.queued = 0.25; return false; }
       h.chain = h.sinceCut < Math.max(0.75, h.arm.pace[0] + 0.45) ? (h.chain + 1) % 3 : 0; h.cut = h.chain; h.cutLen = h.arm.pace[h.cut]; h.cutT = h.cutLen; h.cutDone = false; h.cuts = (h.cuts ?? 0) + 1; h.sinceCut = 0; h.queued = 0; h.guardT = -1; h.face(foe); if (h.arm.hold !== 'aim') { h.vel.x -= Math.sin(h.yaw) * 5; h.vel.z -= Math.cos(h.yaw) * 5; } return true;
     },
-    soar() { if (h.busy() || h.big > 1.5) return false; if (h.tires && !h.fly && h.qi < HERO.lift) { on.weary?.(); return false; } h.fly = !h.fly; h.ground = false; h.guardT = -1; h.vel.y = h.fly ? 9 : 0; if (h.fly) h.pos.y += 0.8; return true; },
+    soar() { if (h.busy() || h.big > 1.5) return false; if (h.tires && !h.fly && h.qi < HERO.lift) { on.weary?.(); return false; } h.fly = !h.fly; h.ground = false; h.guardT = -1; h.vel.y = h.fly ? 9 : 0; if (h.fly) h.pos.y += 0.8; else { h.vel.y = -6; h.glide = true; } return true; },
     jump() { if (h.swim && h.under) return false; if (h.swim) { if (h.busy()) return false; h.vel.y = 13; h.pos.y += 0.4; h.jumps = 1; h.swim = false; on.splash?.(h.pos, POND.water); return true; } if (h.fly || h.busy()) return false; if (!h.ground && h.wall?.t > 0) { const w = h.wall; h.vel.set(w.x * 14 + h.vel.x * 0.25, 13, w.z * 14 + h.vel.z * 0.25); h.dashT = 0; h.jumps = 1; h.dashes = Math.min(HERO.dashes, h.dashes + 0.5); h.yaw = yawTo(w.x, w.z); w.t = 0; on.kick?.(w); return true; } if (h.jumps >= 2 || h.dashT > 0) return false; h.vel.y = (h.jumps ? 10.5 : 11.5) * (h.mount ? 1.32 : h.big > 1.5 ? 1.75 : 1); h.jumps++; h.ground = false; h.pos.y += 0.06; h.guardT = -1; return true; },
     dash(camYaw) {
       if (h.dead || h.stun > 0.15 || h.dashes < 1 || h.dashT > 0) return false; h.dashes -= 1; h.dashT = 0.3; h.stun = 0; h.cutT = 0; h.castT = 0; h.guardT = -1;
@@ -147,17 +154,17 @@ export function createHero(scene, on, dye = {}) {
 
   function animate(dt, t) {
     const sp = Math.hypot(h.vel.x, h.vel.z), going = h.ground ? clamp(sp / HERO.speed) : 0; h.step += (sp * dt * 1.35) / (1 + (h.big - 1) * 0.6);
-    let to = P.stand, rate = 14;
+    let to = P.stand, rate = 14; if (h.squat > 0) h.squat = h.dashT > 0 ? 0 : h.squat - dt * 2.4;
     if (h.dead) { to = P.dead; rate = 6; } else if (h.hurtT > 0) to = P.hurt; else if (h.dashT > 0) { to = P.dash; rate = 30; }
     else if (h.cutT > 0 && h.arm.hold === 'aim') { to = P[h.arm.pose]; rate = 34; }
     else if (h.cutT > 0) { const k = 1 - h.cutT / h.cutLen, c = (h.arm.hold === 'thrust' ? jab : cuts)[h.cut]; for (let i = 0; i < 9; i++) want[i] = lerp(c[0][i], c[1][i], smooth(0.28, 0.62, k)); to = want; rate = 38; }
-    else if (h.guarding) { to = P.guard; rate = 28; } else if (h.castT > 0) { to = P[h.cast === 'aim' ? h.arm.pose ?? 'palm' : h.cast]; rate = 24; } else if (h.fly) to = bare ? P.prowl : rides.kind === 'wings' ? P.wing : P.fly; else if (h.swim) { const st = Math.sin(t * (sp > 2 ? 5 : 2.2)); if (sp > 2) { P.swim.splice(0, 9, 1.75 + st * 1.25, 0.55 - st * 0.4, 0.35 - st * 0.3, 1.75 + st * 1.25, -0.55 + st * 0.4, 0.35 - st * 0.3, 0.25, 0, 0); to = P.swim; } else { P.tread.splice(0, 9, 0.7, 0.8 + st * 0.35, 0.7, 0.7, -0.8 - st * 0.35, 0.7, 0, 0, 0); to = P.tread; } } else if (!h.ground) to = P.air; else if (going > 0.15) to = P.run; else if (h.arm.id === 'sword' && !bare && !dye.own && (h.sinceCut ?? 9) > 2.5) { to = P.rest; rate = 7; } /* (쉴 때는 칼을 내려 들어 얼굴이 보인다) */
+    else if (h.guarding) { to = P.guard; rate = 28; } else if (h.castT > 0) { to = P[h.cast === 'aim' ? h.arm.pose ?? 'palm' : h.cast]; rate = 24; } else if (h.fly) to = bare ? P.prowl : rides.kind === 'wings' ? P.wing : P.fly; else if (h.swim) { const st = Math.sin(t * (sp > 2 ? 5 : 2.2)); if (sp > 2) { P.swim.splice(0, 9, 1.75 + st * 1.25, 0.55 - st * 0.4, 0.35 - st * 0.3, 1.75 + st * 1.25, -0.55 + st * 0.4, 0.35 - st * 0.3, 0.25, 0, 0); to = P.swim; } else { P.tread.splice(0, 9, 0.7, 0.8 + st * 0.35, 0.7, 0.7, -0.8 - st * 0.35, 0.7, 0, 0, 0); to = P.tread; } } else if (!h.ground) to = h.vel.y < -16 ? P.drop : P.air; else if (h.squat > 0) { to = P.thud; rate = 40; } else if (going > 0.15) to = P.run; else if (h.arm.id === 'sword' && !bare && !dye.own && (h.sinceCut ?? 9) > 2.5) { to = P.rest; rate = 7; } /* (쉴 때는 칼을 내려 들어 얼굴이 보인다) */
     const ready = h.arm.hold === 'aim' && (h.sinceCut < 1.1 || h.cutT > 0 || (h.castT > 0 && h.cast === 'aim')); if (ready && (to === P.stand || to === P.run || to === P.air || to === P.fly || to === P.wing || to === P.prowl)) { to = P[h.arm.pose]; rate = 20; }
     for (let i = 0; i < 9; i++) cur[i] = damp(cur[i], to[i], rate, dt);
     const s = Math.sin(h.step), w = to === P.run ? going : 0, br = Math.sin(t * 2.2) * 0.02;
     aR.rotation.set(cur[0] - s * 0.35 * w, 0, cur[1]); eR.rotation.x = cur[2]; aL.rotation.set(cur[3] + s * 0.7 * w, 0, cur[4]); eL.rotation.x = cur[5];
     torso.rotation.set(cur[6] + br, cur[7] + s * 0.12 * w, 0); head.rotation.set(-cur[6] * 0.75, -cur[7] * 0.8, 0); if (bare) { torso.rotation.x += beast.hunch; head.rotation.x -= beast.hunch * 0.85; beast.update(dt, t, h.fly, h.cutT > 0 || h.castT > 0, sp, h.dead); }
-    body.position.y = 0.95 + cur[8] + Math.abs(Math.cos(h.step)) * 0.06 * w; body.rotation.x = damp(body.rotation.x, h.dead ? 1.35 : h.fly ? (rides.kind === 'wings' ? -0.058 : -0.022) * Math.min(sp, 16) : h.swim ? -clamp(sp / 8) * (1.3 - clamp(h.vel.y * 0.12, -0.7, 0.9)) : 0, 6, dt);
+    body.position.y = 0.95 + RISE * (1 + clamp(cur[8] / 0.72, -1, 0)) + cur[8] + Math.abs(Math.cos(h.step)) * 0.06 * w; body.rotation.x = damp(body.rotation.x, h.dead ? 1.35 : h.fly ? (rides.kind === 'wings' ? -0.058 : -0.022) * Math.min(sp, 16) : h.swim ? -clamp(sp / 8) * (1.3 - clamp(h.vel.y * 0.12, -0.7, 0.9)) : 0, 6, dt);
     // 범을 타면 다리를 벌리고 앉는다
     if (h.mount && !h.dead) { body.position.y = 0.95 + h.mount + (h.saddle ?? 0) + cur[8] * 0.2; astride = 1; } else astride = damp(astride, 0, 12, dt);
     // 총과 창은 팔이 어디 있든 앞을 본다
@@ -173,12 +180,13 @@ export function createHero(scene, on, dye = {}) {
     const c = Math.cos(h.yaw), n = Math.sin(h.yaw), vx = h.vel.x * c - h.vel.z * n, vz = h.vel.x * n + h.vel.z * c;
     drag.x = damp(drag.x, clamp(-vx * 0.03, -0.5, 0.5), 9, dt); drag.z = damp(drag.z, clamp(-vz * 0.034, -0.55, 0.55), 9, dt); drag.y = damp(drag.y, clamp(-h.vel.y * 0.03, -0.12, 0.35), 9, dt);
     if (!bare) for (let j = 0; j < RH; j++) for (let i = 0; i <= RS; i++) {
-      const a = (i / RS) * Math.PI * 2, k = j / (RH - 1), q = prof[j], rr = (0.176 + (q[0] - 0.176) * cutOf.wide) * (1 + k * (0.1 * Math.sin(a * 5) + 0.05 * Math.sin(a * 3 + t * 6)) + drag.y * k * 0.8), stride = k * 0.2 * going * Math.max(0, -Math.cos(a)) * Math.abs(s);
-      rp.setXYZ(j * (RS + 1) + i, Math.sin(a) * rr + drag.x * k * k, 0.06 + (q[1] - 0.06) * cutOf.len + k * k * (Math.abs(drag.z) * 0.4 + drag.y * 0.7 + 0.03 * Math.sin(t * 5 + a * 2)), Math.cos(a) * rr * 0.9 + drag.z * k * k - stride);
+      const k = j / (RH - 1), q = prof[j], a = !cutOf.open ? (i / RS) * Math.PI * 2 : i <= RS / 2 ? (i / RS) * Math.PI * 2 * (1 - cutOf.open * (0.3 + 0.7 * k)) : Math.PI * 2 * (1 - ((RS - i) / (RS - 2)) * (1 - cutOf.open * (0.3 + 0.7 * k))), rr = (0.176 + (q[0] - 0.176) * cutOf.wide) * (1 + k * (0.1 * Math.sin(a * 5) + 0.05 * Math.sin(a * 3 + t * 6)) + drag.y * k * 0.8), stride = k * 0.2 * going * Math.max(0, -Math.cos(a)) * Math.abs(s);
+      rp.setXYZ(j * (RS + 1) + i, Math.sin(a) * rr + drag.x * k * k, 0.06 + (q[1] - 0.06) * cutOf.len * LEG + k * k * (Math.abs(drag.z) * 0.4 + drag.y * 0.7 + 0.03 * Math.sin(t * 5 + a * 2)), Math.cos(a) * rr * 0.9 + drag.z * k * k - stride);
     }
     rp.needsUpdate = true; if (garb) { garb.veil(!(rides.kind === 'wings' && rides.open > 0.3)); garb.update(dt, t, h.fly && rides.kind === 'wings' ? 0 : -vz, vx, h.vel.y); }
     side.set(c, 0, -n);
     sashes.forEach((b, i) => { torso.localToWorld(tmp.set(-0.12 + i * 0.05, 0.05, 0.19)); b.update(tmp, side, wind, dt); }); strings.forEach((b, i) => { head.localToWorld(tmp.set((i ? 1 : -1) * 0.12, 0.05, -0.03)); b.update(tmp, side, wind, dt); });
+    if (heroic) { mane.forEach((b, i) => { head.localToWorld(tmp.set((i - 1.5) * 0.034, 0.2 - (i % 2) * 0.05, 0.135)); b.update(tmp, side, wind, dt); }); const hot = h.mad > 0 ? 1 : h.dead ? 0 : (h.sinceCut ?? 9) < 3 || h.castT > 0 || h.guarding ? 0.75 : 0; fury = damp(fury, hot, 8, dt); fires.visible = fury > 0.03; if (fires.visible) { fires.scale.setScalar(1); gaze(t, fury * 1.6); } aura.k.value = 0.34 + 0.4 * fury; }
     // 검의 잔상
     const edge = kit[h.arm.id], live = edge.tip && h.cutT > 0 && h.cutT < h.cutLen * 0.78; for (let i = TN - 1; i > 0; i--) { past[i].a.copy(past[i - 1].a); past[i].b.copy(past[i - 1].b); past[i].k = past[i - 1].k; }
     (edge.tip ?? tip).getWorldPosition(past[0].a); (edge.mid ?? mid).getWorldPosition(past[0].b); past[0].k = live ? 1 : 0;
