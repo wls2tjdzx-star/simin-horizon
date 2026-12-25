@@ -3,6 +3,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { spirit, beam, crystalGeo } from './forge.js';
 import { createSecrets } from './secrets.js';
 import { createArcana } from './arcana.js';
+import { createRelics } from './newarms.js';
 import { clamp, lerp, rnd, smooth, groundAt, waterAt, toon, shape } from './util.js';
 
 /** g: 싸움판이 넘겨주는 것들. arts.js의 createArts가 받는 것과 같다. */
@@ -46,12 +47,13 @@ export function createArsenal(scene, g) {
 
   // ---- 기본 공격: h는 쏘는 이, k는 세기(0이면 보이기만 한다) ----
   let side = 1; const hitWith = (dmg, poise, qi, k, n = 5, extra = {}) => (p) => { if (!k || !g.reach(p, 2.6)) { fx.sparks(p, 3, '#ffe2a0', 6); return; } g.strike(dmg * k, poise * k, p, { qi: k === 1 ? qi : 0, n, ...extra }); };
-  const basic = (arm, h, i, k, to) => {
+  let relics = null; const basic = (arm, h, i, k, to) => {
     if (arm === 'spear') { play('slash'); const from = muzzle(h, 0.15, 0.6), end = near(from, to, g.thin() ? 46 : 17); fly('lance', from, end, 95, (p) => { if (k && g.reach(p, 2.6)) { play('hit'); hitWith(i === 2 ? 64 : 35, i === 2 ? 2.6 : 1.2, i === 2 ? 5 : 3.5, k, i === 2 ? 14 : 8, { color: '#a9efff' })(p); if (i === 2) g.shake(0.14); } else fx.sparks(p, 5, '#a9efff', 7); }, { pass: k ? (p) => g.wreck(p.x, p.z, 1.2, i === 2 ? 3 : 2, p.y) : null, size: i === 2 ? 1.35 : 1 }); }
     else if (arm === 'bow') { play('arrow'); const from = muzzle(h, -0.1, 0.9, 0.15); for (const s of i === 2 ? [-1, 0, 1] : [0]) { const at = to.clone(); at.x += Math.cos(h.yaw) * s * 1.3; at.z -= Math.sin(h.yaw) * s * 1.3; at.y += s ? 0.6 : 0; fly('arrow', from, at, 92, (p) => { play('hit'); hitWith(i === 2 ? 27 : 47, i === 2 ? 0.9 : 1.4, i === 2 ? 2 : 4, k, 6)(p); }, { pass: k ? (p) => g.wreck(p.x, p.z, 0.8, 1, p.y) : null }); } }
     else if (arm === 'pistol') { side = -side; play('pistol'); const from = muzzle(h, side * 0.24, 1.15, 0.12); burst(from); fly('bullet', from, to, 130, hitWith(14.5, 0.45, 1.3, k, 3), { pass: k ? (p) => g.wreck(p.x, p.z, 0.7, 1, p.y) : null }); }
     else if (arm === 'rifle') { play('rifle'); const from = muzzle(h, 0.2, 1.35, -0.05); burst(from, 1.1); if (k === 1) g.shake(0.018); fly('bullet', from, to, 140, hitWith(11.5, 0.36, 0.95, k, 2), { pass: k ? (p) => g.wreck(p.x, p.z, 0.7, 1, p.y) : null, size: 0.9 }); }
-    else if (arm === 'rocket') { play('rocket'); const from = muzzle(h, 0.27, 1.1, 0.3); burst(from, 2.4); fx.dust(muzzle(h, 0.27, -1.4, 0.3), 5, 0.4, 1.4); fly('missile', from, to, 58, (p) => { if (blast(p, 4.2, 108 * k, 7.5 * k) && k === 1) hero.qi = Math.min(100, hero.qi + 9); }, { trail: smoke }); }
+    else if (arm !== 'rocket') relics.basic(arm, h, i, k, to);
+    else { play('rocket'); const from = muzzle(h, 0.27, 1.1, 0.3); burst(from, 2.4); fx.dust(muzzle(h, 0.27, -1.4, 0.3), 5, 0.4, 1.4); fly('missile', from, to, 58, (p) => { if (blast(p, 4.2, 108 * k, 7.5 * k) && k === 1) hero.qi = Math.min(100, hero.qi + 9); }, { trail: smoke }); }
   };
 
   // ---- 무공 ----
@@ -94,7 +96,7 @@ export function createArsenal(scene, g) {
   };
   /** 같은 것을 다시 부르면 앞의 것은 거둔다. */
   function cut(tag) { for (let i = jobs.length - 1; i >= 0; i--) if (jobs[i].tag === tag) jobs.splice(i, 1); }
-  const kit = { take, fly, lob, seek, during, blast, spot, floor, muzzle, smoke }; { const K = { ...kit, make, glow, hitWith, burst, cut }; Object.assign(run, createSecrets(g, K), createArcana(g, K)); }
+  const kit = { take, fly, lob, seek, during, blast, spot, floor, muzzle, smoke }; { const K = { ...kit, make, glow, hitWith, burst, cut }; relics = createRelics(g, K); Object.assign(run, createSecrets(g, K), createArcana(g, K), relics.run); }
   return {
     run, basic, make, kit,
     clear() { for (const s of live) fx.flair.drop(s.tail); live.length = jobs.length = 0; for (const k in pools) for (const m of pools[k]) m.visible = false; },

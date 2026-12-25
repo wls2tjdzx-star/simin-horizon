@@ -13,6 +13,10 @@ export function createWater(scene, Q, { uTime, uHaze, uRage, uFog, soft }) {
     transparent: true, side: THREE.DoubleSide, depthWrite: false, defines: sea ? { SEA: 1, WASH: 0.36 } : { WASH: 0.62 }, uniforms: { uWide: { value: wideMap }, uOrg, uTime, uHaze, uRage, uFog, uDeepC, uSkyC, uDent: { value: dents }, uSky: uLand.uSky },
     vertexShader: 'varying vec3 w; varying float d; void main() { vec4 q = modelMatrix * vec4(position, 1.0); w = q.xyz; vec4 m = viewMatrix * q; d = -m.z; gl_Position = projectionMatrix * m; }',
     fragmentShader: `varying vec3 w; varying float d; uniform float uTime, uRage; uniform vec3 uHaze, uDeepC, uSkyC; uniform vec2 uFog; uniform sampler2D uDent; ${WIDE_GLSL} ${CLOUD_GLSL}
+      float wh(vec2 p) { p = fract(p * vec2(0.1031, 0.1130)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x * 7.13); }
+      float wn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(wh(i), wh(i + vec2(1.0, 0.0)), f.x), mix(wh(i + vec2(0.0, 1.0)), wh(i + vec2(1.0, 1.0)), f.x), f.y); }
+      // 물결의 높이와 기울기: 방향이 다른 물결 여섯을 겹치고 잔바람으로 흩뜨린다
+      vec3 swell(vec2 p, float t, float fine) { vec3 r = vec3(0.0); float a = 0.42, f = 0.16; vec2 d = vec2(0.8, 0.6); p += (vec2(wn(p * 0.11 + t * 0.05), wn(p * 0.11 + 9.0 - t * 0.04)) - 0.5) * 7.0; for (int i = 0; i < 6; i++) { float ph = dot(p, d) * f + t * sqrt(f) * 2.1, s = sin(ph), e = exp(s - 1.0), k = i > 3 ? fine : 1.0; r.x += a * e * k; r.yz += a * f * e * cos(ph) * d * k; a *= 0.62; f *= 1.83; d = mat2(-0.35, 0.937, -0.937, -0.35) * d; } return r; }
       float wv(vec2 p, float t) { return sin(p.x * 0.9 + t * 0.8 + sin(p.y * 0.7 + t * 0.5) * 1.6) * sin(p.y * 1.1 - t * 0.6 + sin(p.x * 0.5) * 2.0); }
       void main() {
         vec2 g = w.xz + uSky.zw; vec3 v = normalize(cameraPosition - w); float s = wv(g, uTime), s2 = wv(g.yx * 2.3 + 7.0, uTime * 1.4), dp, hot = 0.0;
@@ -29,12 +33,24 @@ export function createWater(scene, Q, { uTime, uHaze, uRage, uFog, soft }) {
           vec3 deepC = uDeepC;
         #endif
         if (cameraPosition.y > w.y) {
-          float f = pow(1.0 - clamp(v.y + 0.05 * s, 0.0, 1.0), 2.2); c = mix(deepC * 0.75, mix(deepC * 1.6 + vec3(0.03, 0.09, 0.07), deepC * 0.75, smoothstep(0.0, 5.0, dp)), 0.9); c *= mix(1.0, 0.42, smoothstep(9.0, 42.0, dp)); c = mix(c, mix(uSkyC, uHaze, f), 0.18 + f * WASH);
-          c = mix(c, vec3(0.95, 0.97, 0.9), smoothstep(0.80, 0.85, s) * 0.42 + smoothstep(0.86, 0.92, s2) * 0.3); float edge = smoothstep(0.75 + 0.35 * s, 0.1, dp + 0.18 * sin(uTime * 1.3 + g.x * 0.4))
+          float calm = smoothstep(320.0, 30.0, d), fine = smoothstep(70.0, 12.0, d);
           #ifdef SEA
-          + smoothstep(0.86, 0.98, sin(dp * 2.1 + uTime * 0.9 + s)) * smoothstep(5.0, 1.0, dp) * 0.6
+            vec3 W = swell(g, uTime, fine); float power = 1.0;
+          #else
+            vec3 W = swell(g * 1.7, uTime * 0.8, fine); float power = 0.55;
           #endif
-          ; c = mix(c, vec3(0.97, 0.98, 0.92), edge * 0.75); c *= 1.0 - 0.22 * cloudAt(w.xz) * (1.0 - uSky.y); a = mix(0.42, 0.93, max(smoothstep(0.0, 4.0, dp), f)); a = max(a, edge * 0.8);
+          vec3 N = normalize(vec3(-W.y * 2.1 * power * (0.35 + 0.65 * calm), 1.0, -W.z * 2.1 * power * (0.35 + 0.65 * calm))); float nv = clamp(dot(N, v), 0.0, 1.0), f = 0.03 + 0.97 * pow(1.0 - nv, 4.2); f = min(f, 0.86);
+          // 얕은 데는 맑은 옥빛, 깊은 데는 짙은 남빛. 물마루는 빛이 비쳐 밝다
+          vec3 shoal = mix(deepC * 1.9 + vec3(0.05, 0.16, 0.14), vec3(0.30, 0.62, 0.56), 0.35); c = mix(shoal, deepC * 0.95, smoothstep(0.0, 5.5, dp)); c = mix(c, deepC * 0.42, smoothstep(6.0, 42.0, dp)); c += (deepC * 0.6 + vec3(0.02, 0.10, 0.09)) * smoothstep(0.35, 0.95, W.x) * 0.55 * power;
+          vec3 R = reflect(-v, N); R.y = abs(R.y); vec3 skyR = mix(uHaze, uSkyC, smoothstep(0.02, 0.5, R.y)); float cl = smoothstep(0.5, 0.75, wn(R.xz / (R.y + 0.25) * 2.2 + uTime * 0.02)); skyR = mix(skyR, vec3(0.95, 0.93, 0.88), cl * 0.4 * smoothstep(0.05, 0.3, R.y)); c = mix(c, skyR, f * WASH * 1.7);
+          // 해와 달이 물결마다 부서진다
+          vec3 S1 = normalize(vec3(-0.62, 0.50, -0.9)), S2 = normalize(vec3(0.62, 0.50, -0.9)); float g1 = max(dot(R, S1), 0.0), g2 = max(dot(R, S2), 0.0); c += vec3(1.0, 0.55, 0.25) * (pow(g1, 9.0) * 0.16 + smoothstep(0.965, 0.998, g1) * smoothstep(0.45, 0.75, wn(g * 2.6 + uTime * 0.7)) * 0.7) * (1.0 - uRage * 0.5); c += vec3(0.95, 0.95, 0.85) * (pow(g2, 14.0) * 0.12 + smoothstep(0.968, 0.998, g2) * smoothstep(0.45, 0.75, wn(g * 2.6 - uTime * 0.6)) * 0.6);
+          // 물거품: 물가로 밀려드는 띠와 높은 물마루에만 인다
+          float lace = wn(g * 1.3 + vec2(uTime * 0.25, -uTime * 0.18)) * 0.6 + wn(g * 3.7 - uTime * 0.3) * 0.4, edge = smoothstep(0.85, 0.0, dp + (lace - 0.5) * 0.9 + 0.16 * sin(uTime * 1.1 + g.x * 0.3));
+          #ifdef SEA
+            float roll = sin(dp * 1.7 + uTime * 0.85 + wn(g * 0.13) * 4.0); edge = max(edge, smoothstep(0.72, 0.98, roll) * smoothstep(4.2, 0.6, dp) * smoothstep(0.42, 0.6, lace)); edge = max(edge, smoothstep(0.72, 0.98, W.x) * smoothstep(0.5, 0.68, lace) * 0.75 * calm);
+          #endif
+          c = mix(c, vec3(0.96, 0.98, 0.95), edge * 0.85); a = mix(0.36, 0.95, max(smoothstep(0.0, 3.6, dp), f)); a = max(a, edge * 0.85); c *= 1.0 - 0.22 * cloudAt(w.xz) * (1.0 - uSky.y); a = mix(0.42, 0.93, max(smoothstep(0.0, 4.0, dp), f)); a = max(a, edge * 0.8);
         } else { float up = clamp(-v.y, 0.0, 1.0), win = smoothstep(0.55, 0.74, up + 0.06 * s); c = mix(deepC * 1.1, vec3(0.80, 0.96, 0.92), win * 0.85); c += vec3(0.5, 0.7, 0.62) * smoothstep(0.72, 0.9, s2) * (0.25 + win); a = 0.94; }
         #ifdef SEA
           // 용암: 식은 껍질이 떠다니고 그 틈이 달아오른다

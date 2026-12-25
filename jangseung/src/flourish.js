@@ -2,6 +2,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { clamp, rnd, groundAt, waterAt } from './util.js';
 import { T, spirit, drakeGeo } from './forge.js';
+import { RELIC_ART } from './newarms.js';
 
 const EL = { sword: '#5fd8ff', fire: '#ff7a26', ice: '#9fe9ff', volt: '#8fc4ff', wind: '#c9fff0', water: '#4fb8ff', venom: '#8aff4a', dark: '#a45aff', gold: '#ffbe3c', petal: '#ff7ab8', gun: '#ffb648', blast: '#ff8a2e', heal: '#7dffb0' };
 /** 무공마다의 기운: [기운, 이어지는 시간, 손에 머무는 시간] */
@@ -14,7 +15,8 @@ const ART = {
   nade: ['blast', 1.2], buck: ['gun', 0.6], flame: ['fire', 1.8, 1.5], rail: ['volt', 1.2, 0.5], saw: ['gun', 2], turret: ['gun', 1], medic: ['heal', 1, 0.5], mortar: ['blast', 2.2], tesla: ['volt', 8], gatling: ['gun', 2.6, 0.3], minigun: ['gun', 3.1, 0.3], airstrike: ['blast', 3], swarmers: ['volt', 2.4], barrage: ['blast', 3], gunship: ['blast', 2],
   hop: ['blast', 1], salvo: ['blast', 2], drill: ['blast', 1.6], twin: ['blast', 1.6], fist: ['gold', 1.8], mines: ['blast', 2], napalm: ['fire', 5.8], scatter: ['blast', 2.4], shock: ['blast', 1.8], volcano: ['fire', 5], satellite: ['volt', 3.2], bunker: ['blast', 1.8], orbit: ['blast', 2.6], ripple: ['fire', 1.6], hive: ['blast', 3],
 };
-const ULT = { sword: 'sword', spear: 'water', bow: 'fire', pistol: 'gun', rifle: 'blast', rocket: 'fire', cheong: 'volt', baek: 'sword', ju: 'fire', hyeon: 'ice' }, HAND = { sword: '#7fe0ff', spear: '#a9efff', bow: '#ffd27a', pistol: '#ffc060', rifle: '#ffb648', rocket: '#ff9a3a' };
+Object.assign(ART, RELIC_ART);
+const ULT = { dual: 'wind', scythe: 'dark', claw: 'fire', hammer: 'volt', sword: 'sword', spear: 'water', bow: 'fire', pistol: 'gun', rifle: 'blast', rocket: 'fire', cheong: 'volt', baek: 'sword', ju: 'fire', hyeon: 'ice' }, HAND = { dual: '#7dffd8', scythe: '#b98aff', claw: '#ff6a3a', hammer: '#a8c8ff', sword: '#7fe0ff', spear: '#a9efff', bow: '#ffd27a', pistol: '#ffc060', rifle: '#ffb648', rocket: '#ff9a3a' };
 
 /** 자료실 이펙트로 바꾼 모습. 펼칠 때: [이름, 너비, 따라다니나] / 맞을 때: [이름, 너비, 세기만큼 더, 비틀기, 물들이기] */
 const CAST = { sword: ['power', 3.4, 1], fire: ['flame', 6], ice: ['frost', 4.4], volt: ['thunder', 3.6], wind: ['tornado', 5, 1], water: ['water', 5], venom: ['aura', 4.4, 1], dark: ['herald', 2.6, 1], gold: ['rise', 4.4, 1], petal: ['feather', 6], blast: ['burst', 2.4], heal: ['heal', 4, 1] };

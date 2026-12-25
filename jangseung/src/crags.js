@@ -1,5 +1,6 @@
 // 거친 땅을 채우는 것들: 벼랑에 박힌 바위, 산맥 위의 돌기둥, 덤불과 들꽃, 새 떼, 그리고 보스가 지나간 발자국.
 import { COURT } from './ruins.js';
+import { leafy, crown, crag } from './grove.js';
 import * as THREE from '../vendor/three.module.min.js';
 import { seeded, noise, groundOf, smooth, yawTo, toon, stone, plots } from './util.js';
 import { PLAN, SPREAD, landAt, ORG, lavaG, frostG } from './wilds.js';
@@ -9,8 +10,8 @@ const PI_ = Math.PI, TINT = { cheon: ['#a3947a', '#8a7c66'], yeo: ['#a08672', '#
 export function* createCrags(root, Q, on, land) {
   const groundAt = groundOf(land.id), [OX, OZ] = ORG[land.id], scene = new THREE.Group(); scene.visible = false; root.add(scene); const r = seeded(31), id = land.id, plan = PLAN[id], SX = 8, SZ = 8, spots_ = plots(12), items = [], o = new THREE.Object3D(), up = new THREE.Vector3(0, 1, 0), n = new THREE.Vector3(), q = new THREE.Quaternion();
   const rock = toon('#ffffff', { vertexColors: true }), carve = (geo, k, amp) => { const m = stone(geo, null, { amp, freq: 0.8, line: 0, mat: rock, tint: TINT[id][k % 2], seed: k * 9 + 3, moss: id === 'gu' ? 9 : id === 'bul' ? 1.1 : 0.7 }); return m.geometry; };
-  const lump = [0, 1].map((k) => carve(new THREE.IcosahedronGeometry(1, 1).scale(1, k ? 0.7 : 1.15, k ? 1.3 : 0.9), k, 0.24)), slab = carve(new THREE.BoxGeometry(2, 1, 1.4, 3, 2, 2), 2, 0.2), pillar = [0, 1].map((k) => { const g = new THREE.CylinderGeometry(0.8, 1, 7, k ? 6 : 7, 6), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i), w = 1 + 0.07 * Math.sin(y * 1.9 + k * 2) + 0.06 * Math.sin(y * 4.7 + k) - 0.03 * y; p.setX(i, p.getX(i) * w); p.setZ(i, p.getZ(i) * w); } return carve(g, k + 3, 0.2); });
-  const bushGeo = new THREE.IcosahedronGeometry(1, 1).scale(1, 0.72, 1), pool = new Map();
+  const lump = [0, 1].map((k) => carve(crag(k + 1, [1.05, k ? 0.72 : 1.2, k ? 1.3 : 0.95], Q.rich ? 2 : 1), k, 0.05)), slab = carve(crag(5, [1.3, 0.7, 0.95], Q.rich ? 2 : 1), 2, 0.05), pillar = [0, 1].map((k) => { const g = new THREE.CylinderGeometry(0.8, 1, 7, k ? 6 : 7, 6), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i), w = 1 + 0.07 * Math.sin(y * 1.9 + k * 2) + 0.06 * Math.sin(y * 4.7 + k) - 0.03 * y; p.setX(i, p.getX(i) * w); p.setZ(i, p.getZ(i) * w); } return carve(g, k + 3, 0.2); });
+  const bushGeo = crown(13, { flat: 0.7, size: 0.66, seed: 4 }), bloomGeo = crown(9, { flat: 0.6, size: 0.8, seed: 9 }), pool = new Map();
   /** 부서지는 것 하나로 적어 둔다: 이름, 단단함(hp), 둘레 r, 높이 h. */
   const mark = (S, name, x, y, z, r, h, hp, stuff) => { const it = { S, k: S.list.length - 1, x, y, z, r, h, hp, full: hp, stuff, name, kind: S.name, alive: true, cool: 0, big: h > 9, qi: hp > 2 ? 4 : 0, small: hp < 2 }; items.push(it); spots_.add(it); };
   const KIND = { l0: ['바위', 1, 1], l1: ['바위', 1, 1], s: ['바위', 1.2, 0.8], b: ['덤불', 0.9, 0.8], f: ['들꽃', 0.7, 0.7], p0: ['돌기둥', 1, 3.6], p1: ['돌기둥', 1, 3.6] };
@@ -18,11 +19,11 @@ export function* createCrags(root, Q, on, land) {
   const slopeAt = (x, z) => { const e = 3; n.set(groundAt(x - e, z) - groundAt(x + e, z), e * 2, groundAt(x, z - e) - groundAt(x, z + e)); const s = Math.hypot(n.x, n.z) / (e * 2); n.normalize(); return s; };
   // 마을, 산채, 고갯길, 협곡 바닥은 비워 둔다
   const spots = [...(COURT[id] ? [[COURT[id].x, COURT[id].z, 40]] : []), ...plan.sites.map((s) => [...s, 21]), ...plan.camps.map((s) => [...s, 13]), ...plan.ways.flat().map((s) => [...s, 9]), ...plan.roads.flatMap(([x, z, a, b]) => [0, 15, 30].map((t) => [x + a * t, z + b * t, 8]))], held = plots(24), free = (x, z, pad) => !held.near(x, z, pad, () => true); for (const [x, z, r] of spots) held.add({ x, z, r });
-  const leaf = toon(BUSH[id][0]), bloom = toon(BUSH[id][1]), N = Q.rich ? 26000 : Q.shadow ? 12400 : 1900;
+  const leaf = leafy(BUSH[id][0], id === 'yong' || id === 'san' ? 'bamboo' : 'broad', 0.03), bloom = leafy(BUSH[id][1], 'flower', 0.03), N = Q.rich ? 26000 : Q.shadow ? 12400 : 1900;
   for (let i = 0; i < N; i++) {
     if (i % 60 === 0) yield; const x = (r() - 0.5) * SPREAD, z = (r() - 0.5) * SPREAD, dice = r(); if (landAt(x + OX, z + OZ) !== id || Math.hypot(x, z) < 134) continue; const y = groundAt(x, z), s = slopeAt(x, z); if ((y < 0.4 && dice > 0.12) || frostG(x + OX, z + OZ) > 0.4) continue;
-    if (s > 1.05) { if (dice < 0.6) { const k = 1.5 + r() * 3.4; if (free(x, z, k + 2)) put(dice < 0.2 ? 'l0' : dice < 0.4 ? 'l1' : 's', dice < 0.2 ? lump[0] : dice < 0.4 ? lump[1] : slab, rock, x - n.x * k * 0.45, z - n.z * k * 0.45, y - k * 0.2, [k * (0.8 + r() * 0.5), k * (0.7 + r() * 0.7), k], 0.6); } }
-    else if (s < 0.5) { if (dice < 0.22) { const k = 0.4 + r() * r() * 2.4; if (free(x, z, k)) put(dice < 0.1 ? 'l0' : 'l1', dice < 0.1 ? lump[0] : lump[1], rock, x, z, y - k * 0.2, k, 0.4); } else if (dice < 0.75 && y > 1 && y < 96 && lavaG(x + OX, z + OZ) < 0.05 && noise(x * 0.04, z * 0.04, 3) > 0.42 && free(x, z, 0)) for (let k = 0; k < 3; k++) { const w = 0.45 + r() * 0.75, bx = x + (r() - 0.5) * 3, bz = z + (r() - 0.5) * 3; put(k === 2 ? 'f' : 'b', bushGeo, k === 2 ? bloom : leaf, bx, bz, groundAt(bx, bz) + w * 0.25, k === 2 ? w * 0.55 : w, 0.3); } }
+    if (s > 1.05) { if (dice < 0.6) { const k = 1.5 + r() * 3.4; if (free(x, z, k + 2)) put(dice < 0.2 ? 'l0' : dice < 0.4 ? 'l1' : 's', dice < 0.2 ? lump[0] : dice < 0.4 ? lump[1] : slab, rock, x - n.x * k * 0.45, z - n.z * k * 0.45, y - k * 0.2, [k * (0.8 + r() * 0.5), k * (0.7 + r() * 0.7), k], 0.6); } else if (dice < 0.74 && y > 1 && y < 110 && !['bul', 'sa'].includes(id)) { const w = 0.8 + r() * 1.1; put('b', bushGeo, leaf, x, z, y + w * 0.1, w, 0.75); } }
+    else if (s < 0.5) { if (dice < 0.22) { const k = 0.4 + r() * r() * 2.4; if (free(x, z, k)) put(dice < 0.1 ? 'l0' : 'l1', dice < 0.1 ? lump[0] : lump[1], rock, x, z, y - k * 0.2, k, 0.4); } else if (dice < 0.75 && y > 1 && y < 96 && lavaG(x + OX, z + OZ) < 0.05 && noise(x * 0.04, z * 0.04, 3) > 0.42 && free(x, z, 0)) for (let k = 0; k < 3; k++) { const w = 0.45 + r() * 0.75, bx = x + (r() - 0.5) * 3, bz = z + (r() - 0.5) * 3; put(k === 2 ? 'f' : 'b', k === 2 ? bloomGeo : bushGeo, k === 2 ? bloom : leaf, bx, bz, groundAt(bx, bz) + w * 0.3, k === 2 ? w * 0.8 : w * 1.15, 0.3); } }
   }
   // 돌기둥 숲: 지역마다 다르다. 단풍골의 붉은 기둥, 쇠골의 검은 가시, 큰뫼의 돌부처 같은 바위
   const PILE = { cheon: 22, yeo: 225, yong: 32, bul: 240, gu: 95, san: 135, dok: 40, sa: 36, noe: 190 }[id] * (Q.rich ? 1 : 0.6);

@@ -1,5 +1,6 @@
 // 천마의 차림과 하늘을 나는 세 가지: 검은 큰 검, 창은 큰 창, 활과 총과 포는 날개. 앞은 -z.
 import * as THREE from '../vendor/three.module.min.js';
+import { forge } from './smithy.js';
 import { clamp, damp, lerp, rnd, toon, shape } from './util.js';
 import { fuse, cyl, ball, box } from './folk.js';
 
@@ -30,12 +31,15 @@ export function demonGarb(scene, { head, body }, dye) {
 }
 
 /** 하늘을 나는 세 가지. 처음 탈 때 만든다. */
-export const RIDE = { sword: 'sword', spear: 'spear', bow: 'wings', pistol: 'wings', rifle: 'wings', rocket: 'wings' }, RIDES = { sword: ['어검', '검에서 떨어졌다'], spear: ['비창', '창에서 떨어졌다'], wings: ['날개', '날개가 꺾였다'] };
+export const RIDE = { sword: 'sword', spear: 'spear', bow: 'wings', pistol: 'wings', rifle: 'wings', rocket: 'wings', dual: 'sword', scythe: 'scythe', claw: 'wings', hammer: 'hammer' }, RIDES = { scythe: ['낫 타기', '낫에서 떨어졌다'], hammer: ['망치 타기', '망치에서 떨어졌다'], sword: ['어검', '검에서 떨어졌다'], spear: ['비창', '창에서 떨어졌다'], wings: ['날개', '날개가 꺾였다'] };
 export function createRides(root, torso, dye) {
   const { trim = '#a3151f', metal = '#d2a043', glow = '#ff2a2a' } = dye, made = {}, board = new THREE.Group(); root.add(board); const feather = dye.feather ?? '#1d1a24';
+  /** 든 무기를 크게 불러 눕혀 탄다 */
+  const mount = (id, mid, k, [roll]) => { const g = new THREE.Group(), h = new THREE.Group(), e = { eR: new THREE.Group(), eL: new THREE.Group(), torso: new THREE.Group(), sword: new THREE.Group() }; board.add(g); g.add(h); forge(id, e); h.add(e.eR); e.eR.position.y = 0.31 - mid; h.scale.setScalar(k); h.rotation.set(-Math.PI / 2, 0, 0); if (roll) h.rotation.set(Math.PI / 2, Math.PI, 0); if (roll) h.rotation.set(-Math.PI / 2, Math.PI / 2, 0, 'XYZ'); g.position.y = -0.05; const s = lightOf(glow, 1.5, g, [0, 0, -1.4]); return { g, tick(t) { s.material.opacity = 0.5 + 0.2 * Math.sin(t * 7); } }; };
   const make = {
     sword() { const g = new THREE.Group(); board.add(g); shape(fuse([[cyl(0.27, 0.27, 2.1, 4).rotateX(Math.PI / 2).scale(1, 0.16, 1), '#3a3a46', [0, 0, -0.25]], [cone(0.27, 0.85, 4).rotateX(-Math.PI / 2).scale(1, 0.16, 1), '#3a3a46', [0, 0, -1.72]], [box(0.09, 0.02, 2.4), trim, [0, 0.045, -0.4]], [box(0.62, 0.13, 0.16), metal, [0, 0, 0.88]], ...[-1, 1].map((s) => [cone(0.09, 0.42, 5).rotateZ(s * -1.9), metal, [s * 0.44, 0.02, 0.82]]), [cyl(0.06, 0.07, 0.62, 8).rotateX(Math.PI / 2), trim, [0, 0, 1.24]], [ball(0.1), metal, [0, 0, 1.6]]]), dyed('#2a0a0c'), g, { line: 0.018 }); const halo = [-1.5, -0.5, 0.5].map((z) => lightOf(glow, 1.1, g, [0, -0.05, z])); return { g, tick(t) { halo.forEach((s, i) => { s.material.opacity = 0.4 + 0.18 * Math.sin(t * 6 + i); }); } }; },
     spear() { const g = new THREE.Group(); board.add(g); shape(fuse([[cyl(0.085, 0.085, 3.1, 9).rotateX(Math.PI / 2), '#3a2a2e', [0, 0, 0.1]], ...[-0.9, 0, 0.9].map((z) => [cyl(0.1, 0.1, 0.12, 9).rotateX(Math.PI / 2), metal, [0, 0, z]]), [cone(0.24, 1.25, 4).rotateX(-Math.PI / 2).scale(1, 0.3, 1), '#d8dfe6', [0, 0, -2.05]], ...[-1, 1].map((s) => [cone(0.1, 0.62, 4).rotateX(-Math.PI / 2).scale(1, 0.4, 1), '#d8dfe6', [s * 0.24, 0, -1.6], [0, s * -0.3, 0]]), [cone(0.2, 0.42, 9).rotateX(Math.PI / 2), trim, [0, 0, -1.28]], [cone(0.1, 0.4, 6).rotateX(Math.PI / 2), metal, [0, 0, 1.82]]]), dyed(), g, { line: 0.016 }); const s = lightOf(glow, 1.5, g, [0, 0, -2]); g.scale.setScalar(1.05); return { g, tick(t) { s.material.opacity = 0.5 + 0.2 * Math.sin(t * 7); g.rotation.z = t * 0; } }; },
+    scythe() { return mount('scythe', 0.35, 1.5, [Math.PI, 0]); }, hammer() { return mount('hammer', 0.3, 1.7, [0, 0]); },
     wings() {
       const g = new THREE.Group(); g.position.set(0, 0.44, 0.17); torso.add(g); const leaf = (l, w) => new THREE.SphereGeometry(1, 7, 6).scale(w, l / 2, 0.018).translate(0, -l / 2, 0), pairs = [-1, 1].map((s) => {
         const a = new THREE.Group(), c = new THREE.Group(); a.position.x = s * 0.1; c.position.set(s * 0.95, 0.34, 0.05); g.add(a); a.add(c); const la = [[cyl(0.035, 0.055, 1.02, 7), trim, [s * 0.47, 0.17, 0], [0, 0, -s * 1.23]], [ball(0.07), metal, [s * 0.95, 0.34, 0.02]]], lc = [[cyl(0.018, 0.036, 0.9, 7), trim, [s * 0.4, -0.02, 0], [0, 0, -s * 1.6]], [cone(0.035, 0.2, 5), metal, [s * 0.05, 0.12, 0], [0, 0, -s * 0.4]]];
