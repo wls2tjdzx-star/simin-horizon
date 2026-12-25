@@ -75,7 +75,8 @@ function bow(kind,at,f,dur,v,o={}){const B=BODY[kind],t=ac.currentTime+Math.max(
   for(const [fr,q,a] of B.f){const b=ac.createBiquadFilter(),g=ac.createGain();b.type='bandpass';b.frequency.value=fr;b.Q.value=q;g.gain.value=a;mix.connect(b);b.connect(g);g.connect(e)}
   e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(1,t+B.atk);e.gain.setTargetAtTime(.72,t+B.atk,.12);e.gain.setTargetAtTime(0,t+dur*.94,.035);chain(e,{vol:v,rev:.3,music:1,...o})}
 // 장단의 한 소박을 예약한다. lv(흥 0~3)가 오를수록 해금, 대금과 꽹과리, 태평소가 차례로 끼어든다
-function pulse(at0,n,beat,lv,fight,drum){const s=SONGS[song],len=s.sub*4,k=n%len,bar=Math.floor(n/len)%8,q=beat/s.sub,M=1,on=k%s.sub===0,j=()=>R(.85,1.12),at=at0+(on?0:R(0,.008));
+function pulse(at0,n,beat,lv,fight,drum){if(drum===3){if(n%SONGS[song].sub===0)play('buk',{at:at0,vol:.3,music:1,rev:.2});return}
+ const s=SONGS[song],len=s.sub*4,k=n%len,bar=Math.floor(n/len)%8,q=beat/s.sub,M=1,on=k%s.sub===0,j=()=>R(.85,1.12),at=at0+(on?0:R(0,.008));
   const soft=fight?1:.45,ja=s.jang[bar%4===3?1:0][k],kung=v=>play('kung',{at,vol:v*soft*j(),music:M,pan:-.25,rev:.16}),deok=(v,d=0)=>play('deok',{at:at+d,vol:v*soft*j(),music:M,pan:.3,rev:.12,rate:R(.96,1.03)});
   if(ja==='D'){kung(.5);deok(.4)}if(ja==='K')kung(.42);if(ja==='T')deok(.34);if(ja==='k'){deok(.16,-Math.min(at,.045));deok(.36)}if(ja==='r')for(let i=0;i<4;i++)deok(.3-.055*i,i*q/4.2);
   if(fight){if(s.buk[k]==='x')play('buk',{at,vol:k?.27:.42,music:M,rev:.18});else if(on)play('buk',{at,vol:.13,music:M});
@@ -114,7 +115,7 @@ function arirang(verse,bar){if(!ac)return;const q=bar/9,t0=.05,D=doh();ariEnd=0;
     play('jing',{at:t0+8*bar,vol:.5,music:1})}finally{ari=null}
   ariEnd=ac.currentTime+t0+8*bar+.1;mus.gain.cancelScheduledValues(ac.currentTime);mus.gain.setTargetAtTime(.62,ac.currentTime,.05)}
 function stopArirang(){if(ac&&ac.currentTime<ariEnd&&ariNow)ariNow.gain.setTargetAtTime(0,ac.currentTime,.12);ariEnd=0}
-function tick(bt,beat,lv,fight,folk){const sub=SONGS[song].sub,q=beat/sub;folkD=folk&&(folk.on||folk.run>0)?FOLK[folk.i].doh:0;if(ac&&ac.currentTime<ariEnd-.12){step=Math.ceil((bt+.12)/q);return}if(!ac||ac.state!=='running'){step=Math.ceil(bt/q);return}if(step*q<bt-.3)step=Math.ceil(bt/q);while(step*q<bt+.13){const B=Math.floor(step/sub),at=Math.max(0,step*q-bt);if(folk&&folk.on&&B>=folk.from){if(step%sub===0)band(at,folk.i,folk.p0+B-folk.from,beat,lv);if(FOLK[folk.i].u===4)pulse(at,step,beat,lv,fight,2)}else pulse(at,step,beat,lv,fight,folk&&folk.run>0?1:0);step++}}
+function tick(bt,beat,lv,fight,folk){const sub=SONGS[song].sub,q=beat/sub;folkD=folk&&(folk.on||folk.run>0)?FOLK[folk.i].doh:0;if(ac&&ac.currentTime<ariEnd-.12){step=Math.ceil((bt+.12)/q);return}if(!ac||ac.state!=='running'){step=Math.ceil(bt/q);return}if(step*q<bt-.3)step=Math.ceil(bt/q);while(step*q<bt+.13){const B=Math.floor(step/sub),at=Math.max(0,step*q-bt);if(folk&&folk.on&&B>=folk.from){if(step%sub===0)band(at,folk.i,folk.p0+B-folk.from,beat,lv);if(FOLK[folk.i].u===4)pulse(at,step,beat,lv,fight,2)}else pulse(at,step,beat,lv,fight,folk?.duel?3:folk&&folk.run>0?1:0);step++}}
 return {FOLK,sing,arirang,stopArirang,live,note,play,pluck,flute,tick,suspend:()=>ac?.suspend(),
  song(i){song=i;step=0;from=0},
  hush(on){muted=on;if(ac)low.frequency.setTargetAtTime(on?230:18000,ac.currentTime,on?.18:.08)},
