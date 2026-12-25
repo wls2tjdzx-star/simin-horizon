@@ -242,7 +242,7 @@ patch의 〈Small Magic〉에 바치는 오마주이며, 코드와 소리는 모
 - `src/main.js` 판의 흐름, 시점, 무공, 화면 표시
 - `src/hero.js` 주인공 · `src/garb.js` 전포와 날개 · `src/boss.js` 천하대장군 · `src/yeo.js` 지하여장군 · `src/imugi.js` 이무기 · `src/beast.js` 불가사리와 여우 · `src/giant.js` 장길손
 - `src/wardens.js` 외딴섬의 보스 셋(도깨비왕, 천년지네, 뇌조)
-- `src/spirit.js` 저승사자와 여인 모습의 구미호, 세 단계 변신 · `src/regalia.js` 보스의 장식과 변신한 모습 · `src/rival.js` 추격자 · `src/brutes.js` 추격자의 몸 · `src/feral.js` 추격자의 무공 · `src/relics.js` 사신수가 사람일 때 드는 무기
+- `src/spirit.js` 저승사자와 여인 모습의 구미호, 세 단계 변신 · `src/regalia.js` 보스의 장식과 변신한 모습 · `src/majesty.js` 보스마다 하나씩 더한 큰 특징(쇠방망이, 투구, 천둥북 등) · `src/rival.js` 추격자 · `src/brutes.js` 추격자의 몸 · `src/feral.js` 추격자의 무공 · `src/relics.js` 사신수가 사람일 때 드는 무기
 - `models/` 저승사자와 구미호의 몸(Meshy로 만든 모델을 줄이고 뼈대 동작과 함께 담은 자료), `skin-*.js`는 추격자와 졸개에게 입힌 patch 자료실 모델
 - `src/skin.js` 모델을 게임 관절에 입히기(`tools/skin.mjs`가 관절 자리로 무게를 매겨 굽는다). 불러오지 못하면 손으로 빚은 몸으로 선다
 - `src/puppet.js` 뼈대와 움직임이 든 짐승 모델 놀리기(`tools/puppet.mjs`가 굽는다), `src/guise.js` 큰 보스에게 모델 입히기. 옛 몸은 맞는 자리와 손의 뼈대로 남고 화면에서만 숨는다
@@ -266,7 +266,7 @@ patch의 〈Small Magic〉에 바치는 오마주이며, 코드와 소리는 모
 - `src/crags.js` 바위, 돌기둥, 덤불, 새 떼, 보스의 발자국
 - `src/wilds.js` 온 세계의 높이 지도, 아홉 지역의 지형, 길과 마을과 산채 자리 · `src/atlas.js` 작은 지도와 큰 지도
 - `src/lands.js` 아홉 지역의 색과 놓인 자리 · `src/world.js` 풍경 · `src/water.js` 물과 물속
-- `src/arts.js` 무공 · `src/post.js` 빛 번짐과 색 보정
+- `src/arts.js` 무공 · `src/post.js` 빛 번짐과 색 보정 · `src/shade.js` 가려진 주인공의 비침
 - `src/ruins.js` 부서지는 것들
 - `src/fx.js` 효과 · `src/sound.js` 소리(모두 실시간 합성. 나는 자리에 따라 크기·방향·먹먹함이 달라지고 골짜기에 울림) · `src/input.js` 조작
 - `vendor/` three.js 0.180.0 (MIT)

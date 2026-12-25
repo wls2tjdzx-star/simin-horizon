@@ -19,7 +19,7 @@ export function createPost(gl, Q) {
     on: true, U, sun: rayM.uniforms.s.value,
     size(w, h) { full.setSize(w, h); for (const [k, r] of [[4, A], [4, B], [4, E], [12, C], [12, D]]) r.setSize(Math.max(2, Math.round(w / k)), Math.max(2, Math.round(h / k))); pickM.uniforms.px.value.set(1 / w, 1 / h); U.asp.value = w / h; },
     render(scene, eye) {
-      if (!P.on) { gl.setRenderTarget(null); gl.render(scene, eye); return; } gl.setRenderTarget(full); gl.render(scene, eye); const info = { calls: gl.info.render.calls, triangles: gl.info.render.triangles }; gl.shadowMap.autoUpdate = false; pickM.uniforms.t.value = full.texture; pass(pickM, A);
+      if (!P.on) { gl.setRenderTarget(null); gl.render(scene, eye); P.after?.(eye); return; } gl.setRenderTarget(full); gl.render(scene, eye); const info = { calls: gl.info.render.calls, triangles: gl.info.render.triangles }; P.after?.(eye); gl.shadowMap.autoUpdate = false; pickM.uniforms.t.value = full.texture; pass(pickM, A);
       const blur = (s, a, b) => { blurM.uniforms.t.value = s.texture; blurM.uniforms.d.value.set(1 / a.width, 0); pass(blurM, b); blurM.uniforms.t.value = b.texture; blurM.uniforms.d.value.set(0, 1 / a.height); pass(blurM, a); }; blur(A, A, B); blur(A, C, D); if (U.sunK.value > 0.01) pass(rayM, E); pass(endM, null); gl.shadowMap.autoUpdate = true; P.info = info;
     },
   };
