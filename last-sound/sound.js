@@ -2,11 +2,16 @@
 /* 소리: 녹음 파일 없이 북·장구·꽹과리·징·가야금·대금을 계산으로 만든다. 가락은 모두 새로 지었다. */
 window.Sound=(()=>{
 const TAU=Math.PI*2,R=(a,b)=>a+Math.random()*(b-a);let ac,out,mus,sfx,rev,low,bank={},strings={},vol=1,last={},step=0,song=0,muted=false;
-// 무대별 음계(반음), 으뜸음, 가락(8분음 8칸 × 8마디, 숫자는 음계의 몇 번째 음), 마디별 낮은음
+/* 무대마다 장단과 토리가 다르다. sub: 한 박을 나누는 수(3이면 3소박), 한 장단은 네 박.
+   jang: 장구 구음. D 덩, K 쿵, T 덕, k 기덕, r 더러러러 / kk: 꽹과리 / tune: 가락(음계의 몇 번째 음, - 는 이어 끌기, . 은 쉼)
+   shake: 굵게 떠는 음, bend: 위에서 꺾어 내리는 음 */
 const SONGS=[
- {scale:[0,2,5,7,9],root:146.83,tune:'5-7898-7 5-4-5--- 5-7898-a 9-7-8--- a-a98-7- 8-9-7-5- 4-5-7898 5-----45',bass:[0,0,2,3,4,2,3,0],buk:'x..x..x.x..x..x.',hi:'..x.x..x..x.x.xx'},
- {scale:[0,3,5,7,10],root:146.83,tune:'5--67-8- 7-6-5-3- 5--67-a- 9-8-7--- a-a9-8-7 8-87-6-5 3-5-6-78 5---5-6-',bass:[0,4,0,3,2,3,4,0],buk:'x...x.x.x..x..x.',hi:'x.xx.x.xx.xx.xxx'},
- {scale:[0,1,5,7,8],root:130.81,tune:'5-56-5-8 7-7-6-5- 5-56-8-a 9-8-7-6- a-ab-a-8 9-98-7-6 5-6-7-8- 9-8-6-5-',bass:[0,0,1,0,3,3,1,0],buk:'x.x.x..xx.x.x.xx',hi:'x.xxx.xxx.xxx.xx'}];
+ {name:'굿거리',sub:3,scale:[0,2,5,7,9],root:146.83,shake:0,bend:3,jang:['D.kK.rK.kK.r','D.kK.rK.kKTr'],kk:'x.xx.xx.xx.x',buk:'x.....x..x..',drone:[0,7],
+  tune:'7--8-75--7-- 8--a-87----- 8-78a-b--a-8 7--5-75----- a--a-ba-8-7- 8--7-57--5-- 5-78-a8-75-4 5--------...'},
+ {name:'자진모리',sub:3,scale:[0,5,7,8,10],root:130.81,shake:0,bend:3,jang:['D..D..D.TKT.','D..K.TKTKT.T'],kk:'x..x.xx.xx.x',buk:'x..x..x..x.x',drone:[5,12],
+  tune:'6--6-87-6--- 5--5-65----- 6-69-87-6-5- 6-----8-7-6- a--a-98-7-6- 9-87-68-7--- 6-8-9-8-76-5 6-----5-----'},
+ {name:'휘모리',sub:4,scale:[0,3,5,8,10],root:123.47,shake:0,bend:4,jang:['D...T.T.K.T.K...','D.TTK.T.KTT.K.TT'],kk:'x.xxx.x.x.xxx.x.',buk:'x...x...x.x.x...',drone:[0,5],
+  tune:'7---7-8-7-6-5--- 5-6-7-7-8-7-6--- 7---a-9-8-9-7--- 8-7-6-5-7------- a---a-b-a-9-8--- 9-9-8-7-8---7--- 7-8-9-8-7-6-5-6- 7-------7-6-5-6-'}].map(s=>({...s,tune:s.tune.replace(/ /g,'')}));
 const note=d=>{const s=SONGS[song],n=s.scale.length;return s.root*2**((s.scale[((d%n)+n)%n]+12*Math.floor(d/n))/12)};
 function make(name,dur,f){const n=Math.ceil(ac.sampleRate*dur),b=ac.createBuffer(1,n,ac.sampleRate),d=b.getChannelData(0);let pk=0;for(let i=0;i<n;i++){d[i]=f(i/ac.sampleRate,i);pk=Math.max(pk,Math.abs(d[i]))}const e=Math.min(n,400);for(let i=0;i<n;i++)d[i]*=.9/pk*(i>n-e?(n-i)/e:1);bank[name]=b}
 const modes=(t,list)=>{let s=0;for(const [f,a,k] of list)s+=Math.sin(TAU*f*t)*a*Math.exp(-t*k);return s};
@@ -22,6 +27,7 @@ function setup(ctx){ac=ctx;bank={};strings={};
   make('deong',.5,t=>{const p=sweep(t,230,112,35);return Math.sin(p)*Math.exp(-t*9)+.45*Math.sin(p*1.6)*Math.exp(-t*17)+R(-1,1)*.3*Math.exp(-t*110)});
   make('deok',.16,t=>{y+=.55*(R(-1,1)-y);return (R(-1,1)-y)*.8*Math.exp(-t*70)+modes(t,[[610,.7,45],[1130,.45,60],[1790,.25,85]])});
   make('kkwaeng',.42,t=>modes(t,[[712,.8,11],[1187,.7,13],[1631,.6,16],[2230,.45,19],[2958,.35,25],[4120,.25,34]])+R(-1,1)*.35*Math.exp(-t*90));
+  make('kung',.6,t=>{const p=sweep(t,168,84,30);y+=.2*(R(-1,1)-y);return Math.tanh(1.5*(Math.sin(p)*Math.exp(-t*8)+.4*Math.sin(p*1.51)*Math.exp(-t*14)))+y*.6*Math.exp(-t*60)});
   make('jing',4.2,t=>{const w=1+.0045*Math.sin(TAU*2.1*t);return Math.min(1,t/.02)*(modes(t*w,[[92,1,.85],[93.3,.7,.8],[184,.5,1.3],[241,.38,1.7],[318,.26,2.2],[437,.17,3],[611,.1,4.5]]))+R(-1,1)*.1*Math.exp(-t*24)});
   // 사기그릇 깨지는 소리 세 가지
   for(let v=0;v<3;v++){const p=Array.from({length:13},()=>[R(1500,7200),R(.2,.8),R(16,48),R(0,.13)]);make('break'+v,.55,t=>{let s=R(-1,1)*.75*Math.exp(-t*42);for(const [f,a,k,d] of p)if(t>d)s+=Math.sin(TAU*f*(t-d))*a*Math.exp(-(t-d)*k)*.5;return s})}
@@ -47,24 +53,30 @@ function flute(at,f,dur,v=.1,o={}){if(!ac)return;const t=ac.currentTime+at,e=ac.
   for(const [m,a] of [[1,1],[2,.32],[3,.13],[4,.05]]){const x=ac.createOscillator(),g=ac.createGain();x.frequency.setValueAtTime(f*m*.965,t);x.frequency.setTargetAtTime(f*m,t,.03);lg.connect(x.frequency);g.gain.value=a;x.connect(g);g.connect(e);x.start(t);x.stop(end)}
   const n=ac.createBufferSource(),b=ac.createBiquadFilter(),ng=ac.createGain();n.buffer=bank.air;n.loop=true;b.type='bandpass';b.frequency.value=f*2;b.Q.value=2;ng.gain.value=.35;n.connect(b);b.connect(ng);ng.connect(e);n.start(t);n.stop(end);
   e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(1,t+.045);e.gain.setValueAtTime(.85,t+Math.max(.05,dur-.04));e.gain.linearRampToValueAtTime(0,t+dur+.12);chain(e,{vol:v,rev:.45,...o})}
-function bass(at,f,dur,v){const t=ac.currentTime+at,x=ac.createOscillator(),y=ac.createOscillator(),b=ac.createBiquadFilter(),e=ac.createGain();x.type='triangle';y.type='sawtooth';x.frequency.value=f;y.frequency.value=f*1.004;b.type='lowpass';b.frequency.setValueAtTime(900,t);b.frequency.setTargetAtTime(220,t,.09);const yg=ac.createGain();yg.gain.value=.3;x.connect(b);y.connect(yg);yg.connect(b);b.connect(e);
-  e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(1,t+.012);e.gain.setTargetAtTime(0,t+dur*.6,.09);chain(e,{vol:v,rev:0,music:1});for(const o of [x,y]){o.start(t);o.stop(t+dur+.4)}}
-function pad(at,f,dur,v){const t=ac.currentTime+at,b=ac.createBiquadFilter(),e=ac.createGain();b.type='lowpass';b.frequency.value=620;for(const m of [1,1.006,1.4983,2.004]){const x=ac.createOscillator();x.type='sawtooth';x.frequency.value=f*m;x.connect(b);x.start(t);x.stop(t+dur+1)}b.connect(e);e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(1,t+dur*.35);e.gain.setTargetAtTime(0,t+dur*.8,.25);chain(e,{vol:v,rev:.5,music:1})}
-// 열여섯째 음 하나를 예약한다. lv(흥 0~3)가 오를수록 악기가 더해진다
-function sixteenth(at,n,beat,lv,fight){const s=SONGS[song],k=n%16,bar=(n>>4)%8,q=beat/4,M=1,j=()=>R(.85,1.1);
-  if(s.buk[k]==='x')play('buk',{at,vol:(k?.3:.44)*(fight?1:.4),music:M,rev:.14});
-  if(fight){if(k%4===0)play('deok',{at,vol:.2,rate:.82,music:M,pan:.25,rev:.08});if(s.hi[k]==='x')play(k%8===4?'deong':'deok',{at,vol:(k%4?.17:.27)*j()*(lv?1.25:1),music:M,pan:.35,rev:.1});
-    if(lv>1&&(k%4===0||k===6||k===14||(lv>2&&k%2===0)))play('kkwaeng',{at,vol:(k%8===0?.15:.085)*j(),music:M,pan:-.4,rev:.16});
-    if(lv&&bar===7&&k>7)play(k%2?'deok':'deong',{at,vol:.16+.03*(k-8),music:M,pan:(k-12)/8});
-    const br=s.root/2*2**(s.scale[s.bass[bar]]/12);if(k===0||k===6||k===8||(lv>1&&k%4===2))bass(at,k===14?br*1.5:br,q*(k?1.7:3),.11+lv*.012)}
-  if(k===0){pad(at,s.root*2**(s.scale[s.bass[bar]]/12),beat*4,fight?.018:.028);if(bar===0||(song===2&&bar===4))play('jing',{at,vol:.27,music:M,rev:.3})}
-  if(k%2===0){const c=s.tune.replace(/ /g,''),i=bar*8+k/2,ch=c[i];if(ch!=='-'){const d=parseInt(ch,16),long=c[(i+1)%64]==='-';pluck(at,note(d),fight?.2:.24,{music:M,long,pan:-.15});if(lv>2)pluck(at+.012,note(d+s.scale.length),.09,{music:M,pan:.2});
-      if(fight&&(lv>1||song===2&&lv)&&k%4===0)flute(at,note(d+s.scale.length),q*(long?3.4:1.8),.055,{music:M,pan:.1})}
-    else if(fight&&lv&&k%4===2)pluck(at,note([0,2,3,4][(bar+k/2)%4]),.07,{music:M,pan:.3})}}
-function tick(bt,beat,lv,fight){if(!ac||ac.state!=='running'){step=Math.ceil(bt/beat*4);return}if(step*beat/4<bt-.3)step=Math.ceil(bt/beat*4);while(step*beat/4<bt+.13){sixteenth(Math.max(0,step*beat/4-bt),step,beat,lv,fight);step++}}
+// 활로 긋는 소리. 해금(코맹맹이), 태평소(우렁참), 아쟁(낮고 거침)이 울림통만 다르다
+const BODY={hae:{w:['sawtooth'],f:[[850,4,1],[1700,5,.8],[3100,4,.35]],atk:.05},tae:{w:['sawtooth','square'],f:[[1150,3,1],[2300,4,.9],[3600,4,.45]],atk:.025},aj:{w:['sawtooth','sawtooth'],f:[[230,1.4,1.2],[620,2.5,.5]],atk:.09}};
+let from=0;
+function bow(kind,at,f,dur,v,o={}){const B=BODY[kind],t=ac.currentTime+Math.max(0,at),e=ac.createGain(),l=ac.createOscillator(),lg=ac.createGain(),end=t+dur+.2;l.frequency.value=o.shake?5.4:6;const dep=f*(o.shake?.03:.011);lg.gain.setValueAtTime(0,t);lg.gain.linearRampToValueAtTime(dep,t+Math.min(dur*.7,o.shake?.16:.4));l.connect(lg);l.start(t);l.stop(end);
+  const mix=ac.createGain();B.w.forEach((w,i)=>{const x=ac.createOscillator(),p=x.frequency;x.type=w;const f0=(o.from||f*.95)*(1+i*.003),f1=f*(1+i*.003);p.setValueAtTime(f0,t);p.setTargetAtTime(f1,t,.028);if(o.bend){p.setTargetAtTime(o.bend*(1+i*.003),t+Math.min(.16,dur*.4),.03)}lg.connect(p);x.connect(mix);x.start(t);x.stop(end)});
+  for(const [fr,q,a] of B.f){const b=ac.createBiquadFilter(),g=ac.createGain();b.type='bandpass';b.frequency.value=fr;b.Q.value=q;g.gain.value=a;mix.connect(b);b.connect(g);g.connect(e)}
+  e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(1,t+B.atk);e.gain.setTargetAtTime(.72,t+B.atk,.12);e.gain.setTargetAtTime(0,t+dur*.94,.035);chain(e,{vol:v,rev:.3,music:1,...o})}
+// 장단의 한 소박을 예약한다. lv(흥 0~3)가 오를수록 해금, 대금과 꽹과리, 태평소가 차례로 끼어든다
+function pulse(at0,n,beat,lv,fight){const s=SONGS[song],len=s.sub*4,k=n%len,bar=Math.floor(n/len)%8,q=beat/s.sub,M=1,on=k%s.sub===0,j=()=>R(.85,1.12),at=at0+(on?0:R(0,.008));
+  const soft=fight?1:.45,ja=s.jang[bar%4===3?1:0][k],kung=v=>play('kung',{at,vol:v*soft*j(),music:M,pan:-.25,rev:.16}),deok=(v,d=0)=>play('deok',{at:at+d,vol:v*soft*j(),music:M,pan:.3,rev:.12,rate:R(.96,1.03)});
+  if(ja==='D'){kung(.5);deok(.4)}if(ja==='K')kung(.42);if(ja==='T')deok(.34);if(ja==='k'){deok(.16,-Math.min(at,.045));deok(.36)}if(ja==='r')for(let i=0;i<4;i++)deok(.3-.055*i,i*q/4.2);
+  if(fight){if(s.buk[k]==='x')play('buk',{at,vol:k?.27:.42,music:M,rev:.18});else if(on)play('buk',{at,vol:.13,music:M});
+    if((lv>1||(lv&&bar%4===3))&&s.kk[k]==='x')play('kkwaeng',{at,vol:(k===0?.17:on?.11:.065)*j(),music:M,pan:-.45,rev:.18})}
+  if(k===0){if(bar%(fight?2:4)===0)play('jing',{at,vol:fight?.26:.2,music:M,rev:.35});for(const d of s.drone)bow('aj',at,s.root/2*2**(d/12),beat*3.6,fight?.05:.035,{shake:0,from:s.root/2*2**(d/12)})}
+  const i=bar*len+k,ch=s.tune[i],L=s.tune.length;if(ch!=='-'&&ch!=='.'){const d=parseInt(ch,16);let m=1;while(s.tune[(i+m)%L]==='-'&&m<len)m++;const f=note(d),du=m*q,c=d%5,shake=c===s.shake&&m>1,bend=c===s.bend&&m>1?note(d-1):0;
+    // 가야금은 늘 가락을 잡고, 긴 음 뒤에는 옥타브 아래를 슬기둥으로 받친다
+    pluck(at,f,fight?.2:.24,{music:M,long:m>2,pan:-.15,bend:bend?1.06:1.012});if(m>=s.sub){pluck(at+q*(s.sub-1)*.94,f/2,.1,{music:M,pan:-.2});if(on)pluck(Math.max(0,at-.03),note(d-2),.07,{music:M,pan:-.2})}
+    if(fight&&(lv||song===2))bow('hae',at,f,du,.085,{shake,bend,from:from||f,pan:.22});
+    if((fight&&lv>1&&m>1)||(!fight&&m>1))flute(at,note(d+(fight?5:0)),du*.92,fight?.045:.075,{music:M,pan:.05});
+    if(fight&&lv>2)bow('tae',at,note(d+5),du*.95,.04,{shake,bend:bend?note(d+4):0,from:from?from*2:0,pan:-.3});from=bend||f}}
+function tick(bt,beat,lv,fight){const q=beat/SONGS[song].sub;if(!ac||ac.state!=='running'){step=Math.ceil(bt/q);return}if(step*q<bt-.3)step=Math.ceil(bt/q);while(step*q<bt+.13){pulse(Math.max(0,step*q-bt),step,beat,lv,fight);step++}}
 return {live,note,play,pluck,flute,tick,suspend:()=>ac?.suspend(),
- song(i){song=i;step=0},
+ song(i){song=i;step=0;from=0},
  hush(on){muted=on;if(ac)low.frequency.setTargetAtTime(on?230:18000,ac.currentTime,on?.18:.08)},
  volume(v){vol=v;if(ac)out.gain.setTargetAtTime(v*1.12,ac.currentTime,.03)},
- async bounce(i,lv,beat,bars,fx){const keep=[ac,out,mus,sfx,rev,low,bank,strings,step,song,last],o=new OfflineAudioContext(2,44100*(beat*4*bars+1),44100);last={};setup(o);song=i;if(fx)fx();else for(let n=0;n<bars*16;n++)sixteenth(n*beat/4,n,beat,lv,true);const p=o.startRendering();[ac,out,mus,sfx,rev,low,bank,strings,step,song,last]=keep;return p} // 시험용 녹음
+ async bounce(i,lv,beat,bars,fx){const keep=[ac,out,mus,sfx,rev,low,bank,strings,step,song,last],o=new OfflineAudioContext(2,44100*(beat*4*bars+1),44100);last={};setup(o);song=i;if(fx)fx();else{const u=SONGS[i].sub;for(let n=0;n<bars*u*4;n++)pulse(n*beat/u,n,beat,lv,true)};const p=o.startRendering();[ac,out,mus,sfx,rev,low,bank,strings,step,song,last]=keep;return p} // 시험용 녹음
 }})();
