@@ -94,15 +94,15 @@ export function createHero(scene, on, dye = {}) {
     face(to) { h.yaw = yawTo(to.x - h.pos.x, to.z - h.pos.z); },
     pose(name, t) { h.cast = name; h.castT = t; h.poses = (h.poses ?? 0) + 1; },
     /** 맞았을 때: 'miss' 피함, 'parry' 받아침, 'block' 막음, 'hit' 맞음. */
-    strike(dmg, from, { parry = true, push = 9 } = {}) {
+    strike(dmg, from, { parry = true, push = 9, light = false } = {}) {
       if (h.dead) return 'miss'; if (h.dashT > 0 || h.safe > 0) return h.dashT > 0 ? 'dodge' : 'miss';
       if (parry && h.parrying) { h.safe = 0.5; h.qi = Math.min(HERO.qi, h.qi + 30); h.cd.guard = 0; h.guardT = -1; return 'parry'; }
-      if (h.big > 1.5) { h.hp = Math.max(1, h.hp - dmg * (h.soak ?? 1) * 0.25); h.safe = 0.4; h.hurtT = 0.1; return 'block'; } const block = h.guarding, away = tmp.copy(h.pos).sub(from).setY(0).normalize(); h.vel.addScaledVector(away, block ? push * 0.6 : push); h.hp = Math.max(0, h.hp - dmg * (h.soak ?? 1) * (block ? 0.3 : 1) * (h.mad > 0 ? MAD.ward : 1)); h.safe = block ? 0.35 : 0.85;
+      if (h.big > 1.5) { h.hp = Math.max(1, h.hp - dmg * (h.soak ?? 1) * 0.25); h.safe = 0.4; h.hurtT = 0.1; return 'block'; } const block = h.guarding, away = tmp.copy(h.pos).sub(from).setY(0).normalize(); /* (사람이 친 잔 것: 휘청이지 않고 바로 또 맞을 수 있다) */ if (light) { h.vel.addScaledVector(away, push * 0.25); h.hp = Math.max(0, h.hp - dmg * (h.soak ?? 1) * (block ? 0.3 : 1) * (h.mad > 0 ? MAD.ward : 1)); h.hurtT = Math.max(h.hurtT, 0.14); if (h.hp <= 0) { h.dead = true; h.mad = 0; h.fly = false; h.guardT = -1; on.dead(); } return block ? 'block' : 'hit'; } h.vel.addScaledVector(away, block ? push * 0.6 : push); h.hp = Math.max(0, h.hp - dmg * (h.soak ?? 1) * (block ? 0.3 : 1) * (h.mad > 0 ? MAD.ward : 1)); h.safe = block ? 0.35 : 0.85;
       if (!block && h.mad > 0) { h.hurtT = 0.16; h.vel.multiplyScalar(0.5); } else if (!block) { h.stun = 0.38; h.hurtT = 0.4; h.cutT = 0; h.castT = 0; h.ground = false; if (h.fly) { h.fly = false; on.fell(); } h.vel.y = 4.5; }
       if (h.hp <= 0) { h.dead = true; h.mad = 0; h.fly = false; h.guardT = -1; on.dead(); } return block ? 'block' : 'hit';
     },
-    /** 함께 싸우는 이의 모습: 전해 온 대로 움직인다. 비트: 땅 1, 비행 2, 헤엄 4, 잠수 8, 쓰러짐 16, 경공 32, 호신 64, 맞음 128, 각성 256 */
-    get flags() { return (h.ground ? 1 : 0) | (h.fly ? 2 : 0) | (h.swim ? 4 : 0) | (h.under ? 8 : 0) | (h.dead ? 16 : 0) | (h.dashT > 0 ? 32 : 0) | (h.guarding ? 64 : 0) | (h.hurtT > 0 ? 128 : 0) | (h.mad > 0 ? 256 : 0); },
+    /** 함께 싸우는 이의 모습: 전해 온 대로 움직인다. 비트: 땅 1, 비행 2, 헤엄 4, 잠수 8, 쓰러짐 16, 경공 32, 호신 64, 맞음 128, 각성 256, 무적 512 */
+    get flags() { return (h.ground ? 1 : 0) | (h.fly ? 2 : 0) | (h.swim ? 4 : 0) | (h.under ? 8 : 0) | (h.dead ? 16 : 0) | (h.dashT > 0 ? 32 : 0) | (h.guarding ? 64 : 0) | (h.hurtT > 0 ? 128 : 0) | (h.mad > 0 ? 256 : 0) | (h.safe > 0.3 ? 512 : 0); },
     mirror(dt, s, late, t) {
       const f = s.flags, k = Math.min(late, 0.3); tmp.set(s.x + s.vx * k, s.y + (f & 1 ? 0 : s.vy * k), s.z + s.vz * k); if (h.pos.distanceToSquared(tmp) > 200) h.pos.copy(tmp); else h.pos.lerp(tmp, 1 - Math.exp(-14 * dt)); h.vel.set(s.vx, s.vy, s.vz); h.yaw += wrap(s.yaw - h.yaw) * (1 - Math.exp(-16 * dt));
       h.ground = Boolean(f & 1); h.fly = Boolean(f & 2); h.swim = Boolean(f & 4); h.under = Boolean(f & 8); h.dead = Boolean(f & 16); h.dashT = f & 32 ? 0.1 : 0; h.guardT = f & 64 ? 0.5 : -1; h.hurtT = f & 128 ? 0.1 : 0; if (h.ground && !h.fly && !h.swim && !h.dead && !REALM.f && slope(h.pos.x, h.pos.z, rockface).s > WALK) { h.cling = 1; h.grab += Math.hypot(s.vx, s.vz) * Math.hypot(1, Math.min(rockface.s, 6)) * dt * 2.5; } else h.cling = 0; h.mad = f & 256 ? 1 : 0; h.hp = s.hp; h.cutT -= dt; h.castT -= dt; const now = { cut: false, pose: '' };

@@ -14,7 +14,7 @@ export function createGrip(scene, on) {
   const seek = (yaw) => {
     const fx_ = -Math.sin(yaw), fz = -Math.cos(yaw); let best = null, low = 1e9; const look_ = (x, y, z, r, what, bias) => { const dx = x - hero.pos.x, dz = z - hero.pos.z, d = Math.hypot(dx, dz), far = Math.max(0, d - r), c = d < 0.1 ? 1 : (dx * fx_ + dz * fz) / d; if (far > 13 || Math.abs(y - hero.pos.y) > 9 || c < 0.1 && far > 3) return; const s = far * (1.9 - c) + bias; if (s < low) { low = s; best = what; } };
     on.solid.near(hero.pos.x, hero.pos.z, 13, (it, a, b) => { if (!fits(it) || it.small && it.r < 0.75) return; look_(it.x + a, it.y ?? it.base?.y ?? it.g.position.y, it.z + b, it.r, { it, x: it.x + a, z: it.z + b }, it.tree ? 2.5 : 0); });
-    for (const m of on.mobs.near(hero.pos, 13, true)) if (m.camp?.mobs && m.rank !== 2 && !m.held) look_(m.pos.x, m.pos.y, m.pos.z, 0.6, { m, x: m.pos.x, z: m.pos.z }, 1.5); return best;
+    for (const m of on.mobs.near(hero.pos, 13, true)) if (m.camp?.mobs && m.rank !== 2 && !m.foe && !m.held) look_(m.pos.x, m.pos.y, m.pos.z, 0.6, { m, x: m.pos.x, z: m.pos.z }, 1.5); return best;
   };
   const drop = () => { if (held?.m) on.mobs.reel(held.m); held = null; root.clear(); root.visible = false; };
   const burst = (s, p) => {
